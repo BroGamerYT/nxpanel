@@ -148,14 +148,21 @@ jobs:
             nexuscore/package-lock.json
             web/package-lock.json
 
-      # Syntax aller Skripte, Warnungen von shellcheck (auf dem Runner vorinstalliert) und: keine Windows-Zeilenenden in Skripten
-      - name: Skripte prüfen
+      - name: Syntax und Zeilenenden der Skripte
         run: |
           set -euo pipefail
           files=$(git ls-files '*.sh')
-          for f in $files; do bash -n "$f"; done
+          for f in $files; do bash -n "$f" || { echo "::error file=$f::Syntaxfehler"; exit 1; }; done
           if grep -lI $'\r' $files; then echo "::error::Skripte mit Windows-Zeilenenden (CRLF)"; exit 1; fi
-          shellcheck --severity=warning nexuscore/deploy/linux/*.sh nexuscore/scripts/*.sh
+
+      # shellcheck ist auf dem Runner vorinstalliert; die Funde erscheinen als Anmerkungen am Lauf
+      - name: shellcheck
+        run: |
+          set -uo pipefail
+          out=$(shellcheck --severity=warning --format=gcc nexuscore/deploy/linux/*.sh nexuscore/scripts/*.sh) && exit 0
+          echo "$out"
+          echo "$out" | sed -E 's#^([^:]+):([0-9]+):([0-9]+): (warning|error|note): (.*)$#::\4 file=\1,line=\2,col=\3::\5#'
+          exit 1
 
       # Baut das Paket genau so wie die Release-Aktion und prueft dabei Inhalt und Aufbau (siehe Skript)
       - name: Linux-Paket bauen und prüfen

@@ -20,7 +20,7 @@ ASSET=NexusCore-linux.tar.gz
 envval() { grep -m1 "^$1=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true; }
 
 main() {
-  local DATA_DIR REPO PORT REQ TAG VER LOG WORK CUR INFO URL DIGEST SUM i
+  local DATA_DIR REPO PORT REQ TAG VER LOG WORK CUR INFO URL DIGEST SUM
   DATA_DIR="$(envval NEXUSCORE_DATA_DIR)"; DATA_DIR="${DATA_DIR:-/var/lib/nexuscore}"
   REPO="$(envval NEXUSCORE_UPDATE_REPO)"; REPO="${REPO:-BroGamerYT/nxpanel}"
   PORT="$(envval NEXUSCORE_PORT)"; PORT="${PORT:-8443}"
@@ -97,7 +97,7 @@ main() {
   if ! bash "$WORK/x/nexuscore-linux/nexuscore/deploy/linux/install-core.sh" >>"$LOG" 2>&1; then
     rollback; fail "Die Installation ist fehlgeschlagen - der bisherige Stand $CUR läuft wieder."; return 1
   fi
-  for i in $(seq 1 30); do
+  for _ in $(seq 1 30); do
     if curl -fs --max-time 3 "http://127.0.0.1:$PORT/core/v1/info" 2>/dev/null | grep -q "\"version\":\"$VER\""; then
       rm -rf "$APP_DIR.prev"
       log "Fertig: NexusCore $VER läuft."
