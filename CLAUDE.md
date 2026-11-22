@@ -17,6 +17,7 @@ Antworte auf Deutsch. Das Repository ist **öffentlich** (BroGamerYT/nxpanel): k
 
 ```bash
 npm --prefix nexuscore run typecheck      # Typprüfung Core
+npm --prefix nexuscore run lint           # ESLint Core (Fehler brechen die CI ab, Warnungen nicht)
 npm --prefix nexuscore test               # Tests Core (vitest, ca. 1090)
 npx tsc --noEmit                          # Typprüfung Panel (im Hauptordner)
 (cd web && npx tsc -b && npm run build)   # Weboberfläche

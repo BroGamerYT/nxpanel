@@ -43,12 +43,11 @@ export class FakeContainer implements ContainerLike {
     return this.waitPromise;
   }
   async attach() {
-    const self = this;
     return new Writable({
-      write(chunk: Buffer, _e, cb) {
+      write: (chunk: Buffer, _e, cb) => {
         const text = chunk.toString();
-        self.stdinWrites.push(text);
-        if (self.exitOnStdin && text.trim() === self.exitOnStdin) self.exit(0);
+        this.stdinWrites.push(text);
+        if (this.exitOnStdin && text.trim() === this.exitOnStdin) this.exit(0);
         cb();
       },
     }) as unknown as NodeJS.ReadWriteStream;

@@ -12,6 +12,7 @@
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "import:panel": "node dist/cli/import-panel.js",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -46,8 +47,10 @@
     "@types/node": "^22.13.0",
     "@types/ssh2": "^1.15.6",
     "@types/ws": "^8.5.14",
+    "eslint": "^10.15.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
+    "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.0"
   }
 }

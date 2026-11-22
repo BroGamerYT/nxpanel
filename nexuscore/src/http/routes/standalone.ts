@@ -1,5 +1,4 @@
 import type { FastifyInstance } from 'fastify';
-import path from 'node:path';
 import fs from 'node:fs/promises';
 import { z } from 'zod';
 import type { HostDriver } from '../../drivers/interface.js';

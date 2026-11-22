@@ -1,11 +1,8 @@
-import fs from 'node:fs/promises';
 import type { FastifyInstance } from 'fastify';
 import { createPairingPin, currentPairingPin } from '../../protocol/security.js';
-import { PathOutsideRootError, resolveInsideRoot, serverRootFor } from '../../protocol/paths.js';
 import { FirewallError, type FirewallManager } from '../../system/firewall.js';
 import { programOf } from '../../system/firewall-auto.js';
 import type { ServerRegistry } from '../../store/registry.js';
-import type { ServerInstanceConfig } from '../../types.js';
 
 /**
  * Firewall-Freigaben je Spiel-Programm und Kopplungs-PIN fuer das Systray-Symbol (beides Admin).

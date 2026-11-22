@@ -120,5 +120,43 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Fehler (ungenutzte Importe u. a.) brechen ab, Warnungen (any) bleiben sichtbar
+      - name: Lint
+        run: npm run lint
+
       - name: Tests
         run: npm test
+
+      # Neue kritische Luecken in den Laufzeit-Abhaengigkeiten brechen ab (bekannt und beobachtet: zod 3.x "hoch", dockerode/uuid "mittel")
+      - name: Sicherheitspruefung der Abhaengigkeiten
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm audit --omit=dev --audit-level=critical
+
+  skripte-und-paket:
+    name: Linux – Skripte prüfen und Paket bauen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: |
+            nexuscore/package-lock.json
+            web/package-lock.json
+
+      # Syntax aller Skripte, Warnungen von shellcheck (auf dem Runner vorinstalliert) und: keine Windows-Zeilenenden in Skripten
+      - name: Skripte prüfen
+        run: |
+          set -euo pipefail
+          files=$(git ls-files '*.sh')
+          for f in $files; do bash -n "$f"; done
+          if grep -lI $'\r' $files; then echo "::error::Skripte mit Windows-Zeilenenden (CRLF)"; exit 1; fi
+          shellcheck --severity=warning nexuscore/deploy/linux/*.sh nexuscore/scripts/*.sh
+
+      # Baut das Paket genau so wie die Release-Aktion und prueft dabei Inhalt und Aufbau (siehe Skript)
+      - name: Linux-Paket bauen und prüfen
+        run: bash nexuscore/scripts/build-linux-package.sh

@@ -2,7 +2,6 @@ import 'dotenv/config';
 import { z } from 'zod';
 import { platformFor } from '../platform/index.js';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 /**
  * Boolean aus der Umgebung: nur ausdruecklich erlaubte Schreibweisen sind
@@ -14,11 +13,6 @@ const envBool = (fallback: boolean) =>
     .enum(['true', 'false', '1', '0', 'yes', 'no'])
     .default(fallback ? 'true' : 'false')
     .transform((v) => v === 'true' || v === '1' || v === 'yes');
-
-const here =
-  typeof import.meta !== 'undefined' && import.meta.url
-    ? path.dirname(fileURLToPath(import.meta.url))
-    : path.dirname(process.execPath);
 
 /**
  * Die Konfiguration kommt ausschliesslich aus der Umgebung.
