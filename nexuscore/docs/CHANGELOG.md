@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.22] – 2026-12-16 – Konfig-Beschreibungen (DE/EN) & ARK Server-Region
+
+### Neu
+- **Konfigurations-Formular mit DE/EN-Beschreibungen:** Nicht kommentierte Einträge in Konfigurationsdateien (ARK `Game.ini` & `GameUserSettings.ini` inkl. `PerLevelStatsMultiplier_*`, Minecraft `server.properties`, Palworld `PalWorldSettings.ini` u. a.) zeigen automatisch verständliche Erklärungen in Deutsch oder Englisch passend zur gewählten Sprache. Eigene Kommentare in der Datei behalten Vorrang; die Suchleiste durchsucht auch die Beschreibungen.
+- **ARK: Survival Ascended – Server-Region:** Neue Grundeinstellung `Server-Region` (`ARK_SERVER_REGION`: `EU`, `NA`, `AS`, `OC`, `SA`, Standard `EU`), die sowohl als Umgebungsvariable als auch als `-region=`-Startparameter unter Linux/Proton und Windows übergeben wird.
+
 ## [0.3.21] – 2026-11-15 – Update per Knopf auch unter Linux
 
 ### Neu
