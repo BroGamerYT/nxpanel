@@ -1,6 +1,6 @@
 {
   "name": "nexuscore",
-  "version": "0.3.22",
+  "version": "0.3.23",
   "description": "NexusCore - Dezentraler Host Daemon fuer Gameserver (Windows & Linux)",
   "type": "module",
   "main": "dist/index.js",

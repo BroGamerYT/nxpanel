@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.23] – 2026-12-16 – Android-App: Benachrichtigungen & Android-15-Statusleiste
+
+### Neu
+- **Android-App – Einstellbare Benachrichtigungen:** Über den neuen `🔔`-Button lassen sich Alarme bei Server-Abstürzen/Fehlern (`crashed`/`error`/`install_failed`), nicht erreichbaren Panels, Offline-Wechseln und Server-Starts samt Prüf-Intervall (15 / 30 / 60 Min.) und Test-Button konfigurieren.
+
+### Behoben
+- **Android-App – Statusleisten-Überlappung unter Android 15:** Korrekte Berücksichtigung von `WindowInsets` (`systemBars`, `displayCutout`, `ime`), sodass die App-Kopfzeile nicht mehr hinter Uhrzeit, Kamera-Aussparung oder Akku-Anzeige liegt.
+
 ## [0.3.22] – 2026-12-16 – Konfig-Beschreibungen (DE/EN) & ARK Server-Region
 
 ### Neu
