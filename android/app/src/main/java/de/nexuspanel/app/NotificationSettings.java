@@ -70,6 +70,15 @@ public final class NotificationSettings {
         prefs.edit().putInt("interval_min", Math.max(15, minutes)).apply();
     }
 
+    /** Biometrischer Schutz (Fingerabdruck / Gesicht / PIN) fuer App-Zugang & Auto-Login. */
+    public boolean isBiometricLoginEnabled() {
+        return prefs.getBoolean("biometric_login", false);
+    }
+
+    public void setBiometricLoginEnabled(boolean value) {
+        prefs.edit().putBoolean("biometric_login", value).apply();
+    }
+
     public String getLastServerStatus(String profileId, String serverId) {
         return statePrefs.getString("srv_" + profileId + "_" + serverId, null);
     }
