@@ -48,7 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "NexusPanel ${{ github.ref_name }} (Alpha Preview)"
-          prerelease: true
+          prerelease: false
           draft: false
           generate_release_notes: true
           files: |

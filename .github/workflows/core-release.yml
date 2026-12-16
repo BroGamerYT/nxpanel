@@ -1,10 +1,9 @@
 name: NexusCore Release
 
-# Baut den Windows-Installer (NexusCore-Setup.msi) und das Linux-Paket (NexusCore-linux.tar.gz) und legt beides als ein Release an.
-# Das Release entsteht erst, wenn beide Pakete gebaut sind (kein halbes Release). Es ist zuerst eine Vorabversion: nach dem Test auf
-# GitHub den Haken "Pre-release" entfernen - erst dann bietet der Core das Update allen an.
-# Gestartet wird mit einem Tag der Form core-vX.Y.Z (z. B. core-v0.3.8) - die Zahl muss nexuscore/package.json entsprechen.
-# Der Core fragt dieses Release ab und bietet das Update im Admin-Hub an.
+# Baut den Windows-Installer (NexusCore-Setup.msi) und das Linux-Paket (NexusCore-linux.tar.gz) und legt beides als normales Release an.
+# Das Release entsteht erst, wenn beide Pakete gebaut sind (kein halbes Release).
+# Gestartet wird mit einem Tag der Form core-vX.Y.Z (z. B. core-v0.3.26) - die Zahl muss nexuscore/package.json entsprechen.
+# Der Core fragt dieses Release ab und bietet das Update direkt im Admin-Hub an.
 on:
   push:
     tags:
@@ -130,7 +129,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "NexusCore ${{ github.ref_name }}"
-          prerelease: true
+          prerelease: false
           draft: false
           body_path: pakete/windows/release-notes.md
           files: |
