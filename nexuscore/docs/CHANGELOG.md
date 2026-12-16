@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.24] – 2026-12-16 – Unterbrechungsfreie Core-Updates & Android In-App-Updater
+
+### Neu
+- **Android-App – In-App-Updater:** Die App prüft automatisch (und per „Update“-Button) auf neue GitHub-Releases mit `NexusPanel-android.apk`, lädt sie herunter und öffnet direkt den Android-Installer. Eigene App-only-Releases über Tag `android-v*` ohne Server-Update.
+
+### Behoben
+- **Docker-Spielserver bleiben bei Core-Updates online:** Beim Neustart oder Update von `nexuscore.service` unter Linux werden laufende Spielcontainer nicht mehr gestoppt, sondern laufen unterbrechungsfrei unter Docker weiter und werden beim Hochfahren nahtlos wieder übernommen.
+
 ## [0.3.23] – 2026-12-16 – Android-App: Benachrichtigungen & Android-15-Statusleiste
 
 ### Neu
