@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.25] – 2026-12-16 – Admin-Hub Container-Zähler & Handy-Layout
+
+### Behoben
+- **Admin-Hub – Docker-Container-Zähler:** Zeigt im Docker-Betrieb jetzt die echte Anzahl aktiver und verwalteter Container statt fest `0 von 0`.
+- **Handy-Darstellung (Admin-Hub & Server-Liste):** KPI-Kacheln im Admin-Hub schneiden keine Icons mehr über den Kartenrand ab; in der Server-Liste passen alle 3 Power-Buttons sauber auf schmale Handy-Bildschirme.
+
 ## [0.3.24] – 2026-12-16 – Unterbrechungsfreie Core-Updates & Android In-App-Updater
 
 ### Neu
