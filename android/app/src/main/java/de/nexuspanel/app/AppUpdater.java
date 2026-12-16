@@ -244,8 +244,10 @@ public final class AppUpdater {
     }
 
     private static String extractVersion(String tag) {
-        if (tag == null) return "";
-        String cleaned = tag.replaceFirst("^(core-v|android-v|v)", "").trim();
+        // Nur eigenstaendige Android-App-Releases (android-vX.Y.Z) auswerten,
+        // damit Server-Updates (core-v*) keine unnoetigen App-Updates ausloesen.
+        if (tag == null || !tag.startsWith("android-v")) return "";
+        String cleaned = tag.substring("android-v".length()).trim();
         return cleaned.matches("^\\d+(\\.\\d+){0,2}.*") ? cleaned : "";
     }
 

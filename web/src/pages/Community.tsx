@@ -62,7 +62,7 @@ export function Community() {
     },
     {
       title: 'Android App (APK)',
-      url: 'https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk',
+      url: 'https://github.com/BroGamerYT/nxpanel/releases?q=android-v&expanded=true',
       icon: Smartphone,
       color: 'text-emerald-400',
       bgColor: 'bg-emerald-500/10 border-emerald-500/30',

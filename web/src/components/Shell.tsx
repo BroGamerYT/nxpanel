@@ -322,7 +322,7 @@ export function Shell() {
           </NavLink>)}
           {typeof navigator !== 'undefined' && !/NexusPanelApp/i.test(navigator.userAgent) && (
             <a
-              href="https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk"
+              href="https://github.com/BroGamerYT/nxpanel/releases?q=android-v&expanded=true"
               target="_blank"
               rel="noreferrer"
               className="flex items-center md:justify-center lg:justify-start gap-2.5 rounded-md px-3 h-10 md:h-9 text-sm text-dim hover:text-ink hover:bg-rack-2/60 transition-colors"
@@ -446,7 +446,7 @@ export function Shell() {
                 </NavLink>)}
                 {typeof navigator !== 'undefined' && !/NexusPanelApp/i.test(navigator.userAgent) && (
                   <a
-                    href="https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk"
+                    href="https://github.com/BroGamerYT/nxpanel/releases?q=android-v&expanded=true"
                     target="_blank"
                     rel="noreferrer"
                     onClick={closeMobile}

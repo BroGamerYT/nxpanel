@@ -22,11 +22,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Version ermitteln
+      - name: Version ermitteln & pruefen
         run: |
+          FILE_VER="$(tr -d ' \r\n' < android/version.txt)"
           if [[ "${{ github.ref_type }}" == "tag" && "${{ github.ref_name }}" == android-v* ]]; then
             VER="${GITHUB_REF_NAME#android-v}"
+            if [ "$VER" != "$FILE_VER" ]; then
+              echo "::error::Tag ${{ github.ref_name }} passt nicht zu android/version.txt ($FILE_VER)"
+              exit 1
+            fi
             echo "ANDROID_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          else
+            echo "ANDROID_VERSION_NAME=$FILE_VER" >> "$GITHUB_ENV"
           fi
 
       - name: Java 17 einrichten

@@ -1,31 +1,30 @@
 import java.io.File
-import java.util.regex.Pattern
 
 plugins {
     id("com.android.application")
 }
 
-// Version aus ANDROID_VERSION_NAME (z. B. android-v0.3.24) oder nexuscore/package.json uebernehmen
-fun readCoreVersion(): String {
+// Eigene App-Version aus ANDROID_VERSION_NAME (Tag android-vX.Y.Z) oder android/version.txt
+fun readAppVersion(): String {
     val envVer = System.getenv("ANDROID_VERSION_NAME")?.trim()
     if (!envVer.isNullOrEmpty()) return envVer
-    val pkg = File(rootProject.projectDir.parentFile, "nexuscore/package.json")
-    if (pkg.exists()) {
-        val m = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"").matcher(pkg.readText())
-        if (m.find()) return m.group(1)
+    val verFile = File(rootProject.projectDir, "version.txt")
+    if (verFile.exists()) {
+        val v = verFile.readText().trim()
+        if (v.isNotEmpty()) return v
     }
-    return "0.3.23"
+    return "1.0.0"
 }
 
 fun toVersionCode(ver: String): Int {
     val parts = ver.split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
-    val major = parts.getOrElse(0) { 0 }
+    val major = parts.getOrElse(0) { 1 }
     val minor = parts.getOrElse(1) { 0 }
-    val patch = parts.getOrElse(2) { 1 }
+    val patch = parts.getOrElse(2) { 0 }
     return (major * 10000) + (minor * 100) + patch
 }
 
-val appVersionName = readCoreVersion()
+val appVersionName = readAppVersion()
 
 android {
     namespace = "de.nexuspanel.app"

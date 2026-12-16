@@ -38,11 +38,10 @@ describe('Versionsnummer', () => {
     expect(wf).toContain("- 'core-v*'");
     expect(wf).toContain('build-windows-package.ps1');
     expect(wf).toContain('NexusCore-Setup.msi');
-    // Linux-Paket und Android-APK im selben Release; veroeffentlicht wird erst, wenn alle drei gebaut sind
+    // Linux-Paket im selben Release; veroeffentlicht wird erst, wenn beide Pakete gebaut sind
     expect(wf).toContain('build-linux-package.sh');
     expect(wf).toContain('NexusCore-linux.tar.gz');
-    expect(wf).toContain('NexusPanel-android.apk');
-    expect(wf).toContain('needs: [windows-installer, linux-package, android-apk]');
+    expect(wf).toContain('needs: [windows-installer, linux-package]');
     expect(wf.match(/softprops\/action-gh-release/g)).toHaveLength(1);
   });
 
