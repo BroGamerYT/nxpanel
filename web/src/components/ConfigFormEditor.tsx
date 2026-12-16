@@ -1,5 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Search, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { getLocale } from '../lib/i18n';
+import { getConfigDescription } from '../lib/configDescriptions';
 
 interface ConfigFormEditorProps {
   content: string;
@@ -44,6 +46,10 @@ export function ConfigFormEditor({
   disabled = false,
 }: ConfigFormEditorProps) {
   const type = detectType(filename, content);
+  const lang: 'de' | 'en' = getLocale().startsWith('de') ? 'de' : 'en';
+  const defaultSectionName = lang === 'de' ? 'Allgemein' : 'General';
+  const getDescription = (key: string, fileComment?: string) =>
+    fileComment || getConfigDescription(key, lang);
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
@@ -52,7 +58,7 @@ export function ConfigFormEditor({
     if (type !== 'ini' && type !== 'toml') return null;
     const lines = content.split(/\r?\n/);
     const sections: IniSection[] = [];
-    let currentSection: IniSection = { name: 'Allgemein', items: [] };
+    let currentSection: IniSection = { name: defaultSectionName, items: [] };
     let pendingComments: string[] = [];
 
     lines.forEach((line, idx) => {
@@ -71,10 +77,10 @@ export function ConfigFormEditor({
 
       const secMatch = trimmed.match(/^\[+(.*?)\]+$/);
       if (secMatch) {
-        if (currentSection.items.length > 0 || currentSection.name !== 'Allgemein') {
+        if (currentSection.items.length > 0 || currentSection.name !== defaultSectionName) {
           sections.push(currentSection);
         }
-        currentSection = { name: secMatch[1]?.trim() || 'Allgemein', items: [] };
+        currentSection = { name: secMatch[1]?.trim() || defaultSectionName, items: [] };
         pendingComments = [];
         return;
       }
@@ -99,7 +105,7 @@ export function ConfigFormEditor({
       sections.push(currentSection);
     }
     return sections.filter((s) => s.items.length > 0);
-  }, [content, type]);
+  }, [content, type, defaultSectionName]);
 
   // 2. Parser fuer YAML-Dateien (.yml / .yaml)
   const yamlData = useMemo(() => {
@@ -156,7 +162,7 @@ export function ConfigFormEditor({
         return;
       }
 
-      const sectionName = pathStack.length > 0 ? pathStack.slice(0, 2).map((p) => p.key).join(' › ') : 'Allgemein';
+      const sectionName = pathStack.length > 0 ? pathStack.slice(0, 2).map((p) => p.key).join(' › ') : defaultSectionName;
       const displayKey = pathStack.length > 2 ? [...pathStack.slice(2).map((p) => p.key), key].join('.') : key;
       const comment = pendingComments.slice(-2).join(' · ') || undefined;
       getSection(sectionName).items.push({
@@ -169,7 +175,7 @@ export function ConfigFormEditor({
     });
 
     return sections.filter((s) => s.items.length > 0);
-  }, [content, type]);
+  }, [content, type, defaultSectionName]);
 
   // 3. Parser fuer Properties / CFG
   const propData = useMemo(() => {
@@ -325,14 +331,15 @@ export function ConfigFormEditor({
     );
   };
 
-  // Filter Logik
+  // Filter Logik (durchsucht Schluessel, Wert, Datei-Kommentar und eingebaute DE/EN-Beschreibung)
   const filterMatches = (key: string, val: string, comment?: string) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
+    const desc = getDescription(key, comment);
     return (
       key.toLowerCase().includes(q) ||
       val.toLowerCase().includes(q) ||
-      (comment ? comment.toLowerCase().includes(q) : false)
+      (desc ? desc.toLowerCase().includes(q) : false)
     );
   };
 
@@ -348,7 +355,11 @@ export function ConfigFormEditor({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Einstellungen in dieser Datei durchsuchen..."
+            placeholder={
+              lang === 'de'
+                ? 'Einstellungen in dieser Datei durchsuchen...'
+                : 'Search settings in this file...'
+            }
             className="w-full bg-rack-1 border border-seam rounded pl-8 pr-3 py-1 text-xs text-ink placeholder:text-dim/60 focus:outline-none focus:border-amber"
           />
           {searchQuery && (
@@ -391,13 +402,22 @@ export function ConfigFormEditor({
                       <span className="font-semibold text-sm text-ink font-mono">[{sec.name}]</span>
                     </div>
                     <span className="text-xs text-dim bg-rack-1 px-2 py-0.5 rounded border border-seam font-mono">
-                      {matchingItems.length} {matchingItems.length === 1 ? 'Eintrag' : 'Einträge'}
+                      {matchingItems.length}{' '}
+                      {lang === 'de'
+                        ? matchingItems.length === 1
+                          ? 'Eintrag'
+                          : 'Einträge'
+                        : matchingItems.length === 1
+                          ? 'entry'
+                          : 'entries'}
                     </span>
                   </button>
 
                   {!isCollapsed && (
                     <div className="divide-y divide-seam/60 p-2 sm:p-4 space-y-3 sm:space-y-0">
-                      {matchingItems.map((item) => (
+                      {matchingItems.map((item) => {
+                        const desc = getDescription(item.key, item.comment);
+                        return (
                         <div
                           key={`${sec.name}-${item.key}-${item.rawLineIndex}`}
                           className="sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center py-2.5 hover:bg-rack-2/20 px-2 rounded"
@@ -409,9 +429,9 @@ export function ConfigFormEditor({
                             >
                               {item.key}
                             </label>
-                            {item.comment && (
+                            {desc && (
                               <span className="block text-[11px] text-dim mt-0.5 leading-snug">
-                                {item.comment}
+                                {desc}
                               </span>
                             )}
                           </div>
@@ -426,7 +446,8 @@ export function ConfigFormEditor({
                             )}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -440,7 +461,9 @@ export function ConfigFormEditor({
           <div className="border border-seam rounded-lg overflow-hidden bg-rack-1/60 divide-y divide-seam/60">
             {propData
               .filter((item) => filterMatches(item.key, item.value, item.comment))
-              .map((item) => (
+              .map((item) => {
+                const desc = getDescription(item.key, item.comment);
+                return (
                 <div
                   key={`${item.key}-${item.rawLineIndex}`}
                   className="sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center py-2.5 px-4 hover:bg-rack-2/30"
@@ -452,9 +475,9 @@ export function ConfigFormEditor({
                     >
                       {item.key}
                     </label>
-                    {item.comment && (
+                    {desc && (
                       <span className="block text-[11px] text-dim mt-0.5 leading-snug">
-                        {item.comment}
+                        {desc}
                       </span>
                     )}
                   </div>
@@ -466,7 +489,8 @@ export function ConfigFormEditor({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
           </div>
         )}
 
@@ -475,17 +499,26 @@ export function ConfigFormEditor({
           <div className="border border-seam rounded-lg overflow-hidden bg-rack-1/60 divide-y divide-seam/60">
             {Object.entries(jsonData)
               .filter(([k, v]) => filterMatches(k, String(v)))
-              .map(([k, v]) => (
+              .map(([k, v]) => {
+                const desc = getDescription(k);
+                return (
                 <div
                   key={k}
                   className="sm:grid sm:grid-cols-12 sm:gap-4 sm:items-center py-2.5 px-4 hover:bg-rack-2/30"
                 >
-                  <label
-                    htmlFor={`json-${k}`}
-                    className="sm:col-span-5 font-mono text-xs sm:text-sm text-ink font-medium break-words mb-1 sm:mb-0 block"
-                  >
-                    {k}
-                  </label>
+                  <div className="sm:col-span-5 mb-1 sm:mb-0">
+                    <label
+                      htmlFor={`json-${k}`}
+                      className="font-mono text-xs sm:text-sm text-ink font-medium break-words block"
+                    >
+                      {k}
+                    </label>
+                    {desc && (
+                      <span className="block text-[11px] text-dim mt-0.5 leading-snug">
+                        {desc}
+                      </span>
+                    )}
+                  </div>
                   <div className="sm:col-span-7 flex items-center justify-end">
                     {typeof v === 'boolean' ? (
                       <button
@@ -523,7 +556,8 @@ export function ConfigFormEditor({
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
           </div>
         )}
 
@@ -533,8 +567,17 @@ export function ConfigFormEditor({
           (type === 'json' && !jsonData) ||
           type === 'generic') && (
           <div className="py-12 text-center text-dim text-sm space-y-2">
-            <p>Diese Datei enthält komplexe Strukturen (z. B. Listen oder Skripte), die am besten direkt im Code-Editor bearbeitet werden.</p>
-            <p className="text-xs">Klicke oben rechts auf <strong className="text-amber">Code</strong>, um die Datei direkt zu bearbeiten.</p>
+            {lang === 'de' ? (
+              <>
+                <p>Diese Datei enthält komplexe Strukturen (z. B. Listen oder Skripte), die am besten direkt im Code-Editor bearbeitet werden.</p>
+                <p className="text-xs">Klicke oben rechts auf <strong className="text-amber">Code</strong>, um die Datei direkt zu bearbeiten.</p>
+              </>
+            ) : (
+              <>
+                <p>This file contains complex structures (e.g. lists or scripts) best edited directly in the code editor.</p>
+                <p className="text-xs">Click <strong className="text-amber">Code</strong> in the top right to edit the file directly.</p>
+              </>
+            )}
           </div>
         )}
       </div>

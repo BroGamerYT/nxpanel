@@ -249,6 +249,23 @@
       "rules": "required|in:PC,ALL"
     },
     {
+      "name": "Server-Region",
+      "name_locales": {
+        "de": "Server-Region",
+        "en": "Server Region"
+      },
+      "description": "Region fuer die Serverliste (EU = Europa, NA = Nordamerika, AS = Asien, OC = Ozeanien, SA = Suedamerika). Standard: EU.",
+      "description_locales": {
+        "de": "Region für die Serverliste (EU = Europa, NA = Nordamerika, AS = Asien, OC = Ozeanien, SA = Südamerika). Standard: EU.",
+        "en": "Region for the server browser (EU = Europe, NA = North America, AS = Asia, OC = Oceania, SA = South America). Default: EU."
+      },
+      "env_variable": "ARK_SERVER_REGION",
+      "default_value": "EU",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:EU,NA,AS,OC,SA"
+    },
+    {
       "name": "Zusaetzliche Startparameter",
       "name_locales": {
         "de": "Zusätzliche Startparameter",
@@ -275,7 +292,7 @@
         "de": "Vom Panel aus Karte, Ports und Spielerzahl zusammengesetzt.",
         "en": "Assembled by the panel from map, ports, and player count."
       },
-      "default_value": "{{MAP}}?listen?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?RCONEnabled=True -WinLiveMaxPlayers={{MAX_PLAYERS}} -ServerPlatform={{SERVER_PLATFORM}} -NoBattlEye {{EXTRA_PARAMS}}",
+      "default_value": "{{MAP}}?listen?Port={{SERVER_PORT}}?RCONPort={{RCON_PORT}}?RCONEnabled=True -WinLiveMaxPlayers={{MAX_PLAYERS}} -ServerPlatform={{SERVER_PLATFORM}} -region={{ARK_SERVER_REGION}} -NoBattlEye {{EXTRA_PARAMS}}",
       "rules": "nullable|string",
       "user_editable": false
     },
@@ -444,6 +461,7 @@
       },
       "-server",
       "-log",
+      "-region={{ARK_SERVER_REGION}}",
       "-NoBattlEye",
       {
         "when": "ACTIVE_MODS",
