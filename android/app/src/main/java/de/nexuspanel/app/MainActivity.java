@@ -1,15 +1,18 @@
 package de.nexuspanel.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.text.InputType;
@@ -27,12 +30,15 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Spinner;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,6 +54,7 @@ import java.util.List;
  */
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final int NOTIF_PERM_REQUEST = 1002;
 
     private static final int COLOR_NIGHT = Color.parseColor("#121822");
     private static final int COLOR_RACK = Color.parseColor("#19212E");
@@ -60,6 +67,7 @@ public class MainActivity extends Activity {
     private static final int COLOR_DANGER = Color.parseColor("#E5484D");
 
     private ProfileStore store;
+    private NotificationSettings notifSettings;
     private FrameLayout rootLayout;
     private LinearLayout pickerView;
     private LinearLayout serverListContainer;
@@ -76,6 +84,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         store = new ProfileStore(this);
+        notifSettings = new NotificationSettings(this);
+        NotificationHelper.ensureChannels(this);
 
         rootLayout = new FrameLayout(this);
         rootLayout.setBackgroundColor(COLOR_NIGHT);
@@ -87,25 +97,59 @@ public class MainActivity extends Activity {
         rootLayout.addView(webContainer);
         rootLayout.addView(pickerView);
 
+        if (notifSettings.isEnabled()) {
+            requestNotificationPermissionIfNeeded();
+            ServerMonitorJobService.reschedule(this);
+        }
+
+        String requestedProfileId = getIntent() != null
+                ? getIntent().getStringExtra(NotificationHelper.EXTRA_PROFILE_ID)
+                : null;
+
         List<ProfileStore.ServerProfile> profiles = store.loadAll();
         if (profiles.isEmpty()) {
             showPicker();
             openProfileDialog(null);
         } else {
-            String lastId = store.getLastProfileId();
-            ProfileStore.ServerProfile last = null;
-            if (lastId != null) {
+            String targetId = (requestedProfileId != null && !requestedProfileId.isEmpty())
+                    ? requestedProfileId
+                    : store.getLastProfileId();
+            ProfileStore.ServerProfile target = null;
+            if (targetId != null) {
                 for (ProfileStore.ServerProfile p : profiles) {
-                    if (p.id.equals(lastId)) {
-                        last = p;
+                    if (p.id.equals(targetId)) {
+                        target = p;
                         break;
                     }
                 }
             }
-            if (last != null) {
-                connectToProfile(last);
+            if (target != null) {
+                connectToProfile(target);
             } else {
                 showPicker();
+            }
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent == null) return;
+        String pid = intent.getStringExtra(NotificationHelper.EXTRA_PROFILE_ID);
+        if (pid != null && !pid.isEmpty()) {
+            for (ProfileStore.ServerProfile p : store.loadAll()) {
+                if (p.id.equals(pid)) {
+                    connectToProfile(p);
+                    break;
+                }
+            }
+        }
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIF_PERM_REQUEST);
             }
         }
     }
@@ -131,12 +175,22 @@ public class MainActivity extends Activity {
         pickerView.setBackgroundColor(COLOR_NIGHT);
         pickerView.setPadding(dp(20), dp(28), dp(20), dp(20));
 
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
         TextView title = new TextView(this);
         title.setText("NexusPanel");
         title.setTextColor(COLOR_INK);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        pickerView.addView(title);
+        headerRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button notifBtn = makeSmallButton("🔔 Alarme", COLOR_RACK_2, COLOR_AMBER);
+        notifBtn.setOnClickListener(v -> openNotificationSettingsDialog());
+        headerRow.addView(notifBtn);
+
+        pickerView.addView(headerRow);
 
         TextView subtitle = new TextView(this);
         subtitle.setText("Wähle einen Server oder füge ein neues Panel hinzu.");
@@ -356,6 +410,98 @@ public class MainActivity extends Activity {
         return et;
     }
 
+    private void openNotificationSettingsDialog() {
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(12), dp(20), dp(8));
+        scroll.addView(box);
+
+        Switch swEnabled = makeSwitch("Benachrichtigungen aktivieren", notifSettings.isEnabled());
+        Switch swCrash = makeSwitch("Bei Abstürzen & Fehlern (crashed / error)", notifSettings.isNotifyOnCrash());
+        Switch swDown = makeSwitch("Wenn Panel nicht erreichbar ist", notifSettings.isNotifyOnPanelDown());
+        Switch swOffline = makeSwitch("Wenn laufender Server offline geht", notifSettings.isNotifyOnOffline());
+        Switch swOnline = makeSwitch("Wenn Server startet / wieder online ist", notifSettings.isNotifyOnOnline());
+
+        box.addView(swEnabled);
+        box.addView(swCrash);
+        box.addView(swDown);
+        box.addView(swOffline);
+        box.addView(swOnline);
+
+        box.addView(makeLabel("Prüf-Intervall im Hintergrund"));
+        Spinner intervalSpinner = new Spinner(this);
+        final int[] intervals = new int[]{15, 30, 60};
+        String[] labels = new String[]{"Alle 15 Minuten (empfohlen)", "Alle 30 Minuten", "Alle 60 Minuten"};
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels);
+        intervalSpinner.setAdapter(adapter);
+        int cur = notifSettings.getIntervalMinutes();
+        int selIdx = cur >= 60 ? 2 : (cur >= 30 ? 1 : 0);
+        intervalSpinner.setSelection(selIdx);
+        box.addView(intervalSpinner);
+
+        LinearLayout testRow = new LinearLayout(this);
+        testRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        trLp.topMargin = dp(14);
+
+        Button testBtn = makeSmallButton("Test senden", COLOR_RACK_2, COLOR_AMBER);
+        testBtn.setOnClickListener(v -> {
+            requestNotificationPermissionIfNeeded();
+            NotificationHelper.notify(
+                    this,
+                    activeProfile != null ? activeProfile.id : null,
+                    "NexusPanel Test-Alarm",
+                    "Benachrichtigungen funktionieren einwandfrei.",
+                    true
+            );
+            Toast.makeText(this, "Test-Benachrichtigung gesendet.", Toast.LENGTH_SHORT).show();
+        });
+        testRow.addView(testBtn);
+
+        Button checkNowBtn = makeSmallButton("Jetzt prüfen", COLOR_RACK_2, COLOR_INK);
+        LinearLayout.LayoutParams cnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cnLp.leftMargin = dp(8);
+        checkNowBtn.setOnClickListener(v -> {
+            Toast.makeText(this, "Prüfe alle gespeicherten Server…", Toast.LENGTH_SHORT).show();
+            new Thread(() -> ServerMonitorJobService.checkAllProfiles(getApplicationContext())).start();
+        });
+        testRow.addView(checkNowBtn, cnLp);
+        box.addView(testRow, trLp);
+
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Benachrichtigungen")
+                .setView(scroll)
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Speichern", (d, w) -> {
+                    boolean en = swEnabled.isChecked();
+                    notifSettings.setEnabled(en);
+                    notifSettings.setNotifyOnCrash(swCrash.isChecked());
+                    notifSettings.setNotifyOnPanelDown(swDown.isChecked());
+                    notifSettings.setNotifyOnOffline(swOffline.isChecked());
+                    notifSettings.setNotifyOnOnline(swOnline.isChecked());
+                    notifSettings.setIntervalMinutes(intervals[intervalSpinner.getSelectedItemPosition()]);
+                    if (en) {
+                        requestNotificationPermissionIfNeeded();
+                    }
+                    ServerMonitorJobService.reschedule(this);
+                    Toast.makeText(this, en ? "Benachrichtigungen gespeichert." : "Benachrichtigungen deaktiviert.", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    private Switch makeSwitch(String label, boolean checked) {
+        Switch sw = new Switch(this);
+        sw.setText(label);
+        sw.setTextColor(COLOR_INK);
+        sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        sw.setChecked(checked);
+        sw.setPadding(0, dp(8), 0, dp(8));
+        return sw;
+    }
+
     private void confirmDelete(ProfileStore.ServerProfile profile) {
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Server entfernen")
@@ -391,9 +537,16 @@ public class MainActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         bar.addView(activeServerTitle, titleLp);
 
+        Button notifBarBtn = makeSmallButton("🔔", COLOR_RACK_2, COLOR_AMBER);
+        notifBarBtn.setOnClickListener(v -> openNotificationSettingsDialog());
+        bar.addView(notifBarBtn);
+
         Button reloadBtn = makeSmallButton("↻", COLOR_RACK_2, COLOR_INK);
+        LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlLp.leftMargin = dp(6);
         reloadBtn.setOnClickListener(v -> webView.reload());
-        bar.addView(reloadBtn);
+        bar.addView(reloadBtn, rlLp);
 
         Button switchBtn = makeSmallButton("Server", COLOR_AMBER, COLOR_AMBER_INK);
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
