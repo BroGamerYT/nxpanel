@@ -123,6 +123,9 @@ public class MainActivity extends Activity {
             ServerMonitorJobService.reschedule(this);
         }
 
+        // Still auf neue App-Version bei GitHub Releases pruefen
+        AppUpdater.checkForUpdate(this, true);
+
         String requestedProfileId = getIntent() != null
                 ? getIntent().getStringExtra(NotificationHelper.EXTRA_PROFILE_ID)
                 : null;
@@ -207,14 +210,21 @@ public class MainActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         headerRow.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        Button updateBtn = makeSmallButton("Update", COLOR_RACK_2, COLOR_INK);
+        updateBtn.setOnClickListener(v -> AppUpdater.checkForUpdate(this, false));
+        headerRow.addView(updateBtn);
+
         Button notifBtn = makeSmallButton("🔔 Alarme", COLOR_RACK_2, COLOR_AMBER);
+        LinearLayout.LayoutParams nbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nbLp.leftMargin = dp(6);
         notifBtn.setOnClickListener(v -> openNotificationSettingsDialog());
-        headerRow.addView(notifBtn);
+        headerRow.addView(notifBtn, nbLp);
 
         pickerView.addView(headerRow);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Wähle einen Server oder füge ein neues Panel hinzu.");
+        subtitle.setText("v" + AppUpdater.getCurrentVersion(this) + "  •  Wähle einen Server oder füge ein neues Panel hinzu.");
         subtitle.setTextColor(COLOR_DIM);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(

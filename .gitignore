@@ -58,6 +58,12 @@ deploy/dedicatedServer.xml
 nexuscore/helper/nxjob/target/
 nexuscore/helper/nxsvc/target/
 
+# Android-App Builds & private Signierschluessel
+*.keystore
+*.jks
+android/.gradle/
+android/app/build/
+
 # Interne Notizen (Server-Details, Entwicklungslog): nie ins oeffentliche Repository
 private/
 

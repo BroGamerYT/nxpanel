@@ -5,14 +5,16 @@ plugins {
     id("com.android.application")
 }
 
-// Version direkt aus nexuscore/package.json uebernehmen
+// Version aus ANDROID_VERSION_NAME (z. B. android-v0.3.24) oder nexuscore/package.json uebernehmen
 fun readCoreVersion(): String {
+    val envVer = System.getenv("ANDROID_VERSION_NAME")?.trim()
+    if (!envVer.isNullOrEmpty()) return envVer
     val pkg = File(rootProject.projectDir.parentFile, "nexuscore/package.json")
     if (pkg.exists()) {
         val m = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"").matcher(pkg.readText())
         if (m.find()) return m.group(1)
     }
-    return "0.3.22"
+    return "0.3.23"
 }
 
 fun toVersionCode(ver: String): Int {
