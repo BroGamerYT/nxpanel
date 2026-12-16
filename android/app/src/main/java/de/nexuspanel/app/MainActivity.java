@@ -1,0 +1,575 @@
+package de.nexuspanel.app;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.os.Bundle;
+import android.os.Environment;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.CookieManager;
+import android.webkit.SslErrorHandler;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.util.List;
+
+/**
+ * NexusPanel Android App:
+ * - Verwaltet beliebig viele NexusPanel-Server (Name, IP/URL, Benutzername, Passwort).
+ * - Oeffnet das gewaehlte Panel im Vollbild-WebView inkl. Auto-Login, Konsole (WebSockets),
+ *   Datei-Upload/-Download und schnellem Server-Wechsel.
+ */
+public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQUEST = 1001;
+
+    private static final int COLOR_NIGHT = Color.parseColor("#121822");
+    private static final int COLOR_RACK = Color.parseColor("#19212E");
+    private static final int COLOR_RACK_2 = Color.parseColor("#212B3B");
+    private static final int COLOR_SEAM = Color.parseColor("#2C3749");
+    private static final int COLOR_INK = Color.parseColor("#E4E8EF");
+    private static final int COLOR_DIM = Color.parseColor("#8C97AB");
+    private static final int COLOR_AMBER = Color.parseColor("#F2A93B");
+    private static final int COLOR_AMBER_INK = Color.parseColor("#1F1606");
+    private static final int COLOR_DANGER = Color.parseColor("#E5484D");
+
+    private ProfileStore store;
+    private FrameLayout rootLayout;
+    private LinearLayout pickerView;
+    private LinearLayout serverListContainer;
+    private LinearLayout webContainer;
+    private TextView activeServerTitle;
+    private ProgressBar progressBar;
+    private WebView webView;
+
+    private ProfileStore.ServerProfile activeProfile;
+    private boolean autoLoginAttemptedForSession = false;
+    private ValueCallback<Uri[]> fileUploadCallback;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        store = new ProfileStore(this);
+
+        rootLayout = new FrameLayout(this);
+        rootLayout.setBackgroundColor(COLOR_NIGHT);
+        setContentView(rootLayout);
+
+        buildPickerView();
+        buildWebContainer();
+
+        rootLayout.addView(webContainer);
+        rootLayout.addView(pickerView);
+
+        List<ProfileStore.ServerProfile> profiles = store.loadAll();
+        if (profiles.isEmpty()) {
+            showPicker();
+            openProfileDialog(null);
+        } else {
+            String lastId = store.getLastProfileId();
+            ProfileStore.ServerProfile last = null;
+            if (lastId != null) {
+                for (ProfileStore.ServerProfile p : profiles) {
+                    if (p.id.equals(lastId)) {
+                        last = p;
+                        break;
+                    }
+                }
+            }
+            if (last != null) {
+                connectToProfile(last);
+            } else {
+                showPicker();
+            }
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, getResources().getDisplayMetrics()));
+    }
+
+    private GradientDrawable roundedBox(int fillColor, int strokeColor, int radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fillColor);
+        d.setCornerRadius(dp(radiusDp));
+        if (strokeColor != 0) {
+            d.setStroke(dp(1), strokeColor);
+        }
+        return d;
+    }
+
+    private void buildPickerView() {
+        pickerView = new LinearLayout(this);
+        pickerView.setOrientation(LinearLayout.VERTICAL);
+        pickerView.setBackgroundColor(COLOR_NIGHT);
+        pickerView.setPadding(dp(20), dp(28), dp(20), dp(20));
+
+        TextView title = new TextView(this);
+        title.setText("NexusPanel");
+        title.setTextColor(COLOR_INK);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        pickerView.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Wähle einen Server oder füge ein neues Panel hinzu.");
+        subtitle.setTextColor(COLOR_DIM);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subLp.topMargin = dp(4);
+        subLp.bottomMargin = dp(20);
+        pickerView.addView(subtitle, subLp);
+
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        serverListContainer = new LinearLayout(this);
+        serverListContainer.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(serverListContainer);
+        pickerView.addView(scroll, scrollLp);
+
+        Button addBtn = new Button(this);
+        addBtn.setText("+ Server hinzufügen");
+        addBtn.setTextColor(COLOR_AMBER_INK);
+        addBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        addBtn.setAllCaps(false);
+        addBtn.setBackground(roundedBox(COLOR_AMBER, 0, 10));
+        addBtn.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        addLp.topMargin = dp(14);
+        addBtn.setOnClickListener(v -> openProfileDialog(null));
+        pickerView.addView(addBtn, addLp);
+    }
+
+    private void refreshServerList() {
+        serverListContainer.removeAllViews();
+        List<ProfileStore.ServerProfile> profiles = store.loadAll();
+
+        if (profiles.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("Noch keine Server gespeichert.\nTippe unten auf „+ Server hinzufügen“, um dein erstes Panel einzurichten.");
+            empty.setTextColor(COLOR_DIM);
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(16), dp(40), dp(16), dp(40));
+            serverListContainer.addView(empty);
+            return;
+        }
+
+        for (ProfileStore.ServerProfile profile : profiles) {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackground(roundedBox(COLOR_RACK, COLOR_SEAM, 12));
+            card.setPadding(dp(16), dp(14), dp(16), dp(12));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cardLp.bottomMargin = dp(12);
+
+            TextView nameTv = new TextView(this);
+            nameTv.setText(profile.name.isEmpty() ? profile.url : profile.name);
+            nameTv.setTextColor(COLOR_INK);
+            nameTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            nameTv.setTypeface(Typeface.DEFAULT_BOLD);
+            card.addView(nameTv);
+
+            TextView urlTv = new TextView(this);
+            urlTv.setText(profile.url);
+            urlTv.setTextColor(COLOR_DIM);
+            urlTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            urlTv.setTypeface(Typeface.MONOSPACE);
+            LinearLayout.LayoutParams urlLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            urlLp.topMargin = dp(3);
+            card.addView(urlTv, urlLp);
+
+            if (!profile.username.isEmpty()) {
+                TextView userTv = new TextView(this);
+                userTv.setText("Benutzer: " + profile.username + (profile.password.isEmpty() ? "" : "  •  Passwort gespeichert"));
+                userTv.setTextColor(COLOR_AMBER);
+                userTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                LinearLayout.LayoutParams userLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                userLp.topMargin = dp(4);
+                card.addView(userTv, userLp);
+            }
+
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(Gravity.END);
+            LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            actLp.topMargin = dp(10);
+
+            Button editBtn = makeSmallButton("Bearbeiten", COLOR_RACK_2, COLOR_INK);
+            editBtn.setOnClickListener(v -> openProfileDialog(profile));
+            actions.addView(editBtn);
+
+            Button delBtn = makeSmallButton("Löschen", COLOR_RACK_2, COLOR_DANGER);
+            LinearLayout.LayoutParams delLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            delLp.leftMargin = dp(8);
+            delBtn.setOnClickListener(v -> confirmDelete(profile));
+            actions.addView(delBtn, delLp);
+
+            Button openBtn = makeSmallButton("Öffnen", COLOR_AMBER, COLOR_AMBER_INK);
+            LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            openLp.leftMargin = dp(8);
+            openBtn.setOnClickListener(v -> connectToProfile(profile));
+            actions.addView(openBtn, openLp);
+
+            card.addView(actions, actLp);
+            card.setOnClickListener(v -> connectToProfile(profile));
+
+            serverListContainer.addView(card, cardLp);
+        }
+    }
+
+    private Button makeSmallButton(String label, int bg, int fg) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setTextColor(fg);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setAllCaps(false);
+        b.setBackground(roundedBox(bg, COLOR_SEAM, 8));
+        b.setPadding(dp(12), dp(6), dp(12), dp(6));
+        b.setMinimumHeight(0);
+        b.setMinHeight(0);
+        b.setMinimumWidth(0);
+        b.setMinWidth(0);
+        return b;
+    }
+
+    private void openProfileDialog(ProfileStore.ServerProfile existing) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(12), dp(20), dp(4));
+
+        EditText nameInput = makeField("Name (z. B. Hauptserver)", InputType.TYPE_CLASS_TEXT,
+                existing != null ? existing.name : "");
+        EditText urlInput = makeField("IP oder Adresse (z. B. https://nxp.brogameryt.de)",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI,
+                existing != null ? existing.url : "");
+        EditText userInput = makeField("Benutzername (optional)", InputType.TYPE_CLASS_TEXT,
+                existing != null ? existing.username : "");
+        EditText passInput = makeField("Passwort (optional, verschlüsselt)",
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                existing != null ? existing.password : "");
+
+        form.addView(makeLabel("Server-Name"));
+        form.addView(nameInput);
+        form.addView(makeLabel("IP / Panel-Adresse"));
+        form.addView(urlInput);
+        form.addView(makeLabel("Benutzername (für Auto-Login)"));
+        form.addView(userInput);
+        form.addView(makeLabel("Passwort (für Auto-Login)"));
+        form.addView(passInput);
+
+        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(existing == null ? "Server hinzufügen" : "Server bearbeiten")
+                .setView(form)
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Speichern & Öffnen", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button ok = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            ok.setOnClickListener(v -> {
+                String rawUrl = urlInput.getText().toString().trim();
+                if (rawUrl.isEmpty()) {
+                    Toast.makeText(this, "Bitte eine IP oder URL eingeben.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String name = nameInput.getText().toString().trim();
+                if (name.isEmpty()) {
+                    name = rawUrl.replaceFirst("^https?://", "");
+                }
+                ProfileStore.ServerProfile profile = new ProfileStore.ServerProfile(
+                        existing != null ? existing.id : null,
+                        name,
+                        rawUrl,
+                        userInput.getText().toString().trim(),
+                        passInput.getText().toString()
+                );
+                store.upsert(profile);
+                dialog.dismiss();
+                refreshServerList();
+                connectToProfile(profile);
+            });
+        });
+
+        dialog.show();
+    }
+
+    private TextView makeLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(COLOR_DIM);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(10);
+        lp.bottomMargin = dp(3);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    private EditText makeField(String hint, int inputType, String value) {
+        EditText et = new EditText(this);
+        et.setHint(hint);
+        et.setHintTextColor(COLOR_DIM);
+        et.setTextColor(COLOR_INK);
+        et.setInputType(inputType);
+        et.setSingleLine(true);
+        et.setText(value);
+        et.setBackground(roundedBox(COLOR_RACK_2, COLOR_SEAM, 8));
+        et.setPadding(dp(12), dp(10), dp(12), dp(10));
+        return et;
+    }
+
+    private void confirmDelete(ProfileStore.ServerProfile profile) {
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Server entfernen")
+                .setMessage("„" + profile.name + "“ wirklich aus der App entfernen?")
+                .setNegativeButton("Abbrechen", null)
+                .setPositiveButton("Löschen", (d, w) -> {
+                    store.delete(profile.id);
+                    refreshServerList();
+                })
+                .show();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void buildWebContainer() {
+        webContainer = new LinearLayout(this);
+        webContainer.setOrientation(LinearLayout.VERTICAL);
+        webContainer.setBackgroundColor(COLOR_NIGHT);
+
+        // Schmale Kopfzeile fuer schnellen Server-Wechsel
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(COLOR_RACK);
+        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        activeServerTitle = new TextView(this);
+        activeServerTitle.setTextColor(COLOR_INK);
+        activeServerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        activeServerTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        activeServerTitle.setSingleLine(true);
+        activeServerTitle.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        bar.addView(activeServerTitle, titleLp);
+
+        Button reloadBtn = makeSmallButton("↻", COLOR_RACK_2, COLOR_INK);
+        reloadBtn.setOnClickListener(v -> webView.reload());
+        bar.addView(reloadBtn);
+
+        Button switchBtn = makeSmallButton("Server", COLOR_AMBER, COLOR_AMBER_INK);
+        LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        swLp.leftMargin = dp(8);
+        switchBtn.setOnClickListener(v -> showPicker());
+        bar.addView(switchBtn, swLp);
+
+        webContainer.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setVisibility(View.GONE);
+        webContainer.addView(progressBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
+
+        webView = new WebView(this);
+        webView.setBackgroundColor(COLOR_NIGHT);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        settings.setUserAgentString(settings.getUserAgentString() + " NexusPanelApp/1.0");
+
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (activeProfile != null && uri.getHost() != null) {
+                    Uri base = Uri.parse(activeProfile.url);
+                    if (uri.getHost().equalsIgnoreCase(base.getHost())) {
+                        return false;
+                    }
+                }
+                // Externe Links (z. B. Steam-Login, GitHub) bei Steam im WebView erlauben, sonst Browser
+                String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+                if (host.endsWith("steamcommunity.com") || host.endsWith("steampowered.com")) {
+                    return false;
+                }
+                startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                tryAutoLogin(view, url);
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("SSL-Zertifikat nicht vertrauenswürdig")
+                        .setMessage("Dieses Panel nutzt ein selbstsigniertes Zertifikat (" + error.getUrl() + "). Trotzdem verbinden?")
+                        .setNegativeButton("Abbrechen", (d, w) -> handler.cancel())
+                        .setPositiveButton("Trotzdem laden", (d, w) -> handler.proceed())
+                        .show();
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                if (newProgress < 100) {
+                    progressBar.setVisibility(View.VISIBLE);
+                    progressBar.setProgress(newProgress);
+                } else {
+                    progressBar.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback,
+                                             FileChooserParams fileChooserParams) {
+                if (fileUploadCallback != null) {
+                    fileUploadCallback.onReceiveValue(null);
+                }
+                fileUploadCallback = filePathCallback;
+                try {
+                    startActivityForResult(fileChooserParams.createIntent(), FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception e) {
+                    fileUploadCallback = null;
+                    return false;
+                }
+            }
+        });
+
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
+            try {
+                DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                String cookies = CookieManager.getInstance().getCookie(url);
+                if (cookies != null) req.addRequestHeader("Cookie", cookies);
+                req.addRequestHeader("User-Agent", userAgent);
+                String filename = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                req.setTitle(filename);
+                req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    dm.enqueue(req);
+                    Toast.makeText(this, "Download gestartet: " + filename, Toast.LENGTH_SHORT).show();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Download fehlgeschlagen: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        webContainer.addView(webView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    private void tryAutoLogin(WebView view, String url) {
+        if (autoLoginAttemptedForSession || activeProfile == null) return;
+        if (activeProfile.username.isEmpty() || activeProfile.password.isEmpty()) return;
+        if (url == null || !url.contains("/login")) return;
+
+        autoLoginAttemptedForSession = true;
+        String uJson = JSONObject.quote(activeProfile.username);
+        String pJson = JSONObject.quote(activeProfile.password);
+        String js = "(function(){"
+                + "var setVal=function(el,val){if(!el)return;"
+                + "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
+                + "setter.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));};"
+                + "setTimeout(function(){"
+                + "var u=document.querySelector('input[type=\"text\"],input[name=\"username\"],input[autocomplete=\"username\"]');"
+                + "var p=document.querySelector('input[type=\"password\"]');"
+                + "if(u&&p&&!u.value){setVal(u," + uJson + ");setVal(p," + pJson + ");"
+                + "var btn=document.querySelector('button[type=\"submit\"]');if(btn)btn.click();}"
+                + "},450);})();";
+        view.evaluateJavascript(js, null);
+    }
+
+    private void connectToProfile(ProfileStore.ServerProfile profile) {
+        activeProfile = profile;
+        autoLoginAttemptedForSession = false;
+        store.setLastProfileId(profile.id);
+        activeServerTitle.setText(profile.name.isEmpty() ? profile.url : profile.name);
+        pickerView.setVisibility(View.GONE);
+        webContainer.setVisibility(View.VISIBLE);
+        webView.loadUrl(profile.url);
+    }
+
+    private void showPicker() {
+        refreshServerList();
+        webContainer.setVisibility(View.GONE);
+        pickerView.setVisibility(View.VISIBLE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST && fileUploadCallback != null) {
+            Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            fileUploadCallback.onReceiveValue(result);
+            fileUploadCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webContainer.getVisibility() == View.VISIBLE) {
+            if (webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
+            showPicker();
+            return;
+        }
+        super.onBackPressed();
+    }
+}

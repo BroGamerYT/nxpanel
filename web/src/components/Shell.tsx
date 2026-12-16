@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import {
   Server, LogOut, Plus, Users, Search, Shield,
-  HelpCircle, Bell, Menu, X, AlertTriangle, CheckCircle2, Info, CheckCheck, Eye,
+  HelpCircle, Bell, Menu, X, AlertTriangle, CheckCircle2, Info, CheckCheck, Eye, Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -320,6 +320,18 @@ export function Shell() {
           {features.has('help') && (<NavLink to="/hilfe" className={link} title={t('nav.help')}>
             <HelpCircle className="size-4 text-amber shrink-0" /> <span className="hidden lg:inline">{t('nav.help')}</span>
           </NavLink>)}
+          {typeof navigator !== 'undefined' && !/NexusPanelApp/i.test(navigator.userAgent) && (
+            <a
+              href="https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center md:justify-center lg:justify-start gap-2.5 rounded-md px-3 h-10 md:h-9 text-sm text-dim hover:text-ink hover:bg-rack-2/60 transition-colors"
+              title="Android App (APK) herunterladen"
+            >
+              <Smartphone className="size-4 text-emerald-400 shrink-0" />
+              <span className="hidden lg:inline">Android App (APK)</span>
+            </a>
+          )}
         </nav>
 
         <div className="flex flex-col gap-1 border-t border-seam pt-3">
@@ -432,6 +444,18 @@ export function Shell() {
                 {features.has('help') && (<NavLink to="/hilfe" onClick={closeMobile} className={link}>
                   <HelpCircle className="size-4 text-amber shrink-0" /> <span>{t('nav.help')}</span>
                 </NavLink>)}
+                {typeof navigator !== 'undefined' && !/NexusPanelApp/i.test(navigator.userAgent) && (
+                  <a
+                    href="https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={closeMobile}
+                    className="flex items-center gap-2.5 rounded-md px-3 h-10 text-sm text-dim hover:text-ink hover:bg-rack-2/60 transition-colors"
+                  >
+                    <Smartphone className="size-4 text-emerald-400 shrink-0" />
+                    <span>Android App (APK)</span>
+                  </a>
+                )}
               </nav>
             </div>
 

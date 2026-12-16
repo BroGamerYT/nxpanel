@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="NexusTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#121822</item>
+        <item name="android:colorBackground">#121822</item>
+        <item name="android:statusBarColor">#121822</item>
+        <item name="android:navigationBarColor">#121822</item>
+        <item name="android:colorAccent">#F2A93B</item>
+    </style>
+</resources>

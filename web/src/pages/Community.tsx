@@ -21,6 +21,7 @@ import {
   HelpCircle,
   Cpu,
   Globe,
+  Smartphone,
 } from 'lucide-react';
 import { SteamAccounts } from '../components/SteamAccounts';
 import { t } from '../lib/i18n';
@@ -57,6 +58,16 @@ export function Community() {
       bgColor: 'bg-emerald-500/10 border-emerald-500/30',
       badge: 'Versionen & Tags',
       description: 'Neueste Veröffentlichungen, Build-Pakete und ausführliche Update-Notizen.',
+      external: true,
+    },
+    {
+      title: 'Android App (APK)',
+      url: 'https://github.com/BroGamerYT/nxpanel/releases/latest/download/NexusPanel-android.apk',
+      icon: Smartphone,
+      color: 'text-emerald-400',
+      bgColor: 'bg-emerald-500/10 border-emerald-500/30',
+      badge: 'APK Download',
+      description: 'Offizielle NexusPanel Android-App mit Multi-Server-Profilen (IP, Name & verschlüsseltem Auto-Login).',
       external: true,
     },
     {
