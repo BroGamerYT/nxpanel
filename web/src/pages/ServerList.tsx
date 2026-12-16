@@ -266,7 +266,7 @@ export function ServerList() {
               <table className="w-full text-sm">
                 <thead className="bg-rack text-dim text-left">
                   <tr>
-                    <th className="px-3 py-2.5 w-8">
+                    <th className="px-3 py-2.5 w-8 hidden sm:table-cell">
                       <button
                         type="button"
                         onClick={toggleSelectAll}
@@ -277,18 +277,18 @@ export function ServerList() {
                         {allShownSelected ? <CheckSquare className="size-4 text-amber" /> : <SquareIcon className="size-4" />}
                       </button>
                     </th>
-                    <th className="font-medium px-3 py-2.5">{t('servers.col.name')}</th>
+                    <th className="font-medium px-2 sm:px-3 py-2.5">{t('servers.col.name')}</th>
                     <th className="font-medium px-3 py-2.5 hidden sm:table-cell">{t('servers.col.game')}</th>
                     <th className="font-medium px-3 py-2.5 hidden md:table-cell whitespace-nowrap">{t('servers.col.address')}</th>
                     <th className="font-medium px-3 py-2.5 hidden lg:table-cell whitespace-nowrap">{t('servers.col.load')}</th>
                     <th className="font-medium px-3 py-2.5 hidden xl:table-cell whitespace-nowrap">{t('res.disk')}</th>
-                    <th className="font-medium px-3 py-2.5 text-right whitespace-nowrap">{t('files.actions')}</th>
+                    <th className="font-medium px-2 sm:px-3 py-2.5 text-right whitespace-nowrap">{t('files.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-seam">
                   {shown.map((s) => (
                     <tr key={s.id} className={`hover:bg-rack/70 ${selected.has(s.id) ? 'bg-amber/5' : ''}`}>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 hidden sm:table-cell">
                         <button
                           type="button"
                           onClick={() => toggleSelect(s.id)}
@@ -298,7 +298,7 @@ export function ServerList() {
                           {selected.has(s.id) ? <CheckSquare className="size-4 text-amber" /> : <SquareIcon className="size-4" />}
                         </button>
                       </td>
-                      <td className="px-3 py-2.5 max-w-[240px]">
+                      <td className="px-2 sm:px-3 py-2.5 max-w-[165px] sm:max-w-[240px]">
                         <div className="flex items-center gap-2 min-w-0">
                           <button
                             type="button"
@@ -445,7 +445,7 @@ function QuickPowerButtons({ s, compact = false }: { s: ServerListItem; compact?
 
   return (
     <div
-      className={`flex items-center gap-1.5 ${compact ? 'justify-end' : 'pt-1'}`}
+      className={`flex items-center ${compact ? 'gap-1 sm:gap-1.5 justify-end' : 'gap-1.5 pt-1'}`}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

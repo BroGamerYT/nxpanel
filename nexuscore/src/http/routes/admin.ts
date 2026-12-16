@@ -65,8 +65,8 @@ export function registerAdminRoutes(
         users: account?.count() ?? 1,
         serversTotal: list.length,
         serversRunning: running,
-        containersTotal: 0,
-        containersRunning: 0,
+        containersTotal: driver.name === 'docker' ? list.length : 0,
+        containersRunning: driver.name === 'docker' ? running : 0,
         auditToday: registry.auditStats().totalToday,
       },
     };

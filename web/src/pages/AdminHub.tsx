@@ -192,54 +192,54 @@ export function AdminHub() {
       </div>
 
       {/* KPI Kacheln */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-rack border border-seam rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-dim font-medium uppercase tracking-wider">Spielserver</div>
-            <div className="text-2xl font-bold mt-1 text-ink flex items-baseline gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-rack border border-seam rounded-xl p-3 sm:p-4 flex items-center justify-between gap-2 overflow-hidden">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] sm:text-xs text-dim font-medium uppercase tracking-wider truncate">Spielserver</div>
+            <div className="text-xl sm:text-2xl font-bold mt-1 text-ink flex flex-wrap items-baseline gap-x-1.5">
               <span>{stats?.serversRunning ?? 0}</span>
               <span className="text-xs font-normal text-dim">von {stats?.serversTotal ?? 0} online</span>
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-            <Activity className="size-5" />
+          <div className="p-2 sm:p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 shrink-0">
+            <Activity className="size-4 sm:size-5" />
           </div>
         </div>
 
-        <div className="bg-rack border border-seam rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-dim font-medium uppercase tracking-wider">Docker Container</div>
-            <div className="text-2xl font-bold mt-1 text-ink flex items-baseline gap-1.5">
+        <div className="bg-rack border border-seam rounded-xl p-3 sm:p-4 flex items-center justify-between gap-2 overflow-hidden">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] sm:text-xs text-dim font-medium uppercase tracking-wider truncate">Docker Container</div>
+            <div className="text-xl sm:text-2xl font-bold mt-1 text-ink flex flex-wrap items-baseline gap-x-1.5">
               <span>{stats?.containersRunning ?? 0}</span>
               <span className="text-xs font-normal text-dim">von {stats?.containersTotal ?? 0} aktiv</span>
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400">
-            <Layers className="size-5" />
+          <div className="p-2 sm:p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-400 shrink-0">
+            <Layers className="size-4 sm:size-5" />
           </div>
         </div>
 
-        <div className="bg-rack border border-seam rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-dim font-medium uppercase tracking-wider">Benutzerkonten</div>
-            <div className="text-2xl font-bold mt-1 text-ink">
+        <div className="bg-rack border border-seam rounded-xl p-3 sm:p-4 flex items-center justify-between gap-2 overflow-hidden">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] sm:text-xs text-dim font-medium uppercase tracking-wider truncate">Benutzer</div>
+            <div className="text-xl sm:text-2xl font-bold mt-1 text-ink">
               {stats?.users ?? 0}
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-amber/10 border border-amber/20 text-amber">
-            <Users className="size-5" />
+          <div className="p-2 sm:p-3 rounded-lg bg-amber/10 border border-amber/20 text-amber shrink-0">
+            <Users className="size-4 sm:size-5" />
           </div>
         </div>
 
-        <div className="bg-rack border border-seam rounded-xl p-4 flex items-center justify-between">
-          <div>
-            <div className="text-xs text-dim font-medium uppercase tracking-wider">System-Laufzeit</div>
-            <div className="text-xl font-bold mt-1 text-ink truncate">
+        <div className="bg-rack border border-seam rounded-xl p-3 sm:p-4 flex items-center justify-between gap-2 overflow-hidden">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] sm:text-xs text-dim font-medium uppercase tracking-wider truncate">System-Laufzeit</div>
+            <div className="text-lg sm:text-xl font-bold mt-1 text-ink truncate">
               {fmtUptime(data?.uptimeSeconds)}
             </div>
           </div>
-          <div className="p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400">
-            <Clock className="size-5" />
+          <div className="p-2 sm:p-3 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 shrink-0">
+            <Clock className="size-4 sm:size-5" />
           </div>
         </div>
       </div>
