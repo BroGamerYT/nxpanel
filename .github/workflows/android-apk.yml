@@ -50,12 +50,22 @@ jobs:
       - name: Signier-Schluessel vorbereiten
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'nexuspanel' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD || 'nexuspanel' }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'nexuspanel' }}
         run: |
           if [ -n "${{ secrets.ANDROID_KEYSTORE_B64 }}" ]; then
             printf '%s' "${{ secrets.ANDROID_KEYSTORE_B64 }}" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "Keystore aus Secret geladen ($(wc -c < "$RUNNER_TEMP/release.keystore") Byte)"
-            keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD | grep -E "Keystore type|Alias name|PrivateKeyEntry" || true
+            echo "Keystore-Groesse: $(wc -c < "$RUNNER_TEMP/release.keystore") Byte"
+            if [ "$ANDROID_KEYSTORE_PASSWORD" = "$ANDROID_KEY_PASSWORD" ]; then
+              echo "Passwort-Check: ANDROID_KEYSTORE_PASSWORD und ANDROID_KEY_PASSWORD sind identisch."
+            else
+              echo "::error::ANDROID_KEYSTORE_PASSWORD und ANDROID_KEY_PASSWORD sind UNTERSCHIEDLICH! Bei PKCS12 muessen beide Secrets exakt dasselbe Passwort haben."
+              exit 1
+            fi
+            if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass:env ANDROID_KEYSTORE_PASSWORD; then
+              echo "::error::ANDROID_KEYSTORE_PASSWORD passt nicht zu ANDROID_KEYSTORE_B64! Bitte create-keystore.ps1 neu ausfuehren und ANDROID_KEYSTORE_B64 + beide Passwort-Secrets abgleichen."
+              exit 1
+            fi
           else
             keytool -genkeypair -v \
               -keystore "$RUNNER_TEMP/release.keystore" \
