@@ -36,11 +36,11 @@ jobs:
             echo "ANDROID_VERSION_NAME=$FILE_VER" >> "$GITHUB_ENV"
           fi
 
-      - name: Java 17 einrichten
+      - name: Java 21 einrichten
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Gradle einrichten
         uses: gradle/actions/setup-gradle@v4
