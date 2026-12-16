@@ -314,12 +314,13 @@ describe('DockerDriver', () => {
     expect((await driver.listServers())[0]!.status).toBe('offline');
   });
 
-  it('Befehle gehen nur an einen laufenden Server; beim Beenden des Cores stoppen alle laufenden', async () => {
+  it('Befehle gehen nur an einen laufenden Server; beim Beenden des Cores laufen Docker-Container weiter', async () => {
     const { docker, driver } = await setup({ stopSignal: undefined, stopCommand: 'stop', stopTimeoutSeconds: 5 } as Partial<ServerInstanceConfig>);
     await expect(driver.sendCommand('mc-1', 'x')).rejects.toThrow(/laeuft nicht/);
     await driver.startServer('mc-1');
     docker.containers.get('nxc-mc-1')!.exitOnStdin = 'stop';
     await driver.shutdown();
-    expect((await driver.getServerState('mc-1')).status).toBe('offline');
+    expect(docker.containers.get('nxc-mc-1')!.running).toBe(true);
+    expect((await driver.getServerState('mc-1')).status).toBe('running');
   });
 });

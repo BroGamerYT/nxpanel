@@ -656,8 +656,19 @@ export class DockerDriver implements HostDriver {
   }
 
   async shutdown(): Promise<void> {
-    // Spiele sauber beenden, bevor der Core endet - gleichzeitig, damit es nicht Server mal Wartezeit dauert
-    await Promise.all(Array.from(this.instances.values()).filter((e) => e.container).map((e) => this.stopServer(e.config.id).catch(() => undefined)));
+    // Docker-Container laufen eigenstaendig unter dockerd weiter (wichtig fuer unterbrechungsfreie
+    // Core-Updates & Dienst-Neustarts). Beim naechsten Start nimmt initialize() sie nahtlos wieder auf.
+    // Nur offene stdin-Streams des Core-Prozesses sauber trennen.
+    for (const entry of this.instances.values()) {
+      if (entry.stdin) {
+        try {
+          entry.stdin.end();
+        } catch {
+          /* Stream schon geschlossen */
+        }
+        delete entry.stdin;
+      }
+    }
   }
 
   // ---------------------------------------------------------------- Hilfen
