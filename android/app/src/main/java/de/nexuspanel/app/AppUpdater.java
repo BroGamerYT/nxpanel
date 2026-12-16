@@ -224,7 +224,8 @@ public final class AppUpdater {
                 String apkUrl = null;
                 for (int j = 0; j < assets.length(); j++) {
                     JSONObject a = assets.getJSONObject(j);
-                    if (APK_ASSET_NAME.equals(a.optString("name", ""))) {
+                    String name = a.optString("name", "");
+                    if (name.endsWith(".apk") && (name.equals(APK_ASSET_NAME) || name.startsWith("NexusPanel-android"))) {
                         apkUrl = a.optString("browser_download_url", null);
                         break;
                     }

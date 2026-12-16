@@ -68,14 +68,16 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || 'nexuspanel' }}
         run: |
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexusPanel-android.apk"
-          ls -lh "$RUNNER_TEMP/NexusPanel-android.apk"
+          APK_NAME="NexusPanel-android-v${ANDROID_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$APK_NAME"
+          echo "APK_FILE=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
+          ls -lh "$RUNNER_TEMP/$APK_NAME"
 
       - name: APK als Artefakt hochladen
         uses: actions/upload-artifact@v4
         with:
           name: NexusPanel-android-apk
-          path: ${{ runner.temp }}/NexusPanel-android.apk
+          path: ${{ env.APK_FILE }}
           if-no-files-found: error
           retention-days: 30
 
@@ -83,9 +85,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/android-v')
         uses: softprops/action-gh-release@v2
         with:
-          name: "NexusPanel Android ${{ github.ref_name }}"
+          name: "NexusPanel Android v${{ env.ANDROID_VERSION_NAME }}"
           prerelease: false
           draft: false
           generate_release_notes: true
           files: |
-            ${{ runner.temp }}/NexusPanel-android.apk
+            ${{ env.APK_FILE }}
