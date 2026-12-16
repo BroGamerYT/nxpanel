@@ -7,6 +7,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ### Neu
 - **Konfigurations-Formular mit DE/EN-Beschreibungen:** Nicht kommentierte Einträge in Konfigurationsdateien (ARK `Game.ini` & `GameUserSettings.ini` inkl. `PerLevelStatsMultiplier_*`, Minecraft `server.properties`, Palworld `PalWorldSettings.ini` u. a.) zeigen automatisch verständliche Erklärungen in Deutsch oder Englisch passend zur gewählten Sprache. Eigene Kommentare in der Datei behalten Vorrang; die Suchleiste durchsucht auch die Beschreibungen.
 - **ARK: Survival Ascended – Server-Region:** Neue Grundeinstellung `Server-Region` (`ARK_SERVER_REGION`: `EU`, `NA`, `AS`, `OC`, `SA`, Standard `EU`), die sowohl als Umgebungsvariable als auch als `-region=`-Startparameter unter Linux/Proton und Windows übergeben wird.
+- **Android-App (APK):** Offizielle NexusPanel Android-App (`NexusPanel-android.apk`) direkt im Release und über das Panel (Seitenleiste & Community) herunterladbar – mit Multi-Server-Profilen (Name, IP/URL, verschlüsselter Benutzername/Passwort-Speicherung per Android Keystore, Auto-Login und schnellem Server-Wechsel).
 
 ## [0.3.21] – 2026-11-15 – Update per Knopf auch unter Linux
 
