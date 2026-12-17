@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Enshrouded. Nur Windows-Server; das Image sknnr/enshrouded-dedicated-server laedt ihn per SteamCMD und startet ihn unter Proton. Laeuft als Benutzer 10000.",
   "name": "Enshrouded",
   "author": "nxpanel",
+  "description": "Enshrouded – Koop-Survival-Action-RPG-Server mit Voxel-Bausystem für bis zu 16 Spieler.",
   "nest": "Survival",
   "docker_images": {
     "Proton (sknnr/enshrouded-dedicated-server)": "sknnr/enshrouded-dedicated-server:latest"
@@ -60,54 +61,98 @@
   "variables": [
     {
       "name": "Servername",
-      "name_locales": { "de": "Servername", "en": "Server Name" },
+      "name_locales": {
+        "de": "Servername",
+        "en": "Server Name"
+      },
       "env_variable": "SERVER_NAME",
       "default_value": "NexusPanel Enshrouded",
-      "rules": "required|string|max:60"
+      "rules": "required|string|max:60",
+      "description": "Öffentlicher Name des Servers in der Serverliste.",
+      "description_locales": {
+        "de": "Öffentlicher Name des Servers in der Serverliste.",
+        "en": "Public server name displayed in the server browser."
+      }
     },
     {
       "name": "Passwort",
-      "name_locales": { "de": "Passwort", "en": "Password" },
+      "name_locales": {
+        "de": "Passwort",
+        "en": "Password"
+      },
       "env_variable": "SERVER_PASSWORD",
       "description": "Leer lassen fuer einen offenen Server.",
-      "description_locales": { "de": "Leer lassen für einen offenen Server.", "en": "Leave blank for an open server." },
+      "description_locales": {
+        "de": "Leer lassen für einen offenen Server.",
+        "en": "Leave blank for an open server."
+      },
       "default_value": "",
       "rules": "nullable|string|max:64",
       "secret": true
     },
     {
       "name": "Spielerplaetze",
-      "name_locales": { "de": "Spielerplätze", "en": "Player Slots" },
+      "name_locales": {
+        "de": "Spielerplätze",
+        "en": "Player Slots"
+      },
       "env_variable": "SERVER_SLOTS",
       "default_value": "16",
-      "rules": "required|numeric|between:1,16"
+      "rules": "required|numeric|between:1,16",
+      "description": "Maximale Anzahl Spielerplätze auf dem Server.",
+      "description_locales": {
+        "de": "Maximale Anzahl Spielerplätze auf dem Server.",
+        "en": "Maximum number of player slots on the server."
+      }
     },
     {
       "name": "Eigene Konfigurationsdatei",
-      "name_locales": { "de": "Eigene Konfigurationsdatei", "en": "Custom Configuration File" },
+      "name_locales": {
+        "de": "Eigene Konfigurationsdatei",
+        "en": "Custom Configuration File"
+      },
       "env_variable": "EXTERNAL_CONFIG",
       "description": "Ein: enshrouded_server.json wird nicht aus den Feldern hier erzeugt, sondern so genommen, wie sie ist (z. B. nach dem Import aus AMP mit Benutzergruppen und Spieleinstellungen).",
-      "description_locales": { "de": "Ein: enshrouded_server.json wird nicht aus den Feldern hier erzeugt, sondern so genommen, wie sie ist (z. B. nach dem Import aus AMP mit Benutzergruppen und Spieleinstellungen).", "en": "On: enshrouded_server.json is not generated from these fields, but preserved as-is (e.g. after import from AMP with user groups and custom settings)." },
+      "description_locales": {
+        "de": "Ein: enshrouded_server.json wird nicht aus den Feldern hier erzeugt, sondern so genommen, wie sie ist (z. B. nach dem Import aus AMP mit Benutzergruppen und Spieleinstellungen).",
+        "en": "On: enshrouded_server.json is not generated from these fields, but preserved as-is (e.g. after import from AMP with user groups and custom settings)."
+      },
       "default_value": "0",
       "rules": "required|in:0,1"
     },
     {
       "name": "Port",
-      "name_locales": { "de": "Port", "en": "Port" },
+      "name_locales": {
+        "de": "Port",
+        "en": "Port"
+      },
       "env_variable": "PORT",
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+      "description_locales": {
+        "de": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+        "en": "Primary network port players connect to."
+      }
     },
     {
       "name": "Steam-Port",
-      "name_locales": { "de": "Steam-Port", "en": "Steam Port" },
+      "name_locales": {
+        "de": "Steam-Port",
+        "en": "Steam Port"
+      },
       "env_variable": "STEAM_PORT",
       "default_value": "{{STEAM_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Steam-Query-/Kommunikationsport für die Steam-Serverliste.",
+      "description_locales": {
+        "de": "Steam-Query-/Kommunikationsport für die Steam-Serverliste.",
+        "en": "Steam query and communication port for the Steam server list."
+      }
     }
   ],
   "import": {
@@ -170,7 +215,9 @@
     "steam_app_id": 2278520,
     "executable": "enshrouded_server.exe",
     "args": [],
-    "stop": { "timeout_seconds": 90 },
+    "stop": {
+      "timeout_seconds": 90
+    },
     "files": [
       {
         "path": "enshrouded_server.json",
@@ -182,9 +229,15 @@
           "ip": "0.0.0.0",
           "saveDirectory": "./savegame",
           "logDirectory": "./logs",
-          "gamePort": { "$number": "{{PORT_GAME}}" },
-          "queryPort": { "$number": "{{PORT_STEAM}}" },
-          "slotCount": { "$number": "{{SERVER_SLOTS}}" }
+          "gamePort": {
+            "$number": "{{PORT_GAME}}"
+          },
+          "queryPort": {
+            "$number": "{{PORT_STEAM}}"
+          },
+          "slotCount": {
+            "$number": "{{SERVER_SLOTS}}"
+          }
         }
       }
     ]

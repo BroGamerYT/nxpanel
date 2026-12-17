@@ -195,7 +195,7 @@
     },
     {
       "name": "Auto Update",
-      "description": "",
+      "description": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
       "env_variable": "AUTO_UPDATE",
       "default_value": "1",
       "user_viewable": true,
@@ -205,6 +205,10 @@
       "name_locales": {
         "de": "Automatisch aktualisieren",
         "en": "Auto Update"
+      },
+      "description_locales": {
+        "de": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+        "en": "Automatically updates the server via SteamCMD on every start (1 = on, 0 = off)."
       }
     }
   ],

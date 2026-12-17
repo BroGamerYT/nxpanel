@@ -37,7 +37,7 @@
   "variables": [
     {
       "name": "Start options",
-      "description": "",
+      "description": "Zusätzliche Startparameter, die beim Serverstart übergeben werden.",
       "env_variable": "OPTIONS",
       "default_value": "",
       "user_viewable": true,
@@ -51,11 +51,15 @@
       "name_locales": {
         "de": "Start options",
         "en": "Start options"
+      },
+      "description_locales": {
+        "de": "Zusätzliche Startparameter, die beim Serverstart übergeben werden.",
+        "en": "Additional command-line arguments passed on server startup."
       }
     },
     {
       "name": "Release branch",
-      "description": "",
+      "description": "Release-Kanal für Vintage Story (z. B. stable oder unstable).",
       "env_variable": "FILES_BRANCH",
       "default_value": "stable",
       "user_viewable": true,
@@ -69,11 +73,15 @@
       "name_locales": {
         "de": "Release branch",
         "en": "Release branch"
+      },
+      "description_locales": {
+        "de": "Release-Kanal für Vintage Story (z. B. stable oder unstable).",
+        "en": "Vintage Story release branch (e.g. stable or unstable)."
       }
     },
     {
       "name": "Release version",
-      "description": "",
+      "description": "Gewünschte Vintage-Story-Version (latest für die neueste Version).",
       "env_variable": "RELEASE_VERSION",
       "default_value": "latest",
       "user_viewable": true,
@@ -87,11 +95,15 @@
       "name_locales": {
         "de": "Release version",
         "en": "Release version"
+      },
+      "description_locales": {
+        "de": "Gewünschte Vintage-Story-Version (latest für die neueste Version).",
+        "en": "Target Vintage Story version (latest for the newest release)."
       }
     },
     {
       "name": "Max Clients",
-      "description": "",
+      "description": "Maximale Anzahl gleichzeitig verbundener Spieler (Clients).",
       "env_variable": "MAX_CLIENTS",
       "default_value": "16",
       "user_viewable": true,
@@ -105,6 +117,10 @@
       "name_locales": {
         "de": "Max Clients",
         "en": "Max Clients"
+      },
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Spieler (Clients).",
+        "en": "Maximum number of concurrent clients allowed."
       }
     },
     {

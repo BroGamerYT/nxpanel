@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Counter-Strike 2 Dedicated Server. Nutzt das cm2network/cs2 Image mit SteamCMD, Source2 und Metamod/CounterStrikeSharp-Bereitschaft.",
   "name": "Counter-Strike 2",
   "author": "nxpanel",
+  "description": "Counter-Strike 2 – Offizieller Valve-Dedicated-Server für kompetitive 5v5- und Community-Matches.",
   "nest": "Shooter",
   "docker_images": {
     "CS2 (cm2network/cs2)": "cm2network/cs2:latest"

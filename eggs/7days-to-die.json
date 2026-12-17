@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer 7 Days to Die Dedicated Server. Nutzt das vinanrra/7dtd-server Docker-Image mit Web-Dashboard, Telnet und serverconfig.xml Unterstuetzung.",
   "name": "7 Days to Die",
   "author": "nxpanel",
+  "description": "7 Days to Die – Open-World-Zombie-Survival-Crafting-Server mit zerstörbarer Voxel-Welt.",
   "nest": "Survival",
   "docker_images": {
     "7 Days to Die (vinanrra/7dtd-server)": "vinanrra/7dtd-server:latest"

@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer The Bus Dedicated Server (Nativer Linux-Server).",
   "name": "The Bus",
   "author": "nxpanel",
+  "description": "The Bus – Multiplayer-Bussimulations-Server in Berlin (Unreal Engine / Proton).",
   "nest": "Simulation",
   "cover": {
     "steam": 491540
@@ -84,7 +85,12 @@
       "default_value": "507320",
       "user_viewable": false,
       "user_editable": false,
-      "rules": "required|numeric|in:507320"
+      "rules": "required|numeric|in:507320",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
+      }
     },
     {
       "name": "Windows-Installation",
@@ -96,7 +102,12 @@
       "default_value": "0",
       "user_viewable": false,
       "user_editable": false,
-      "rules": "boolean"
+      "rules": "boolean",
+      "description": "Erzwingt den Download der Windows-Serverdateien über SteamCMD (für Wine/Proton-Betrieb).",
+      "description_locales": {
+        "de": "Erzwingt den Download der Windows-Serverdateien über SteamCMD (für Wine/Proton-Betrieb).",
+        "en": "Forces SteamCMD to download the Windows server binaries (for Wine/Proton execution)."
+      }
     },
     {
       "name": "Automatisch aktualisieren",
@@ -194,7 +205,12 @@
       "default_value": "1",
       "user_viewable": false,
       "user_editable": false,
-      "rules": "nullable|string"
+      "rules": "nullable|string",
+      "description": "Startet ein virtuelles X11-Display (Xvfb) für Headless-Proton/Wine-Server.",
+      "description_locales": {
+        "de": "Startet ein virtuelles X11-Display (Xvfb) für Headless-Proton/Wine-Server.",
+        "en": "Starts a virtual X11 display (Xvfb) for headless Proton/Wine execution."
+      }
     }
   ]
 }

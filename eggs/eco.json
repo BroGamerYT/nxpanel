@@ -37,7 +37,7 @@
     {
       "sort": null,
       "name": "[STEAM] AppID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "739590",
       "user_viewable": false,
@@ -51,6 +51,10 @@
       "name_locales": {
         "de": "[STEAM] AppID",
         "en": "[STEAM] AppID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     },
     {
@@ -171,7 +175,7 @@
     {
       "sort": null,
       "name": "[SERVER] Auto Update",
-      "description": "",
+      "description": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
       "env_variable": "AUTO_UPDATE",
       "default_value": "1",
       "user_viewable": true,
@@ -183,6 +187,10 @@
       "name_locales": {
         "de": "[SERVER] Auto Update",
         "en": "[SERVER] Auto Update"
+      },
+      "description_locales": {
+        "de": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+        "en": "Automatically updates the server via SteamCMD on every start (1 = on, 0 = off)."
       }
     },
     {
@@ -278,7 +286,7 @@
     {
       "sort": null,
       "name": "[SERVER] RCON Port",
-      "description": "",
+      "description": "Port für die Fernverwaltung über das RCON-Protokoll.",
       "env_variable": "RCON_PORT",
       "default_value": "3002",
       "user_viewable": true,
@@ -292,12 +300,16 @@
       "name_locales": {
         "de": "[SERVER] RCON Port",
         "en": "[SERVER] RCON Port"
+      },
+      "description_locales": {
+        "de": "Port für die Fernverwaltung über das RCON-Protokoll.",
+        "en": "Port used for remote administration via RCON."
       }
     },
     {
       "sort": null,
       "name": "[SERVER] RCON Password",
-      "description": "",
+      "description": "Passwort für RCON-Fernverwaltungsbefehle (leer = deaktiviert).",
       "env_variable": "RCON_PW",
       "default_value": "",
       "user_viewable": true,
@@ -310,6 +322,10 @@
       "name_locales": {
         "de": "[SERVER] RCON Password",
         "en": "[SERVER] RCON Password"
+      },
+      "description_locales": {
+        "de": "Passwort für RCON-Fernverwaltungsbefehle (leer = deaktiviert).",
+        "en": "Password for RCON remote administration (empty = disabled)."
       }
     },
     {
@@ -383,7 +399,7 @@
     {
       "sort": null,
       "name": "[ACCOUNT] SLG Username",
-      "description": "",
+      "description": "Strange-Loop-Games-Benutzername für die Server-Authentifizierung (optional).",
       "env_variable": "SLG_USER",
       "default_value": "",
       "user_viewable": true,
@@ -397,12 +413,16 @@
       "name_locales": {
         "de": "[ACCOUNT] SLG Username",
         "en": "[ACCOUNT] SLG Username"
+      },
+      "description_locales": {
+        "de": "Strange-Loop-Games-Benutzername für die Server-Authentifizierung (optional).",
+        "en": "Strange Loop Games username for server authentication (optional)."
       }
     },
     {
       "sort": null,
       "name": "[ACCOUNT] SLG Pasword",
-      "description": "",
+      "description": "Strange-Loop-Games-Passwort für die Server-Authentifizierung (optional).",
       "env_variable": "SLG_PW",
       "default_value": "",
       "user_viewable": true,
@@ -416,6 +436,10 @@
       "name_locales": {
         "de": "[ACCOUNT] SLG Pasword",
         "en": "[ACCOUNT] SLG Pasword"
+      },
+      "description_locales": {
+        "de": "Strange-Loop-Games-Passwort für die Server-Authentifizierung (optional).",
+        "en": "Strange Loop Games password for server authentication (optional)."
       }
     }
   ],

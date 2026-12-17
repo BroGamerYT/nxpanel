@@ -91,7 +91,7 @@
     {
       "sort": 6,
       "name": "Project",
-      "description": "",
+      "description": "PaperMC-Projektname für den Download (standardmäßig velocity).",
       "env_variable": "PROJECT",
       "default_value": "velocity",
       "user_viewable": false,
@@ -103,6 +103,10 @@
       "name_locales": {
         "de": "Project",
         "en": "Project"
+      },
+      "description_locales": {
+        "de": "PaperMC-Projektname für den Download (standardmäßig velocity).",
+        "en": "PaperMC project name for downloads (default: velocity)."
       }
     },
     {

@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Project Zomboid. Image danixu86/project-zomboid-dedicated-server (Server im Image, Update per FORCEUPDATE), Daten und Einstellungen unter /home/steam/Zomboid. UNGETESTET.",
   "name": "Project Zomboid",
   "author": "nxpanel",
+  "description": "Project Zomboid – Isometrischer Hardcore-Zombie-Survival-Multiplayer-Server.",
   "nest": "Survival",
   "cover": {
     "steam": 108600
@@ -56,7 +57,12 @@
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+      "description_locales": {
+        "de": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+        "en": "Primary network port players connect to."
+      }
     },
     {
       "name": "UDPPORT",
@@ -68,7 +74,12 @@
       "default_value": "{{UDP_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Zusätzlicher UDP-Port für Spielverkehr und Paketübertragung.",
+      "description_locales": {
+        "de": "Zusätzlicher UDP-Port für Spielverkehr und Paketübertragung.",
+        "en": "Additional UDP port for game traffic."
+      }
     },
     {
       "name": "MEMORY",
@@ -80,7 +91,12 @@
       "default_value": "{{SERVER_MEMORY_HEAP}}m",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Zugewiesener Java-Heap-Speicher für den Serverprozess (z. B. 4096m).",
+      "description_locales": {
+        "de": "Zugewiesener Java-Heap-Speicher für den Serverprozess (z. B. 4096m).",
+        "en": "Allocated Java heap memory for the server process (e.g. 4096m)."
+      }
     },
     {
       "name": "Interner Servername",
@@ -105,7 +121,12 @@
       },
       "env_variable": "ADMINUSERNAME",
       "default_value": "admin",
-      "rules": "required|string|max:32"
+      "rules": "required|string|max:32",
+      "description": "Benutzername des initialen Server-Administrators.",
+      "description_locales": {
+        "de": "Benutzername des initialen Server-Administrators.",
+        "en": "Username of the initial server administrator."
+      }
     },
     {
       "name": "Admin-Passwort",
@@ -147,7 +168,12 @@
       },
       "env_variable": "STEAMVAC",
       "default_value": "true",
-      "rules": "required|in:true,false"
+      "rules": "required|in:true,false",
+      "description": "Aktiviert Valve Anti-Cheat (VAC) zum Schutz vor Cheatern.",
+      "description_locales": {
+        "de": "Aktiviert Valve Anti-Cheat (VAC) zum Schutz vor Cheatern.",
+        "en": "Enables Valve Anti-Cheat (VAC) protection."
+      }
     },
     {
       "name": "Workshop-IDs (Mods)",

@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Palworld Dedicated Server. Nutzt das bewaehrte thijsvanloef/palworld-server-docker Image mit automatischem SteamCMD-Update, REST-RCON und PalWorldSettings.ini Verwaltung.",
   "name": "Palworld",
   "author": "nxpanel",
+  "description": "Palworld – Open-World-Survival-Crafting- und Kreaturen-Sammel-Server.",
   "nest": "Survival",
   "docker_images": {
     "Palworld (thijsvanloef/palworld-server-docker)": "thijsvanloef/palworld-server-docker:latest"

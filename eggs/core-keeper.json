@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Core Keeper. Image escaping/core-keeper-dedicated laedt den Server per SteamCMD. Weil das Panel SERVER_PORT setzt, laeuft der Server im Direktverbindungs-Modus (IP:Port). Die Spieldateien liegen im Container und werden nach einem Neuaufbau neu geladen; Welt und Einstellungen liegen im Datenordner. UNGETESTET.",
   "name": "Core Keeper",
   "author": "nxpanel",
+  "description": "Core Keeper – Koop-Untergrund-Sandbox-Adventure-Server für bis zu 8 Spieler.",
   "nest": "Survival",
   "cover": {
     "steam": 1621690
@@ -46,7 +47,12 @@
       },
       "env_variable": "WORLD_NAME",
       "default_value": "Germany LanGame Core Keeper",
-      "rules": "required|string|max:64"
+      "rules": "required|string|max:64",
+      "description": "Name der Spielwelt bzw. des Spielstands.",
+      "description_locales": {
+        "de": "Name der Spielwelt bzw. des Spielstands.",
+        "en": "Name of the game world or savegame."
+      }
     },
     {
       "name": "Welt-Nummer",
@@ -56,7 +62,12 @@
       },
       "env_variable": "WORLD_INDEX",
       "default_value": "0",
-      "rules": "required|numeric|between:0,29"
+      "rules": "required|numeric|between:0,29",
+      "description": "Index-Nummer des Weltslots (0, 1, 2 …), wenn mehrere Welten verwaltet werden.",
+      "description_locales": {
+        "de": "Index-Nummer des Weltslots (0, 1, 2 …), wenn mehrere Welten verwaltet werden.",
+        "en": "World slot index number (0, 1, 2 …) when managing multiple worlds."
+      }
     },
     {
       "name": "Weltsaat",
@@ -96,7 +107,12 @@
       },
       "env_variable": "MAX_PLAYERS",
       "default_value": "8",
-      "rules": "required|numeric|between:1,100"
+      "rules": "required|numeric|between:1,100",
+      "description": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+        "en": "Maximum number of concurrent players allowed."
+      }
     },
     {
       "name": "Game-ID",

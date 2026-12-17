@@ -55,7 +55,7 @@
     },
     {
       "name": "Query Port",
-      "description": "",
+      "description": "Steam-Query-Port für Serverlisten-Abfragen und Spieleranzeige.",
       "env_variable": "QUERY_PORT",
       "default_value": "27015",
       "user_viewable": true,
@@ -66,6 +66,10 @@
       "name_locales": {
         "de": "Query-Port",
         "en": "Query Port"
+      },
+      "description_locales": {
+        "de": "Steam-Query-Port für Serverlisten-Abfragen und Spieleranzeige.",
+        "en": "Steam query port for server browser queries and player count."
       }
     },
     {
@@ -165,7 +169,7 @@
     },
     {
       "name": "Source APP ID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "629800",
       "user_viewable": false,
@@ -176,6 +180,10 @@
       "name_locales": {
         "de": "Source APP ID",
         "en": "Source APP ID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     },
     {

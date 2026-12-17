@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer TeamSpeak 3 Server (Classic). Nutzt das offizielle Docker-Image teamspeak:latest mit ServerQuery, Dateitransfer und Lizenzverwaltung.",
   "name": "TeamSpeak 3",
   "author": "nxpanel",
+  "description": "TeamSpeak 3 – Bewährter Sprachkommunikations-Server mit feingranularem Rechtesystem.",
   "nest": "Voice",
   "docker_images": {
     "TeamSpeak 3 (offiziell)": "teamspeak:latest"
@@ -55,19 +56,31 @@
   "variables": [
     {
       "name": "Lizenzvereinbarung akzeptiert",
-      "name_locales": { "de": "Lizenz akzeptiert (TS3SERVER_LICENSE)", "en": "Accept License" },
+      "name_locales": {
+        "de": "Lizenz akzeptiert (TS3SERVER_LICENSE)",
+        "en": "Accept License"
+      },
       "env_variable": "TS3SERVER_LICENSE",
       "description": "TeamSpeak Endbenutzer-Lizenz (EULA) annehmen.",
-      "description_locales": { "de": "TeamSpeak Endbenutzer-Lizenz (EULA) annehmen.", "en": "Accept TeamSpeak End User License Agreement." },
+      "description_locales": {
+        "de": "TeamSpeak Endbenutzer-Lizenz (EULA) annehmen.",
+        "en": "Accept TeamSpeak End User License Agreement."
+      },
       "default_value": "accept",
       "rules": "required|in:accept"
     },
     {
       "name": "ServerAdmin Passwort",
-      "name_locales": { "de": "ServerQuery Admin Passwort", "en": "ServerQuery Admin Password" },
+      "name_locales": {
+        "de": "ServerQuery Admin Passwort",
+        "en": "ServerQuery Admin Password"
+      },
       "env_variable": "TS3SERVER_SERVERADMIN_PASSWORD",
       "description": "Passwort fuer den ServerQuery-Benutzer serveradmin.",
-      "description_locales": { "de": "Passwort fuer den ServerQuery-Benutzer serveradmin.", "en": "Password for ServerQuery administrator." },
+      "description_locales": {
+        "de": "Passwort fuer den ServerQuery-Benutzer serveradmin.",
+        "en": "Password for ServerQuery administrator."
+      },
       "default_value": "TS3AdminSecret!",
       "rules": "required|string|min:6|max:64",
       "secret": true

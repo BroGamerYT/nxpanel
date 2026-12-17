@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Mumble (Sprachserver). Offizielles Image mumblevoip/mumble-server, Einstellungen ueber MUMBLE_CONFIG_*-Variablen, Daten unter /data. UNGETESTET.",
   "name": "Mumble",
   "author": "nxpanel",
+  "description": "Mumble (Murmur) – Latenzarmer Open-Source-Sprachchat-Server mit geringer Ressourcenlast.",
   "nest": "Sprachserver",
   "docker_images": {
     "Offiziell (mumblevoip/mumble-server)": "mumblevoip/mumble-server:latest"
@@ -45,7 +46,12 @@
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "TCP/UDP-Port, auf dem der Mumble-Sprachserver lauscht.",
+      "description_locales": {
+        "de": "TCP/UDP-Port, auf dem der Mumble-Sprachserver lauscht.",
+        "en": "TCP/UDP port the Mumble voice server listens on."
+      }
     },
     {
       "name": "SuperUser-Passwort",
@@ -87,7 +93,12 @@
       },
       "env_variable": "MUMBLE_CONFIG_USERS",
       "default_value": "50",
-      "rules": "required|numeric|between:1,1000"
+      "rules": "required|numeric|between:1,1000",
+      "description": "Maximale Anzahl gleichzeitig verbundener Benutzer auf dem Mumble-Server.",
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Benutzer auf dem Mumble-Server.",
+        "en": "Maximum number of concurrent users connected to the Mumble server."
+      }
     },
     {
       "name": "Willkommenstext",
@@ -97,7 +108,12 @@
       },
       "env_variable": "MUMBLE_CONFIG_WELCOMETEXT",
       "default_value": "Willkommen auf unserem Mumble-Server!",
-      "rules": "nullable|string|max:500"
+      "rules": "nullable|string|max:500",
+      "description": "Willkommensnachricht (HTML erlaubt), die Benutzern beim Beitritt angezeigt wird.",
+      "description_locales": {
+        "de": "Willkommensnachricht (HTML erlaubt), die Benutzern beim Beitritt angezeigt wird.",
+        "en": "Welcome message (HTML supported) shown to users on connect."
+      }
     },
     {
       "name": "Bandbreite je Nutzer (bit/s)",

@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer V Rising. Image trueosiris/vrising (Windows-Server unter Wine, Download per SteamCMD). Server unter /mnt/vrising/server, Welt unter /mnt/vrising/persistentdata. UNGETESTET.",
   "name": "V Rising",
   "author": "nxpanel",
+  "description": "V Rising – Vampir-Survival-Action-RPG-Server mit Schlossbau und Clan-System.",
   "nest": "Survival",
   "cover": {
     "steam": 1604030
@@ -57,7 +58,12 @@
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Spielport für eingehende Spielerverbindungen.",
+      "description_locales": {
+        "de": "Spielport für eingehende Spielerverbindungen.",
+        "en": "Game port for incoming player connections."
+      }
     },
     {
       "name": "QUERYPORT",
@@ -69,7 +75,12 @@
       "default_value": "{{QUERY_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Steam-Query-Port für Serverlisten-Abfragen und Spieleranzeige.",
+      "description_locales": {
+        "de": "Steam-Query-Port für Serverlisten-Abfragen und Spieleranzeige.",
+        "en": "Steam query port for server browser queries and player count."
+      }
     },
     {
       "name": "Servername",
@@ -79,7 +90,12 @@
       },
       "env_variable": "SERVERNAME",
       "default_value": "Germany LanGame V Rising",
-      "rules": "required|string|max:64"
+      "rules": "required|string|max:64",
+      "description": "Öffentlicher Name des Servers in der Serverliste.",
+      "description_locales": {
+        "de": "Öffentlicher Name des Servers in der Serverliste.",
+        "en": "Public server name displayed in the server browser."
+      }
     },
     {
       "name": "Weltname",
@@ -104,7 +120,12 @@
       },
       "env_variable": "LOGDAYS",
       "default_value": "14",
-      "rules": "required|numeric|between:1,365"
+      "rules": "required|numeric|between:1,365",
+      "description": "Anzahl Tage, für die Server-Protokolldateien aufbewahrt werden.",
+      "description_locales": {
+        "de": "Anzahl Tage, für die Server-Protokolldateien aufbewahrt werden.",
+        "en": "Number of days server log files are retained."
+      }
     }
   ],
   "import": {

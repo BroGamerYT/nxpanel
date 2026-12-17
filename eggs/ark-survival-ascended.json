@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer ARK: Survival Ascended. Der Server existiert nur fuer Windows; das Image mschnitzer/asa-linux-server laedt SteamCMD, Proton und die Serverdateien (~13 GB) beim ersten Start selbst und startet ArkAscendedServer.exe unter Proton.",
   "name": "ARK: Survival Ascended",
   "author": "nxpanel",
+  "description": "ARK: Survival Ascended – Unreal-Engine-5-Dinosaurier-Survival-Server (Windows/Proton).",
   "nest": "Survival",
   "docker_images": {
     "Proton (mschnitzer/asa-linux-server)": "mschnitzer/asa-linux-server:latest"
@@ -229,7 +230,12 @@
       },
       "env_variable": "MAX_PLAYERS",
       "default_value": "50",
-      "rules": "required|numeric|between:1,100"
+      "rules": "required|numeric|between:1,100",
+      "description": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+        "en": "Maximum number of concurrent players allowed."
+      }
     },
     {
       "name": "Plattformen",
@@ -306,7 +312,12 @@
       "default_value": "0",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Aktiviert ausführliche Debug-Protokolle zur Fehlersuche (1 = an, 0 = aus).",
+      "description_locales": {
+        "de": "Aktiviert ausführliche Debug-Protokolle zur Fehlersuche (1 = an, 0 = aus).",
+        "en": "Enables verbose debug logging for troubleshooting (1 = on, 0 = off)."
+      }
     }
   ],
   "import": {

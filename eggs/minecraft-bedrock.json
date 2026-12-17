@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Minecraft Bedrock Edition (Handy, Konsole, Windows-App). Image itzg/minecraft-bedrock-server laedt den offiziellen Bedrock Dedicated Server und aktualisiert ihn bei jedem Start. UNGETESTET.",
   "name": "Minecraft Bedrock",
   "author": "nxpanel",
+  "description": "Minecraft Bedrock Edition – Offizieller Crossplay-Server für PC, Konsolen und Mobilgeräte.",
   "nest": "Minecraft",
   "docker_images": {
     "Bedrock Dedicated Server (itzg)": "itzg/minecraft-bedrock-server:latest"
@@ -70,7 +71,12 @@
       },
       "env_variable": "SERVER_NAME",
       "default_value": "Germany LanGame Bedrock",
-      "rules": "required|string|max:64"
+      "rules": "required|string|max:64",
+      "description": "Öffentlicher Name des Servers in der Serverliste.",
+      "description_locales": {
+        "de": "Öffentlicher Name des Servers in der Serverliste.",
+        "en": "Public server name displayed in the server browser."
+      }
     },
     {
       "name": "Spielmodus",
@@ -80,7 +86,12 @@
       },
       "env_variable": "GAMEMODE",
       "default_value": "survival",
-      "rules": "required|in:survival,creative,adventure"
+      "rules": "required|in:survival,creative,adventure",
+      "description": "Standard-Spielmodus für neue Spieler (z. B. survival, creative, adventure).",
+      "description_locales": {
+        "de": "Standard-Spielmodus für neue Spieler (z. B. survival, creative, adventure).",
+        "en": "Default game mode for new players (e.g. survival, creative, adventure)."
+      }
     },
     {
       "name": "Schwierigkeit",
@@ -90,7 +101,12 @@
       },
       "env_variable": "DIFFICULTY",
       "default_value": "normal",
-      "rules": "required|in:peaceful,easy,normal,hard"
+      "rules": "required|in:peaceful,easy,normal,hard",
+      "description": "Schwierigkeitsgrad des Spiels (z. B. peaceful, easy, normal, hard).",
+      "description_locales": {
+        "de": "Schwierigkeitsgrad des Spiels (z. B. peaceful, easy, normal, hard).",
+        "en": "Game difficulty level (e.g. peaceful, easy, normal, hard)."
+      }
     },
     {
       "name": "Maximale Spielerzahl",
@@ -100,7 +116,12 @@
       },
       "env_variable": "MAX_PLAYERS",
       "default_value": "10",
-      "rules": "required|numeric|between:1,100"
+      "rules": "required|numeric|between:1,100",
+      "description": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+        "en": "Maximum number of concurrent players allowed."
+      }
     },
     {
       "name": "Cheats erlauben",
@@ -110,7 +131,12 @@
       },
       "env_variable": "ALLOW_CHEATS",
       "default_value": "false",
-      "rules": "required|in:true,false"
+      "rules": "required|in:true,false",
+      "description": "Erlaubt Spielbefehle / Cheats auf dem Server (true = an, false = aus).",
+      "description_locales": {
+        "de": "Erlaubt Spielbefehle / Cheats auf dem Server (true = an, false = aus).",
+        "en": "Allows in-game cheats and slash commands (true = on, false = off)."
+      }
     },
     {
       "name": "Xbox-Konto prüfen",
@@ -150,7 +176,12 @@
       },
       "env_variable": "LEVEL_NAME",
       "default_value": "Bedrock level",
-      "rules": "required|string|max:64|regex:/^[A-Za-z0-9 _-][A-Za-z0-9 _.-]*$/"
+      "rules": "required|string|max:64|regex:/^[A-Za-z0-9 _-][A-Za-z0-9 _.-]*$/",
+      "description": "Ordnername der Spielwelt auf der Festplatte.",
+      "description_locales": {
+        "de": "Ordnername der Spielwelt auf der Festplatte.",
+        "en": "Folder name of the world saved on disk."
+      }
     },
     {
       "name": "Weltsaat",
@@ -175,7 +206,12 @@
       },
       "env_variable": "VIEW_DISTANCE",
       "default_value": "10",
-      "rules": "required|numeric|between:5,32"
+      "rules": "required|numeric|between:5,32",
+      "description": "Maximale Sichtweite in Chunks, die der Server an Spieler sendet.",
+      "description_locales": {
+        "de": "Maximale Sichtweite in Chunks, die der Server an Spieler sendet.",
+        "en": "Maximum view distance in chunks sent by the server."
+      }
     }
   ],
   "import": {

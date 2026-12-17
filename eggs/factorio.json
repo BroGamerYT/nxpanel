@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Factorio (Headless-Server, kostenlos, kein Steam-Login noetig). Image factoriotools/factorio, alle Daten unter /factorio. UNGETESTET.",
   "name": "Factorio",
   "author": "nxpanel",
+  "description": "Factorio – Automatisierungs- und Fabrikbau-Multiplayer-Server.",
   "nest": "Aufbau",
   "cover": {
     "steam": 427520
@@ -57,7 +58,12 @@
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+      "description_locales": {
+        "de": "Haupt-Netzwerkport, über den sich Spieler mit dem Server verbinden.",
+        "en": "Primary network port players connect to."
+      }
     },
     {
       "name": "RCON_PORT",
@@ -69,7 +75,12 @@
       "default_value": "27015",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "Port für die Fernverwaltung über das RCON-Protokoll.",
+      "description_locales": {
+        "de": "Port für die Fernverwaltung über das RCON-Protokoll.",
+        "en": "Port used for remote administration via RCON."
+      }
     },
     {
       "name": "Spielstand",

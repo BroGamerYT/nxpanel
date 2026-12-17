@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Satisfactory Dedicated Server. Nutzt das wolveix/satisfactory-server Docker-Image mit nativer Linux-Unterstuetzung und automatischer Update-Pruefung.",
   "name": "Satisfactory",
   "author": "nxpanel",
+  "description": "Satisfactory – First-Person-Fabrikbau- und Erkundungs-Server in einer offenen Alien-Welt.",
   "nest": "Simulation",
   "docker_images": {
     "Satisfactory (wolveix/satisfactory-server)": "wolveix/satisfactory-server:latest"
@@ -37,37 +38,61 @@
   "variables": [
     {
       "name": "Maximale Spieler",
-      "name_locales": { "de": "Maximale Spieler", "en": "Maximum Players" },
+      "name_locales": {
+        "de": "Maximale Spieler",
+        "en": "Maximum Players"
+      },
       "env_variable": "MAXPLAYERS",
       "description": "Empfohlen 4 bis 8 Spieler.",
-      "description_locales": { "de": "Empfohlen 4 bis 8 Spieler.", "en": "Recommended 4 to 8 players." },
+      "description_locales": {
+        "de": "Empfohlen 4 bis 8 Spieler.",
+        "en": "Recommended 4 to 8 players."
+      },
       "default_value": "4",
       "rules": "required|numeric|between:1,32"
     },
     {
       "name": "Autosave Intervall (Sekunden)",
-      "name_locales": { "de": "Autosave-Intervall (Sekunden)", "en": "Autosave Interval (Seconds)" },
+      "name_locales": {
+        "de": "Autosave-Intervall (Sekunden)",
+        "en": "Autosave Interval (Seconds)"
+      },
       "env_variable": "AUTOSAVEINTERVAL",
       "description": "Zeitabstand fuer automatische Weltspeicherung (Standard: 300 Sekunden / 5 Minuten).",
-      "description_locales": { "de": "Zeitabstand fuer automatische Weltspeicherung.", "en": "Interval between world autosaves." },
+      "description_locales": {
+        "de": "Zeitabstand fuer automatische Weltspeicherung.",
+        "en": "Interval between world autosaves."
+      },
       "default_value": "300",
       "rules": "required|numeric|between:60,3600"
     },
     {
       "name": "Anzahl rotierender Autosaves",
-      "name_locales": { "de": "Anzahl Autosaves", "en": "Number of Autosaves" },
+      "name_locales": {
+        "de": "Anzahl Autosaves",
+        "en": "Number of Autosaves"
+      },
       "env_variable": "AUTOSAVENUM",
       "description": "Wie viele automatische Spielstaende aufbewahrt werden.",
-      "description_locales": { "de": "Wie viele automatische Spielstaende aufbewahrt werden.", "en": "How many rolling autosave slots to keep." },
+      "description_locales": {
+        "de": "Wie viele automatische Spielstaende aufbewahrt werden.",
+        "en": "How many rolling autosave slots to keep."
+      },
       "default_value": "5",
       "rules": "required|numeric|between:1,20"
     },
     {
       "name": "Automatischer Neustart bei Absturz",
-      "name_locales": { "de": "Auto-Restart", "en": "Auto Restart" },
+      "name_locales": {
+        "de": "Auto-Restart",
+        "en": "Auto Restart"
+      },
       "env_variable": "AUTORESTART",
       "description": "Startet den Serverprozess bei Abstuerzen sofort neu.",
-      "description_locales": { "de": "Startet den Serverprozess bei Abstuerzen sofort neu.", "en": "Automatically restarts server on crash." },
+      "description_locales": {
+        "de": "Startet den Serverprozess bei Abstuerzen sofort neu.",
+        "en": "Automatically restarts server on crash."
+      },
       "default_value": "true",
       "rules": "required|in:true,false"
     }

@@ -36,7 +36,7 @@
   "variables": [
     {
       "name": "Server Name",
-      "description": "",
+      "description": "Öffentlicher Name des Servers in der Serverliste.",
       "env_variable": "SRV_NAME",
       "default_value": "Unturned Server",
       "user_viewable": true,
@@ -47,11 +47,15 @@
       "name_locales": {
         "de": "Servername",
         "en": "Server Name"
+      },
+      "description_locales": {
+        "de": "Öffentlicher Name des Servers in der Serverliste.",
+        "en": "Public server name displayed in the server browser."
       }
     },
     {
       "name": "Server Password",
-      "description": "",
+      "description": "Server-Passwort zum Beitritt (leer = öffentlicher Server).",
       "env_variable": "SRV_PW",
       "default_value": "",
       "user_viewable": true,
@@ -62,11 +66,15 @@
       "name_locales": {
         "de": "Server-Passwort",
         "en": "Server Password"
+      },
+      "description_locales": {
+        "de": "Server-Passwort zum Beitritt (leer = öffentlicher Server).",
+        "en": "Server join password (empty = public server)."
       }
     },
     {
       "name": "GSLT",
-      "description": "",
+      "description": "Steam Game Server Login Token (GSLT) zur Registrierung in der öffentlichen Serverliste.",
       "env_variable": "GSLT",
       "default_value": "",
       "user_viewable": true,
@@ -77,6 +85,10 @@
       "name_locales": {
         "de": "Gameserver-Token (GSLT)",
         "en": "GSLT"
+      },
+      "description_locales": {
+        "de": "Steam Game Server Login Token (GSLT) zur Registrierung in der öffentlichen Serverliste.",
+        "en": "Steam Game Server Login Token (GSLT) for public server list registration."
       }
     },
     {

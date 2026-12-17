@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Sons of the Forest Dedicated Server. Nutzt das jammsen/sons-of-the-forest-dedicated-server Docker-Image unter Proton mit automatischer SteamCMD-Aktualisierung.",
   "name": "Sons of the Forest",
   "author": "nxpanel",
+  "description": "Sons of the Forest – Koop-Horror-Survival-Server auf einer abgelegenen Insel.",
   "nest": "Survival",
   "docker_images": {
     "Sons of the Forest (jammsen/sons-of-the-forest-dedicated-server)": "jammsen/sons-of-the-forest-dedicated-server:latest"

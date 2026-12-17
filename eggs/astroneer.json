@@ -45,7 +45,11 @@
       "default_value": "1",
       "user_viewable": false,
       "user_editable": false,
-      "rules": "nullable|string"
+      "rules": "nullable|string",
+      "description_locales": {
+        "de": "Startet ein virtuelles X11-Display (Xvfb) für Headless-Proton/Wine-Server.",
+        "en": "Starts a virtual X11 display (Xvfb) for headless Proton/Wine execution."
+      }
     },
     {
       "name": "Public IP",
@@ -163,7 +167,7 @@
     },
     {
       "name": "[Advanced] Steam App ID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "728470",
       "user_viewable": false,
@@ -174,11 +178,15 @@
       "name_locales": {
         "de": "[Advanced] Steam App ID",
         "en": "[Advanced] Steam App ID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     },
     {
       "name": "PROTON_LOG",
-      "description": "",
+      "description": "Aktiviert ausführliche Proton-Protokolle zur Fehlersuche (1 = an, 0 = aus).",
       "env_variable": "PROTON_LOG",
       "default_value": "1",
       "user_viewable": false,
@@ -189,11 +197,15 @@
       "name_locales": {
         "de": "PROTON_LOG",
         "en": "PROTON_LOG"
+      },
+      "description_locales": {
+        "de": "Aktiviert ausführliche Proton-Protokolle zur Fehlersuche (1 = an, 0 = aus).",
+        "en": "Enables verbose Proton logging for troubleshooting (1 = on, 0 = off)."
       }
     },
     {
       "name": "Server Name",
-      "description": "",
+      "description": "Öffentlicher Name des Servers in der Serverliste.",
       "env_variable": "SERVER_NAME",
       "default_value": "Astroneer Server",
       "user_viewable": true,
@@ -204,6 +216,10 @@
       "name_locales": {
         "de": "Servername",
         "en": "Server Name"
+      },
+      "description_locales": {
+        "de": "Öffentlicher Name des Servers in der Serverliste.",
+        "en": "Public server name displayed in the server browser."
       }
     }
   ],

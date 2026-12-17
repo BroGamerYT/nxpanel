@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.34] – 2026-12-17 – Vollständige DE/EN-Beschreibungen für alle 46 Eggs & Spiele-Konfigs
+
+### Neu
+- **Alle 46 Eggs vollständig kommentiert:** Alle bisher fehlenden Egg-Beschreibungen (21 Eggs) und alle 90 bisher unkommentierten Egg-Variablen haben jetzt verständliche deutsche und englische Beschreibungen (`description` + `description_locales`).
+- **Konfigurations-Formular massiv erweitert:** `configDescriptions.ts` enthält jetzt über 170 zusätzliche DE/EN-Erklärungen für 7 Days to Die (`serverconfig.xml`), Enshrouded (`enshrouded_server.json`), Rust (`server.cfg`), V Rising, Project Zomboid, Factorio, Velocity (`velocity.toml`), TeamSpeak 3 & Mumble, Source/CS2/GMod/L4D2, Vintage Story, Terraria und Arma Reforger – inklusive automatischer Erkennung verschachtelter JSON-/TOML-Schlüssel.
+
 ## [0.3.33] – 2026-12-17 – Mobiles Menü in der Android-App antippbar
 
 ### Behoben

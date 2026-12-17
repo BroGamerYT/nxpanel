@@ -32,7 +32,7 @@
   "variables": [
     {
       "name": "App ID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "3017300",
       "user_viewable": false,
@@ -42,6 +42,10 @@
       "name_locales": {
         "de": "App-ID",
         "en": "App ID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     },
     {

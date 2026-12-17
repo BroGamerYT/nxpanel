@@ -36,7 +36,7 @@
   "variables": [
     {
       "name": "Auto update",
-      "description": "",
+      "description": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
       "env_variable": "AUTO_UPDATE",
       "default_value": "1",
       "user_viewable": true,
@@ -47,11 +47,15 @@
       "name_locales": {
         "de": "Automatisch aktualisieren",
         "en": "Auto update"
+      },
+      "description_locales": {
+        "de": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+        "en": "Automatically updates the server via SteamCMD on every start (1 = on, 0 = off)."
       }
     },
     {
       "name": "App ID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "2239530",
       "user_viewable": false,
@@ -62,6 +66,10 @@
       "name_locales": {
         "de": "App-ID",
         "en": "App ID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     },
     {
@@ -104,7 +112,7 @@
     },
     {
       "name": "Lobby name",
-      "description": "",
+      "description": "Name der Multiplayer-Lobby im Konvoi-Browser.",
       "env_variable": "LOBBY_NAME",
       "default_value": "American Truck Simulator",
       "user_viewable": true,
@@ -115,6 +123,10 @@
       "name_locales": {
         "de": "Lobby name",
         "en": "Lobby name"
+      },
+      "description_locales": {
+        "de": "Name der Multiplayer-Lobby im Konvoi-Browser.",
+        "en": "Name of the multiplayer lobby shown in the Convoy browser."
       }
     }
   ],

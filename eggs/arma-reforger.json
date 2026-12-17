@@ -36,7 +36,7 @@
   "variables": [
     {
       "name": "Admin Password",
-      "description": "",
+      "description": "Administrator-Passwort für In-Game-Adminbefehle.",
       "env_variable": "ADMIN_PASS",
       "default_value": "",
       "user_viewable": true,
@@ -50,6 +50,10 @@
       "name_locales": {
         "de": "Admin-Passwort",
         "en": "Admin Password"
+      },
+      "description_locales": {
+        "de": "Administrator-Passwort für In-Game-Adminbefehle.",
+        "en": "Administrator password for in-game admin commands."
       }
     },
     {
@@ -74,7 +78,7 @@
     },
     {
       "name": "Disable Third Person",
-      "description": "",
+      "description": "Deaktiviert die Third-Person-Kamera und erzwingt First-Person-Ansicht.",
       "env_variable": "DISABLE_THIRD",
       "default_value": "false",
       "user_viewable": true,
@@ -88,6 +92,10 @@
       "name_locales": {
         "de": "Disable Third Person",
         "en": "Disable Third Person"
+      },
+      "description_locales": {
+        "de": "Deaktiviert die Third-Person-Kamera und erzwingt First-Person-Ansicht.",
+        "en": "Disables third-person camera and forces first-person view."
       }
     },
     {

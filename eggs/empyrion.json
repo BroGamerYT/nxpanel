@@ -186,7 +186,7 @@
     },
     {
       "name": "WINEARCH",
-      "description": "",
+      "description": "Wine-Architektur für Windows-Server (standardmäßig win64).",
       "env_variable": "WINEARCH",
       "default_value": "win64",
       "user_viewable": false,
@@ -197,11 +197,15 @@
       "name_locales": {
         "de": "WINEARCH",
         "en": "WINEARCH"
+      },
+      "description_locales": {
+        "de": "Wine-Architektur für Windows-Server (standardmäßig win64).",
+        "en": "Wine architecture used for Windows servers (default: win64)."
       }
     },
     {
       "name": "WINEDEBUG",
-      "description": "",
+      "description": "Steuert die Wine-Debug-Ausgabe (-all deaktiviert unnötige Meldungen).",
       "env_variable": "WINEDEBUG",
       "default_value": "-all",
       "user_viewable": false,
@@ -212,11 +216,15 @@
       "name_locales": {
         "de": "WINEDEBUG",
         "en": "WINEDEBUG"
+      },
+      "description_locales": {
+        "de": "Steuert die Wine-Debug-Ausgabe (-all deaktiviert unnötige Meldungen).",
+        "en": "Controls Wine debug output (-all disables verbose debug logs)."
       }
     },
     {
       "name": "WINETRICKS_RUN",
-      "description": "",
+      "description": "Zusätzliche Windows-Laufzeitbibliotheken, die per Winetricks installiert werden.",
       "env_variable": "WINETRICKS_RUN",
       "default_value": "vcrun2019 dotnet48",
       "user_viewable": false,
@@ -227,11 +235,15 @@
       "name_locales": {
         "de": "WINETRICKS_RUN",
         "en": "WINETRICKS_RUN"
+      },
+      "description_locales": {
+        "de": "Zusätzliche Windows-Laufzeitbibliotheken, die per Winetricks installiert werden.",
+        "en": "Additional Windows runtime libraries installed via Winetricks."
       }
     },
     {
       "name": "Auto Update",
-      "description": "",
+      "description": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
       "env_variable": "AUTO_UPDATE",
       "default_value": "0",
       "user_viewable": false,
@@ -242,11 +254,15 @@
       "name_locales": {
         "de": "Automatisch aktualisieren",
         "en": "Auto Update"
+      },
+      "description_locales": {
+        "de": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+        "en": "Automatically updates the server via SteamCMD on every start (1 = on, 0 = off)."
       }
     },
     {
       "name": "SRCDS_APPID",
-      "description": "",
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
       "env_variable": "SRCDS_APPID",
       "default_value": "530870",
       "user_viewable": false,
@@ -257,6 +273,10 @@
       "name_locales": {
         "de": "SRCDS_APPID",
         "en": "SRCDS_APPID"
+      },
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
       }
     }
   ],

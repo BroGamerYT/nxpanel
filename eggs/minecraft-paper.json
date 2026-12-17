@@ -1,6 +1,7 @@
 {
   "name": "Minecraft Java",
   "author": "nxpanel",
+  "description": "Minecraft Java Edition – Flexibler Server für Paper, Purpur, Spigot, Vanilla, Forge, Fabric und Modpacks.",
   "nest": "Minecraft",
   "docker_images": {
     "Java 25 (Minecraft 26.1 und neuer)": "itzg/minecraft-server:java25",
@@ -258,7 +259,12 @@
       },
       "env_variable": "MAX_PLAYERS",
       "default_value": "20",
-      "rules": "required|numeric|between:1,200"
+      "rules": "required|numeric|between:1,200",
+      "description": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+      "description_locales": {
+        "de": "Maximale Anzahl gleichzeitig verbundener Spieler.",
+        "en": "Maximum number of concurrent players allowed."
+      }
     },
     {
       "name": "Begrüßung",
@@ -269,7 +275,11 @@
       "env_variable": "MOTD",
       "default_value": "Ein NexusPanel-Server",
       "rules": "nullable|string|max:256",
-      "description": "Zwei Zeilen mit \\n trennen. Farben mit §-Codes – bequemer im MOTD-Editor in den Einstellungen."
+      "description": "Zwei Zeilen mit \\n trennen. Farben mit §-Codes – bequemer im MOTD-Editor in den Einstellungen.",
+      "description_locales": {
+        "de": "Begrüßungsnachricht, die Spielern beim Verbinden angezeigt wird.",
+        "en": "Message of the day shown to players when connecting."
+      }
     },
     {
       "name": "Schwierigkeit",
@@ -279,7 +289,12 @@
       },
       "env_variable": "DIFFICULTY",
       "default_value": "normal",
-      "rules": "required|in:peaceful,easy,normal,hard"
+      "rules": "required|in:peaceful,easy,normal,hard",
+      "description": "Schwierigkeitsgrad des Spiels (z. B. peaceful, easy, normal, hard).",
+      "description_locales": {
+        "de": "Schwierigkeitsgrad des Spiels (z. B. peaceful, easy, normal, hard).",
+        "en": "Game difficulty level (e.g. peaceful, easy, normal, hard)."
+      }
     },
     {
       "name": "RCON-Passwort",

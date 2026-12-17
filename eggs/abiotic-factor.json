@@ -86,7 +86,7 @@
     },
     {
       "name": "[STEAM] WINDOWS_INSTALL",
-      "description": "",
+      "description": "Erzwingt den Download der Windows-Serverdateien über SteamCMD (für Wine/Proton-Betrieb).",
       "env_variable": "WINDOWS_INSTALL",
       "default_value": "1",
       "user_viewable": false,
@@ -96,6 +96,10 @@
       "name_locales": {
         "de": "[STEAM] WINDOWS_INSTALL",
         "en": "[STEAM] WINDOWS_INSTALL"
+      },
+      "description_locales": {
+        "de": "Erzwingt den Download der Windows-Serverdateien über SteamCMD (für Wine/Proton-Betrieb).",
+        "en": "Forces SteamCMD to download the Windows server binaries (for Wine/Proton execution)."
       }
     },
     {

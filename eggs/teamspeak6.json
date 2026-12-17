@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer den TeamSpeak-6-Server (offizielles Image, Beta). TS3-Lizenzen gelten nicht. Der Datei-Port muss innen und aussen gleich sein - das Panel vergibt Ports ohnehin immer 1:1.",
   "name": "TeamSpeak 6",
   "author": "nxpanel",
+  "description": "TeamSpeak 6 – Moderner TeamSpeak-Server der nächsten Generation.",
   "nest": "Sprachserver",
   "docker_images": {
     "Offiziell (Beta)": "teamspeaksystems/teamspeak6-server:latest"
@@ -54,58 +55,100 @@
   "variables": [
     {
       "name": "Lizenz akzeptiert",
-      "name_locales": { "de": "Lizenz akzeptiert", "en": "Accept License" },
+      "name_locales": {
+        "de": "Lizenz akzeptiert",
+        "en": "Accept License"
+      },
       "env_variable": "TSSERVER_LICENSE_ACCEPTED",
       "description": "Die TeamSpeak-Serverlizenz muss akzeptiert werden, sonst startet der Server nicht.",
-      "description_locales": { "de": "Die TeamSpeak-Serverlizenz muss akzeptiert werden, sonst startet der Server nicht.", "en": "The TeamSpeak server license must be accepted, otherwise the server will not start." },
+      "description_locales": {
+        "de": "Die TeamSpeak-Serverlizenz muss akzeptiert werden, sonst startet der Server nicht.",
+        "en": "The TeamSpeak server license must be accepted, otherwise the server will not start."
+      },
       "default_value": "accept",
       "rules": "required|in:accept,deny"
     },
     {
       "name": "Web-Query einschalten",
-      "name_locales": { "de": "Web-Query einschalten", "en": "Enable Web Query" },
+      "name_locales": {
+        "de": "Web-Query einschalten",
+        "en": "Enable Web Query"
+      },
       "env_variable": "TSSERVER_QUERY_HTTP_ENABLED",
       "description": "HTTP-Schnittstelle fuer Bots und Werkzeuge.",
-      "description_locales": { "de": "HTTP-Schnittstelle für Bots und Werkzeuge.", "en": "HTTP interface for bots and management tools." },
+      "description_locales": {
+        "de": "HTTP-Schnittstelle für Bots und Werkzeuge.",
+        "en": "HTTP interface for bots and management tools."
+      },
       "default_value": "0",
       "rules": "required|in:0,1"
     },
     {
       "name": "Query-Admin-Passwort",
-      "name_locales": { "de": "Query-Admin-Passwort", "en": "Query Admin Password" },
+      "name_locales": {
+        "de": "Query-Admin-Passwort",
+        "en": "Query Admin Password"
+      },
       "env_variable": "TSSERVER_QUERY_ADMIN_PASSWORD",
       "description": "Leer lassen: wird beim ersten Start erzeugt und steht in der Konsole.",
-      "description_locales": { "de": "Leer lassen: wird beim ersten Start erzeugt und steht in der Konsole.", "en": "Leave blank: generated on first start and printed to the console." },
+      "description_locales": {
+        "de": "Leer lassen: wird beim ersten Start erzeugt und steht in der Konsole.",
+        "en": "Leave blank: generated on first start and printed to the console."
+      },
       "default_value": "",
       "rules": "nullable|string|max:64",
       "secret": true
     },
     {
       "name": "Sprach-Port",
-      "name_locales": { "de": "Sprach-Port", "en": "Voice Port" },
+      "name_locales": {
+        "de": "Sprach-Port",
+        "en": "Voice Port"
+      },
       "env_variable": "TSSERVER_DEFAULT_PORT",
       "default_value": "{{SERVER_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "UDP-Sprachport, über den sich TeamSpeak-Clients verbinden.",
+      "description_locales": {
+        "de": "UDP-Sprachport, über den sich TeamSpeak-Clients verbinden.",
+        "en": "UDP voice port TeamSpeak clients connect to."
+      }
     },
     {
       "name": "Datei-Port",
-      "name_locales": { "de": "Datei-Port", "en": "File Transfer Port" },
+      "name_locales": {
+        "de": "Datei-Port",
+        "en": "File Transfer Port"
+      },
       "env_variable": "TSSERVER_FILE_TRANSFER_PORT",
       "default_value": "{{FILES_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "TCP-Port für TeamSpeak-Dateitransfers (Avatare, Icons, Kanaldateien).",
+      "description_locales": {
+        "de": "TCP-Port für TeamSpeak-Dateitransfers (Avatare, Icons, Kanaldateien).",
+        "en": "TCP port for TeamSpeak file transfers (avatars, icons, channel files)."
+      }
     },
     {
       "name": "Query-Port",
-      "name_locales": { "de": "Query-Port", "en": "Query Port" },
+      "name_locales": {
+        "de": "Query-Port",
+        "en": "Query Port"
+      },
       "env_variable": "TSSERVER_QUERY_HTTP_PORT",
       "default_value": "{{QUERY_PORT}}",
       "rules": "nullable|string",
       "user_editable": false,
-      "user_viewable": false
+      "user_viewable": false,
+      "description": "HTTP-Query-Port für TeamSpeak-Verwaltung und Statusabfragen.",
+      "description_locales": {
+        "de": "HTTP-Query-Port für TeamSpeak-Verwaltung und Statusabfragen.",
+        "en": "HTTP Query port for TeamSpeak administration and status checks."
+      }
     }
   ],
   "import": {

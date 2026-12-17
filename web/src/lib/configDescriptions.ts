@@ -964,6 +964,786 @@ const RAW_DESCRIPTIONS: Record<string, LocalizedDesc> = {
     de: 'Maximale Spieleranzahl auf dem Server.',
     en: 'Maximum number of players allowed on the server.',
   },
+
+  // === 7 Days to Die (serverconfig.xml) ===
+  ServerPort: {
+    de: 'Haupt-Netzwerkport, auf dem der Server lauscht.',
+    en: 'Primary network port the server listens on.',
+  },
+  ServerVisibility: {
+    de: 'Sichtbarkeit in der Serverliste (2 = öffentlich, 1 = nur Freunde, 0 = nicht gelistet).',
+    en: 'Server browser visibility (2 = public, 1 = friends only, 0 = unlisted).',
+  },
+  ServerDisabledNetworkProtocols: {
+    de: 'Deaktivierte Netzwerkprotokolle (z. B. SteamNetworking für bessere Latenz).',
+    en: 'Disabled network protocols (e.g. SteamNetworking for lower latency).',
+  },
+  ServerMaxPlayerCount: {
+    de: 'Maximale Anzahl gleichzeitig verbundener Spieler.',
+    en: 'Maximum number of concurrent players.',
+  },
+  ServerReservedSlots: {
+    de: 'Anzahl reservierter Spielerplätze für bevorzugte Benutzer.',
+    en: 'Number of reserved player slots for privileged users.',
+  },
+  ServerAdminSlots: {
+    de: 'Zusätzliche reservierte Plätze für Administratoren selbst bei vollem Server.',
+    en: 'Additional reserved slots for administrators even when the server is full.',
+  },
+  ServerWebsiteURL: {
+    de: 'Website-URL des Servers, die in der Serverliste verlinkt wird.',
+    en: 'Server website URL displayed in the server browser.',
+  },
+  ServerLoginConfirmationText: {
+    de: 'Hinweistext/Regeln, die Spieler vor dem Beitritt bestätigen müssen.',
+    en: 'Confirmation message or rules players must accept before joining.',
+  },
+  GameWorld: {
+    de: 'Spielwelt (z. B. Navezgane, RWG für zufällige Welt oder Pregen-Karte).',
+    en: 'Game world (e.g. Navezgane, RWG for random gen, or a Pregen map).',
+  },
+  WorldGenSeed: {
+    de: 'Startwert (Seed) für die zufällige Weltgenerierung (RWG).',
+    en: 'Seed string used for Random World Generation (RWG).',
+  },
+  WorldGenSize: {
+    de: 'Kartengröße bei RWG in Blöcken (z. B. 6144, 8192 oder 10240).',
+    en: 'Map size in blocks for RWG (e.g. 6144, 8192, or 10240).',
+  },
+  GameName: {
+    de: 'Name des Spielstands (Ordnername der gespeicherten Welt).',
+    en: 'Savegame name (folder name of the saved world).',
+  },
+  GameMode: {
+    de: 'Spielmodus des Servers (z. B. GameModeSurvival).',
+    en: 'Server game mode (e.g. GameModeSurvival).',
+  },
+  GameDifficulty: {
+    de: 'Schwierigkeitsgrad (0 = Plünderer bis 5 = Wahnsinnig).',
+    en: 'Difficulty level (0 = Scavenger up to 5 = Insane).',
+  },
+  DayNightLength: {
+    de: 'Echtzeit-Dauer eines vollen In-Game-Tages in Minuten (Standard: 60).',
+    en: 'Real-time duration of one full in-game day in minutes (default: 60).',
+  },
+  DayLightLength: {
+    de: 'Anzahl In-Game-Stunden mit Tageslicht pro Tag (Standard: 18).',
+    en: 'Number of in-game daylight hours per day (default: 18).',
+  },
+  BloodMoonFrequency: {
+    de: 'Alle wie viele Tage ein Blutmond stattfindet (0 = deaktiviert).',
+    en: 'How often (in days) a Blood Moon occurs (0 = disabled).',
+  },
+  BloodMoonRange: {
+    de: 'Zufällige Abweichung in Tagen vom regulären Blutmond-Intervall.',
+    en: 'Random day variance around the regular Blood Moon interval.',
+  },
+  BloodMoonWarning: {
+    de: 'Uhrzeit (Stunde), ab der die rote Tageszahl vor dem Blutmond warnt (-1 = aus).',
+    en: 'Hour at which the red day number warns of a Blood Moon (-1 = disabled).',
+  },
+  BloodMoonEnemyCount: {
+    de: 'Maximale Anzahl gleichzeitiger Blutmond-Zombies pro Spieler.',
+    en: 'Maximum simultaneous Blood Moon zombies per player.',
+  },
+  ZombieMove: {
+    de: 'Laufgeschwindigkeit normaler Zombies tagsüber (0 = gehen bis 4 = Albtraum).',
+    en: 'Movement speed of zombies during daytime (0 = walk up to 4 = nightmare).',
+  },
+  ZombieMoveNight: {
+    de: 'Laufgeschwindigkeit normaler Zombies nachts (0–4).',
+    en: 'Movement speed of zombies at night (0–4).',
+  },
+  ZombieFeralMove: {
+    de: 'Laufgeschwindigkeit wilder (Feral) Zombies (0–4).',
+    en: 'Movement speed of feral zombies (0–4).',
+  },
+  ZombieBMMove: {
+    de: 'Laufgeschwindigkeit von Zombies während des Blutmonds (0–4).',
+    en: 'Movement speed of zombies during a Blood Moon (0–4).',
+  },
+  LootAbundance: {
+    de: 'Beute-Menge in Prozent (100 = Standard).',
+    en: 'Loot abundance in percent (100 = default).',
+  },
+  LootRespawnDays: {
+    de: 'Anzahl In-Game-Tage bis zum Respawn von Beute (-1 = deaktiviert).',
+    en: 'In-game days before loot respawns (-1 = disabled).',
+  },
+  DropOnDeath: {
+    de: 'Was beim Tod fallen gelassen wird (0 = nichts, 1 = alles, 2 = Werkzeuggürtel, 3 = Rucksack, 4 = alles löschen).',
+    en: 'Items dropped on death (0 = nothing, 1 = everything, 2 = toolbelt, 3 = backpack, 4 = delete all).',
+  },
+  DropOnQuit: {
+    de: 'Was beim Ausloggen fallen gelassen wird (0 = nichts, 1 = alles, 2 = Gürtel, 3 = Rucksack).',
+    en: 'Items dropped on disconnect (0 = nothing, 1 = everything, 2 = toolbelt, 3 = backpack).',
+  },
+  LandClaimSize: {
+    de: 'Schutzradius eines Gebietschutzblocks in Blöcken.',
+    en: 'Protection size of a Land Claim Block in blocks.',
+  },
+  LandClaimDeadZone: {
+    de: 'Mindestabstand zwischen Gebietschutzblöcken verschiedener Spieler.',
+    en: 'Minimum distance between land claim blocks of different players.',
+  },
+  LandClaimExpiryTime: {
+    de: 'Anzahl Offline-Tage, nach denen ein Gebietschutzblock verfällt.',
+    en: 'Offline days before a land claim block expires.',
+  },
+  PlayerKillingMode: {
+    de: 'PvP-Regel (0 = kein PvP, 1 = nur Verbündete, 2 = nur Fremde, 3 = alle).',
+    en: 'PvP rule (0 = no killing, 1 = allies only, 2 = strangers only, 3 = everyone).',
+  },
+  EACEnabled: {
+    de: 'Aktiviert Easy Anti-Cheat (true/false).',
+    en: 'Enables Easy Anti-Cheat (true/false).',
+  },
+  TelnetEnabled: {
+    de: 'Aktiviert die Telnet-Fernkonsole (true/false).',
+    en: 'Enables the Telnet remote console (true/false).',
+  },
+  TelnetPort: {
+    de: 'TCP-Port für die Telnet-Konsole.',
+    en: 'TCP port for the Telnet console.',
+  },
+  TelnetPassword: {
+    de: 'Passwort für die Telnet-Fernkonsole.',
+    en: 'Password for the Telnet remote console.',
+  },
+  WebDashboardEnabled: {
+    de: 'Aktiviert das eingebaute 7DtD-Web-Dashboard (true/false).',
+    en: 'Enables the built-in 7DtD web dashboard (true/false).',
+  },
+  WebDashboardPort: {
+    de: 'Port für das eingebaute Web-Dashboard.',
+    en: 'Port for the built-in web dashboard.',
+  },
+  MaxSpawnedZombies: {
+    de: 'Maximale Gesamtanzahl gleichzeitig gespawnter Zombies (beeinflusst CPU/RAM).',
+    en: 'Maximum total zombies spawned at once (affects CPU/RAM).',
+  },
+  MaxSpawnedAnimals: {
+    de: 'Maximale Gesamtanzahl gleichzeitig gespawnter Tiere.',
+    en: 'Maximum total animals spawned at once.',
+  },
+  AirDropFrequency: {
+    de: 'Intervall für Versorgungsabwürfe in In-Game-Stunden (0 = deaktiviert).',
+    en: 'Supply air drop interval in in-game hours (0 = disabled).',
+  },
+  AirDropMarker: {
+    de: 'Zeigt Versorgungsabwürfe auf der Karte und dem Kompass an.',
+    en: 'Shows air drop markers on the map and compass.',
+  },
+
+  // === Enshrouded (enshrouded_server.json) ===
+  saveDirectory: {
+    de: 'Verzeichnis, in dem die Spielwelt gespeichert wird.',
+    en: 'Directory where the savegame is stored.',
+  },
+  logDirectory: {
+    de: 'Verzeichnis für Server-Protokolldateien.',
+    en: 'Directory for server log files.',
+  },
+  gamePort: {
+    de: 'UDP-Spielport für eingehende Spielerverbindungen.',
+    en: 'UDP game port for incoming player connections.',
+  },
+  queryPort: {
+    de: 'UDP-Query-Port für Serverlisten-Abfragen.',
+    en: 'UDP query port for server browser queries.',
+  },
+  slotCount: {
+    de: 'Maximale Anzahl gleichzeitiger Spielerplätze (bis 16).',
+    en: 'Maximum number of concurrent player slots (up to 16).',
+  },
+  voiceChatMode: {
+    de: 'Sprachchat-Modus (z. B. Proximity oder Global).',
+    en: 'Voice chat mode (e.g. Proximity or Global).',
+  },
+  enableVoiceChat: {
+    de: 'Aktiviert den integrierten Sprachchat.',
+    en: 'Enables built-in voice chat.',
+  },
+  enableTextChat: {
+    de: 'Aktiviert den integrierten Textchat.',
+    en: 'Enables built-in text chat.',
+  },
+  gameSettingsPreset: {
+    de: 'Schwierigkeits-Voreinstellung (Default, Relaxed, Hard, Survival, Custom).',
+    en: 'Difficulty preset (Default, Relaxed, Hard, Survival, Custom).',
+  },
+  playerHealthFactor: {
+    de: 'Multiplikator für die Lebenspunkte der Spieler (1.0 = Standard).',
+    en: 'Player health multiplier (1.0 = default).',
+  },
+  playerManaFactor: {
+    de: 'Multiplikator für das Mana der Spieler (1.0 = Standard).',
+    en: 'Player mana multiplier (1.0 = default).',
+  },
+  playerStaminaFactor: {
+    de: 'Multiplikator für die Ausdauer der Spieler (1.0 = Standard).',
+    en: 'Player stamina multiplier (1.0 = default).',
+  },
+  enableDurability: {
+    de: 'Aktiviert Haltbarkeitsverlust bei Waffen und Werkzeugen.',
+    en: 'Enables durability loss on weapons and tools.',
+  },
+  enableStarvingDebuff: {
+    de: 'Aktiviert Hunger-/Verhungern-Strafen.',
+    en: 'Enables starvation debuffs.',
+  },
+  shroudTimeFactor: {
+    de: 'Multiplikator für die maximale Aufenthaltsdauer im Miasma/Shroud.',
+    en: 'Multiplier for maximum time spent inside the Shroud.',
+  },
+  tombstoneMode: {
+    de: 'Was beim Tod im Grabstein landet (AddBackpackMaterials, Everything, NoTombstone).',
+    en: 'What drops in the tombstone on death (AddBackpackMaterials, Everything, NoTombstone).',
+  },
+  miningDamageFactor: {
+    de: 'Multiplikator für den Abbau-Schaden an Erzen und Gestein.',
+    en: 'Multiplier for mining damage against ores and terrain.',
+  },
+  plantGrowthSpeedFactor: {
+    de: 'Wachstumsgeschwindigkeit von angepflanzten Pflanzen.',
+    en: 'Growth speed multiplier for planted crops.',
+  },
+  resourceDropStackAmountFactor: {
+    de: 'Multiplikator für abgebaute Ressourcen-Mengen.',
+    en: 'Multiplier for harvested resource amounts.',
+  },
+  factoryProductionSpeedFactor: {
+    de: 'Produktionsgeschwindigkeit von Werkbänken und Öfen.',
+    en: 'Production speed multiplier for crafting stations.',
+  },
+  enemyDamageFactor: {
+    de: 'Multiplikator für den Schaden normaler Gegner.',
+    en: 'Damage multiplier for regular enemies.',
+  },
+  enemyHealthFactor: {
+    de: 'Multiplikator für die Lebenspunkte normaler Gegner.',
+    en: 'Health multiplier for regular enemies.',
+  },
+  bossDamageFactor: {
+    de: 'Multiplikator für den Schaden von Bossgegnern.',
+    en: 'Damage multiplier for boss enemies.',
+  },
+  bossHealthFactor: {
+    de: 'Multiplikator für die Lebenspunkte von Bossgegnern.',
+    en: 'Health multiplier for boss enemies.',
+  },
+  dayTimeDuration: {
+    de: 'Dauer des Tages in Nanosekunden/Sekunden.',
+    en: 'Daytime duration.',
+  },
+  nightTimeDuration: {
+    de: 'Dauer der Nacht in Nanosekunden/Sekunden.',
+    en: 'Nighttime duration.',
+  },
+
+  // === Rust (server.cfg) ===
+  'server.hostname': {
+    de: 'Öffentlicher Name des Rust-Servers im Serverbrowser.',
+    en: 'Public Rust server name shown in the server browser.',
+  },
+  'server.description': {
+    de: 'Beschreibungstext des Servers im Verbindungsfenster.',
+    en: 'Server description displayed in the connection dialog.',
+  },
+  'server.url': {
+    de: 'Website- oder Discord-Link im Server-Info-Fenster.',
+    en: 'Website or Discord link shown in the server info window.',
+  },
+  'server.headerimage': {
+    de: 'URL zu einem 512×256-Bannerbild für den Rust-Serverbrowser.',
+    en: 'URL to a 512×256 header banner image for the Rust server browser.',
+  },
+  'server.maxplayers': {
+    de: 'Maximale Anzahl gleichzeitiger Spieler auf dem Rust-Server.',
+    en: 'Maximum concurrent players on the Rust server.',
+  },
+  'server.worldsize': {
+    de: 'Kartengröße in Metern (z. B. 3000–4500; größer = höherer RAM-Bedarf).',
+    en: 'Map size in meters (e.g. 3000–4500; larger uses more RAM).',
+  },
+  'server.seed': {
+    de: 'Zahlen-Seed für die prozedurale Rust-Karten-Generierung.',
+    en: 'Numeric seed for procedural Rust map generation.',
+  },
+  'server.level': {
+    de: 'Kartentyp (z. B. Procedural Map, Barren, HapisIsland).',
+    en: 'Map type (e.g. Procedural Map, Barren, HapisIsland).',
+  },
+  'server.saveinterval': {
+    de: 'Intervall für automatisches Speichern der Welt in Sekunden (Standard: 600).',
+    en: 'World autosave interval in seconds (default: 600).',
+  },
+  'server.pve': {
+    de: 'Aktiviert PvE-Modus (true = kein Spielerschaden, false = PvP).',
+    en: 'Enables PvE mode (true = no player damage, false = PvP).',
+  },
+  'server.radiation': {
+    de: 'Aktiviert Strahlung in Monumenten (true/false).',
+    en: 'Enables radiation in monuments (true/false).',
+  },
+  'server.tickrate': {
+    de: 'Server-Tickrate in Hz (Standard: 30).',
+    en: 'Server tick rate in Hz (default: 30).',
+  },
+  'server.globalchat': {
+    de: 'Aktiviert globalen Textchat für alle Spieler (true/false).',
+    en: 'Enables global text chat for all players (true/false).',
+  },
+  'rcon.port': {
+    de: 'TCP-Port für RCON-Fernverwaltung.',
+    en: 'TCP port for RCON remote administration.',
+  },
+  'rcon.password': {
+    de: 'Passwort für RCON-Fernzugriff.',
+    en: 'Password for RCON remote access.',
+  },
+  'rcon.web': {
+    de: 'Aktiviert WebRCON (1 = WebSocket-RCON, 0 = klassisches RCON).',
+    en: 'Enables WebRCON (1 = WebSocket RCON, 0 = legacy RCON).',
+  },
+  'decay.scale': {
+    de: 'Multiplikator für den Gebäude-Verfall (0 = kein Verfall, 1 = Standard).',
+    en: 'Building decay rate multiplier (0 = no decay, 1 = default).',
+  },
+  'decay.upkeep': {
+    de: 'Aktiviert Unterhaltskosten über den Werkzeugschrank (true/false).',
+    en: 'Enables tool cupboard upkeep costs (true/false).',
+  },
+  'craft.instant': {
+    de: 'Sofortiges Herstellen ohne Wartezeit (true/false).',
+    en: 'Instant crafting without wait time (true/false).',
+  },
+
+  // === V Rising (ServerHostSettings.json & ServerGameSettings.json) ===
+  MaxConnectedUsers: {
+    de: 'Maximale Anzahl gleichzeitig verbundener Spieler.',
+    en: 'Maximum number of concurrently connected players.',
+  },
+  MaxConnectedAdmins: {
+    de: 'Zusätzliche reservierte Plätze für Administratoren.',
+    en: 'Additional reserved slots for administrators.',
+  },
+  SaveName: {
+    de: 'Ordnername des Spielstands.',
+    en: 'Savegame folder name.',
+  },
+  ListOnMasterServer: {
+    de: 'Listet den Server in der öffentlichen Steam-Serverliste.',
+    en: 'Lists the server on the public Steam server browser.',
+  },
+  ListOnEOS: {
+    de: 'Listet den Server über Epic Online Services (EOS).',
+    en: 'Lists the server via Epic Online Services (EOS).',
+  },
+  AutoSaveCount: {
+    de: 'Anzahl aufbewahrter automatischer Spielstands-Sicherungen.',
+    en: 'Number of automatic save backups to retain.',
+  },
+  AutoSaveInterval: {
+    de: 'Abstand zwischen automatischen Speicherungen in Sekunden.',
+    en: 'Interval between automatic saves in seconds.',
+  },
+  GameModeType: {
+    de: 'Spielmodus (PvP oder PvE).',
+    en: 'Game mode (PvP or PvE).',
+  },
+  CastleDamageMode: {
+    de: 'Wann Schlösser angegriffen werden dürfen (Never, Always, TimeRestricted).',
+    en: 'When castles can be damaged (Never, Always, TimeRestricted).',
+  },
+  BloodBoundEquipment: {
+    de: 'Ausrüstung bleibt beim Tod im Inventar (true/false).',
+    en: 'Equipment stays in inventory on death (true/false).',
+  },
+  TeleportBoundItems: {
+    de: 'Verhindert Teleportieren mit Ressourcen im Inventar (false = erlaubt Teleport mit allem).',
+    en: 'Prevents teleporting with resource items (false = allow teleporting with everything).',
+  },
+  ClanSize: {
+    de: 'Maximale Anzahl Mitglieder pro Clan.',
+    en: 'Maximum number of members per clan.',
+  },
+  BloodDrainModifier: {
+    de: 'Multiplikator für den Blutverlust über Zeit (niedriger = langsamer).',
+    en: 'Blood drain rate multiplier (lower = slower).',
+  },
+  DurabilityDrainModifier: {
+    de: 'Multiplikator für den Haltbarkeitsverlust von Ausrüstung (0 = kein Verschleiß).',
+    en: 'Equipment durability loss multiplier (0 = no wear).',
+  },
+  SunDamageModifier: {
+    de: 'Multiplikator für Sonnenschaden bei Vampiren.',
+    en: 'Multiplier for sunlight damage taken by vampires.',
+  },
+  MaterialYieldModifier_Global: {
+    de: 'Globaler Multiplikator für abgebaute Rohstoffe.',
+    en: 'Global multiplier for harvested resource yields.',
+  },
+  InventoryStacksModifier: {
+    de: 'Multiplikator für maximale Stapelgrößen im Inventar.',
+    en: 'Multiplier for maximum inventory stack sizes.',
+  },
+  CraftRateModifier: {
+    de: 'Multiplikator für Herstellungsgeschwindigkeit.',
+    en: 'Crafting speed multiplier.',
+  },
+  RefinementRateModifier: {
+    de: 'Multiplikator für Verarbeitungsgeschwindigkeit in Öfen/Stationen.',
+    en: 'Refining speed multiplier at processing stations.',
+  },
+  CastleDecayRateModifier: {
+    de: 'Verfallsrate unversorgter Schlösser.',
+    en: 'Decay rate multiplier for decaying castles.',
+  },
+  CastleBloodEssenceDrainModifier: {
+    de: 'Blutessenz-Verbrauch von Schlossherzen.',
+    en: 'Blood essence drain rate for castle hearts.',
+  },
+
+  // === Project Zomboid (servertest.ini) ===
+  PauseEmpty: {
+    de: 'Pausiert die Spielzeit automatisch, wenn kein Spieler online ist.',
+    en: 'Automatically pauses game time when no players are online.',
+  },
+  GlobalChat: {
+    de: 'Aktiviert globalen Textchat auf dem gesamten Server.',
+    en: 'Enables global text chat across the server.',
+  },
+  Open: {
+    de: 'Erlaubt allen Spielern den Beitritt ohne Whitelist (true/false).',
+    en: 'Allows anyone to join without being whitelisted (true/false).',
+  },
+  Public: {
+    de: 'Zeigt den Server in der öffentlichen Serverliste an.',
+    en: 'Displays the server in the public server browser.',
+  },
+  PublicName: {
+    de: 'Öffentlicher Servername in der Serverliste.',
+    en: 'Public server name shown in the server list.',
+  },
+  PublicDescription: {
+    de: 'Öffentliche Kurzbeschreibung des Servers.',
+    en: 'Public short description of the server.',
+  },
+  DefaultPort: {
+    de: 'Standard-UDP-Spielport (Standard: 16261).',
+    en: 'Default UDP game port (default: 16261).',
+  },
+  UDPPort: {
+    de: 'Zweiter UDP-Port für direkte Spielerverbindungen (Standard: 16262).',
+    en: 'Secondary UDP port for direct player connections (default: 16262).',
+  },
+  Mods: {
+    de: 'Semikolon-getrennte Liste aktiver Mod-IDs.',
+    en: 'Semicolon-separated list of active mod IDs.',
+  },
+  WorkshopItems: {
+    de: 'Semikolon-getrennte Steam-Workshop-IDs, die automatisch geladen werden.',
+    en: 'Semicolon-separated Steam Workshop IDs downloaded automatically.',
+  },
+  PlayerSafehouse: {
+    de: 'Erlaubt Spielern, Gebäude als sicheres Versteck (Safehouse) zu beanspruchen.',
+    en: 'Allows players to claim buildings as safehouses.',
+  },
+  AdminSafehouse: {
+    de: 'Nur Administratoren dürfen Safehouses zuweisen.',
+    en: 'Only administrators can assign safehouses.',
+  },
+  HoursForLootRespawn: {
+    de: 'In-Game-Stunden ohne Spielerbesuch, bis Beute neu spawnt (0 = deaktiviert).',
+    en: 'In-game hours without player visits before loot respawns (0 = disabled).',
+  },
+  SaveWorldEveryMinutes: {
+    de: 'Intervall in Minuten zum automatischen Speichern geladener Chunks (0 = aus).',
+    en: 'Interval in minutes to autosave loaded chunks (0 = disabled).',
+  },
+  BackupsCount: {
+    de: 'Anzahl aufbewahrter automatischer Zomboid-Backups.',
+    en: 'Number of automatic Zomboid backups to keep.',
+  },
+  BackupsPeriod: {
+    de: 'Intervall in Minuten für automatische Backups (0 = nur beim Start).',
+    en: 'Interval in minutes for automatic backups (0 = on start only).',
+  },
+  VoiceEnable: {
+    de: 'Aktiviert den In-Game-Sprachchat (VoIP).',
+    en: 'Enables in-game voice chat (VoIP).',
+  },
+
+  // === Factorio (server-settings.json) ===
+  game_password: {
+    de: 'Passwort zum Betreten des Factorio-Servers (leer = öffentlich).',
+    en: 'Password required to join the Factorio server (empty = public).',
+  },
+  require_user_verification: {
+    de: 'Erfordert ein gültiges Factorio-Konto zum Verbinden (true/false).',
+    en: 'Requires a valid Factorio account to connect (true/false).',
+  },
+  max_upload_in_kilobytes_per_second: {
+    de: 'Maximale Upload-Bandbreite für Karten-Downloads in KB/s (0 = unbegrenzt).',
+    en: 'Maximum upload bandwidth for map downloads in KB/s (0 = unlimited).',
+  },
+  allow_commands: {
+    de: 'Erlaubt Lua-Befehle in der Konsole (true, false, admins-only).',
+    en: 'Allows Lua commands in console (true, false, admins-only).',
+  },
+  autosave_interval: {
+    de: 'Autosave-Intervall in Minuten.',
+    en: 'Autosave interval in minutes.',
+  },
+  autosave_slots: {
+    de: 'Anzahl rotierender Autosave-Dateien.',
+    en: 'Number of rotating autosave slots.',
+  },
+  afk_autokick_interval: {
+    de: 'Trennt inaktive Spieler nach X Minuten (0 = deaktiviert).',
+    en: 'Kicks idle players after X minutes (0 = disabled).',
+  },
+  auto_pause: {
+    de: 'Pausiert das Spiel automatisch, wenn kein Spieler verbunden ist.',
+    en: 'Automatically pauses the game when no players are connected.',
+  },
+  only_admins_can_pause_the_game: {
+    de: 'Nur Administratoren dürfen das Spiel manuell pausieren.',
+    en: 'Only administrators can manually pause the game.',
+  },
+  non_blocking_saving: {
+    de: 'Speichert unter Linux asynchron im Hintergrund ohne Ruckler (experimentell).',
+    en: 'Saves asynchronously in the background on Linux without pauses (experimental).',
+  },
+
+  // === Velocity Proxy (velocity.toml) ===
+  bind: {
+    de: 'IP-Adresse und Port, auf dem der Velocity-Proxy lauscht (z. B. 0.0.0.0:25577).',
+    en: 'IP address and port the Velocity proxy binds to (e.g. 0.0.0.0:25577).',
+  },
+  'show-max-players': {
+    de: 'Angezeigte maximale Spielerzahl in der Serverliste (nur Anzeige).',
+    en: 'Maximum player count displayed in the server list (cosmetic only).',
+  },
+  'player-info-forwarding-mode': {
+    de: 'Weiterleitung von Spieler-UUIDs & Skins an Backend-Server (modern, bungeeguard, legacy, none).',
+    en: 'How player UUIDs and skins are forwarded to backend servers (modern, bungeeguard, legacy, none).',
+  },
+  'forwarding-secret-file': {
+    de: 'Pfad zur Datei mit dem geheimen Forwarding-Schlüssel für Paper/Purpur.',
+    en: 'Path to the file containing the modern forwarding secret for Paper/Purpur.',
+  },
+  'kick-existing-players': {
+    de: 'Trennt eine bestehende Verbindung, wenn derselbe Spieler sich neu anmeldet.',
+    en: 'Disconnects an existing session if the same player logs in again.',
+  },
+  'ping-passthrough': {
+    de: 'Leitet Serverlisten-Ping (MOTD/Spielerzahl) an den Backend-Server durch (disabled, mods, description, all).',
+    en: 'Passes server list ping (MOTD/players) through to backend server (disabled, mods, description, all).',
+  },
+  'compression-threshold': {
+    de: 'Paketgröße in Bytes, ab der Netzwerkdaten komprimiert werden (-1 = aus, Standard: 256).',
+    en: 'Packet size in bytes above which network traffic is compressed (-1 = off, default: 256).',
+  },
+  'login-ratelimit': {
+    de: 'Mindestabstand in Millisekunden zwischen zwei Logins derselben IP.',
+    en: 'Minimum delay in milliseconds between logins from the same IP.',
+  },
+  'tcp-fast-open': {
+    de: 'Aktiviert TCP Fast Open (Linux) für schnellere Verbindungen.',
+    en: 'Enables TCP Fast Open (Linux) for faster connection setup.',
+  },
+
+  // === TeamSpeak 3 & Mumble (ts3server.ini / murmur.ini) ===
+  default_voice_port: {
+    de: 'Standard-UDP-Port für TeamSpeak-Sprachverbindungen (Standard: 9987).',
+    en: 'Default UDP port for TeamSpeak voice connections (default: 9987).',
+  },
+  filetransfer_port: {
+    de: 'TCP-Port für TeamSpeak-Dateitransfers (Standard: 30033).',
+    en: 'TCP port for TeamSpeak file transfers (default: 30033).',
+  },
+  query_port: {
+    de: 'TCP-Port für ServerQuery-Verwaltung (Standard: 10011).',
+    en: 'TCP port for ServerQuery administration (default: 10011).',
+  },
+  query_ssh_port: {
+    de: 'SSH-Port für verschlüsseltes ServerQuery (Standard: 10022).',
+    en: 'SSH port for encrypted ServerQuery (default: 10022).',
+  },
+  welcometext: {
+    de: 'Willkommensnachricht (HTML erlaubt) beim Betreten des Mumble-Servers.',
+    en: 'Welcome message (HTML supported) shown when joining the Mumble server.',
+  },
+  serverpassword: {
+    de: 'Passwort zum Betreten des Sprachservers (leer = öffentlich).',
+    en: 'Password required to join the voice server (empty = public).',
+  },
+  bandwidth: {
+    de: 'Maximale Sprach-Bitrate pro Benutzer in Bit/s (z. B. 72000).',
+    en: 'Maximum voice bitrate per user in bits/s (e.g. 72000).',
+  },
+  users: {
+    de: 'Maximale Anzahl gleichzeitig verbundener Benutzer.',
+    en: 'Maximum number of concurrently connected users.',
+  },
+  autobanAttempts: {
+    de: 'Anzahl fehlerhafter Verbindungsversuche vor automatischem IP-Bann.',
+    en: 'Number of failed connection attempts before automatic IP ban.',
+  },
+
+  // === Source / CS2 / GMod / L4D2 (server.cfg) ===
+  hostname: {
+    de: 'Öffentlicher Name des Servers im Serverbrowser.',
+    en: 'Public server name displayed in the server browser.',
+  },
+  sv_password: {
+    de: 'Server-Passwort zum Beitreten (leer = öffentlich).',
+    en: 'Server join password (empty = public).',
+  },
+  rcon_password: {
+    de: 'Passwort für die RCON-Fernkonsole.',
+    en: 'Password for RCON remote console access.',
+  },
+  sv_lan: {
+    de: 'Nur im lokalen Netzwerk erreichbar (1 = LAN-Modus, 0 = Internet).',
+    en: 'Restrict server to local network only (1 = LAN mode, 0 = Internet).',
+  },
+  sv_cheats: {
+    de: 'Erlaubt Entwickler-/Cheat-Befehle auf dem Server (1 = an, 0 = aus).',
+    en: 'Allows developer/cheat commands on the server (1 = on, 0 = off).',
+  },
+  sv_pure: {
+    de: 'Prüft Client-Dateien gegen Manipulation (0 = aus, 1 = Whitelist, 2 = strikt).',
+    en: 'Enforces client file consistency (0 = off, 1 = whitelist, 2 = strict).',
+  },
+  sv_downloadurl: {
+    de: 'HTTP-FastDL-URL zum schnellen Herunterladen von Custom-Maps und Mods.',
+    en: 'HTTP FastDL URL for fast downloads of custom maps and assets.',
+  },
+  sv_voiceenable: {
+    de: 'Aktiviert den In-Game-Sprachchat (1 = an, 0 = aus).',
+    en: 'Enables in-game voice chat (1 = on, 0 = off).',
+  },
+  sv_alltalk: {
+    de: 'Erlaubt Sprachchat zwischen beiden Teams (1 = an, 0 = nur eigenes Team).',
+    en: 'Allows voice chat between both teams (1 = on, 0 = team only).',
+  },
+  mp_timelimit: {
+    de: 'Maximale Dauer einer Karte in Minuten (0 = unbegrenzt).',
+    en: 'Maximum map duration in minutes (0 = unlimited).',
+  },
+  mp_maxrounds: {
+    de: 'Maximale Rundenanzahl pro Karte.',
+    en: 'Maximum number of rounds per map.',
+  },
+  mp_roundtime: {
+    de: 'Dauer einer einzelnen Runde in Minuten.',
+    en: 'Duration of a single round in minutes.',
+  },
+  mp_freezetime: {
+    de: 'Kauf-/Wartezeit zu Rundenbeginn in Sekunden.',
+    en: 'Freeze/buy time at the start of each round in seconds.',
+  },
+  mp_friendlyfire: {
+    de: 'Schaden an eigenen Teammitgliedern erlauben (1 = an, 0 = aus).',
+    en: 'Enable friendly fire against teammates (1 = on, 0 = off).',
+  },
+  mp_autoteambalance: {
+    de: 'Gleicht unausgeglichene Teams automatisch aus (1 = an, 0 = aus).',
+    en: 'Automatically balances uneven teams (1 = on, 0 = off).',
+  },
+  bot_quota: {
+    de: 'Anzahl automatisch aufgefüllter Bots auf dem Server (0 = keine Bots).',
+    en: 'Number of bots maintained on the server (0 = no bots).',
+  },
+  sbox_godmode: {
+    de: 'Garry’s Mod: Unverwundbarkeit für alle Spieler (1 = an, 0 = aus).',
+    en: "Garry's Mod: Invulnerability for all players (1 = on, 0 = off).",
+  },
+  sbox_noclip: {
+    de: 'Garry’s Mod: Erlaubt Fliegen durch Wände (Noclip) (1 = an, 0 = aus).',
+    en: "Garry's Mod: Allows players to noclip through walls (1 = on, 0 = off).",
+  },
+  sbox_maxprops: {
+    de: 'Garry’s Mod: Maximale Anzahl platzierbarer Props pro Spieler.',
+    en: "Garry's Mod: Maximum number of props per player.",
+  },
+
+  // === Vintage Story (serverconfig.json) ===
+  WelcomeMessage: {
+    de: 'Begrüßungsnachricht beim Betreten des Servers.',
+    en: 'Welcome message shown when joining the server.',
+  },
+  AdvertiseServer: {
+    de: 'Listet den Server im öffentlichen Vintage-Story-Serverbrowser.',
+    en: 'Lists the server in the public Vintage Story server browser.',
+  },
+  MaxClients: {
+    de: 'Maximale Anzahl gleichzeitig verbundener Spieler.',
+    en: 'Maximum number of concurrently connected players.',
+  },
+  MaxChunkRadius: {
+    de: 'Maximale Sichtweite in Chunks, die der Server an Clients sendet.',
+    en: 'Maximum view distance in chunks sent to clients.',
+  },
+  AllowPvP: {
+    de: 'Erlaubt Kampf zwischen Spielern (PvP).',
+    en: 'Allows player-versus-player combat (PvP).',
+  },
+  AllowFireSpread: {
+    de: 'Erlaubt die Ausbreitung von Feuer in der Welt.',
+    en: 'Allows fire to spread in the world.',
+  },
+  AllowFallingBlocks: {
+    de: 'Aktiviert Schwerkraft für instabile Blöcke (Sand, Kies, Erde).',
+    en: 'Enables gravity for unstable blocks (sand, gravel, soil).',
+  },
+  VerifyPlayerAuth: {
+    de: 'Prüft Spieler-Konten über die offiziellen Vintage-Story-Auth-Server.',
+    en: 'Verifies player accounts against official Vintage Story auth servers.',
+  },
+
+  // === Terraria (serverconfig.txt) ===
+  autocreate: {
+    de: 'Erstellt automatisch eine neue Welt falls keine existiert (1 = klein, 2 = mittel, 3 = groß).',
+    en: 'Automatically creates a new world if missing (1 = small, 2 = medium, 3 = large).',
+  },
+  worldname: {
+    de: 'Name der automatisch erstellten Spielwelt.',
+    en: 'Name of the auto-created game world.',
+  },
+  secure: {
+    de: 'Aktiviert zusätzlichen Anti-Cheat-Schutz (1 = an, 0 = aus).',
+    en: 'Enables extra anti-cheat protection (1 = on, 0 = off).',
+  },
+  npcstream: {
+    de: 'Reduziert Bandbreite durch selteneres NPC-Sync-Intervall (höher = weniger Traffic).',
+    en: 'Reduces bandwidth by skipping NPC sync packets (higher = less traffic).',
+  },
+
+  // === Arma Reforger (config.json) ===
+  scenarioId: {
+    de: 'ID des geladenen Szenarios / der Mission (z. B. Conflict Everon).',
+    en: 'ID of the loaded scenario / mission (e.g. Conflict Everon).',
+  },
+  crossPlatform: {
+    de: 'Erlaubt Crossplay zwischen PC, Xbox und PlayStation.',
+    en: 'Enables crossplay between PC, Xbox, and PlayStation.',
+  },
+  battleEye: {
+    de: 'Aktiviert BattlEye Anti-Cheat (true/false).',
+    en: 'Enables BattlEye Anti-Cheat (true/false).',
+  },
+  thirdPersonView: {
+    de: 'Erlaubt die Third-Person-Kamera (true/false).',
+    en: 'Allows third-person camera view (true/false).',
+  },
+  serverMaxViewDistance: {
+    de: 'Maximale Sichtweite auf dem Server in Metern.',
+    en: 'Maximum view distance on the server in meters.',
+  },
 };
 
 // Normalisierte Lookup-Tabelle (kleingeschrieben) fuer schnellen, case-insensitiven Zugriff
@@ -974,12 +1754,21 @@ for (const [k, v] of Object.entries(RAW_DESCRIPTIONS)) {
 
 /**
  * Liefert eine lokalisierte Beschreibung (DE oder EN) fuer einen Konfigurationsschluessel,
- * inklusive dynamischer Erkennung von ARK PerLevelStatsMultiplier_*[0..11]-Eintraegen.
+ * inklusive dynamischer Erkennung von ARK PerLevelStatsMultiplier_*[0..11]-Eintraegen
+ * sowie verschachtelten JSON/TOML-Schluesseln (z. B. game.maxPlayers).
  */
 export function getConfigDescription(key: string, lang: ConfigLang): string | undefined {
   const trimmed = key.trim();
   const exact = NORMALIZED_DESCRIPTIONS[trimmed.toLowerCase()];
   if (exact) return exact[lang];
+
+  // Fallback fuer verschachtelte Pfade wie "game.maxPlayers" oder "advanced.compression-threshold"
+  if (trimmed.includes('.')) {
+    const leaf = trimmed.split('.').pop()?.trim().toLowerCase();
+    if (leaf && NORMALIZED_DESCRIPTIONS[leaf]) {
+      return NORMALIZED_DESCRIPTIONS[leaf][lang];
+    }
+  }
 
   // Dynamisch: ARK PerLevelStatsMultiplier_*(Index)
   const arkStat = /^PerLevelStatsMultiplier_(Player|DinoWild|DinoTamed|DinoTamed_Add|DinoTamed_Affinity)\[(\d+)\]$/i.exec(

@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Valheim Dedicated Server. Nutzt das lloesche/valheim-server Docker-Image mit BepInEx/Mod-Unterstuetzung, automatischen Backups und Crossplay.",
   "name": "Valheim",
   "author": "nxpanel",
+  "description": "Valheim – Wikinger-Koop-Survival-Server mit prozedural generierter Welt.",
   "nest": "Survival",
   "docker_images": {
     "Valheim (lloesche/valheim-server)": "lloesche/valheim-server:latest"

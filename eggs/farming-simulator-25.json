@@ -2,6 +2,7 @@
   "_comment": "NexusPanel-Egg fuer Farming Simulator 25. Abgeleitet aus dem AMP-Template (CubeCoders/AMPTemplates, farming-simulator-25.kvp). Nutzt Proton, weil der Server nur unter Windows laeuft. Nicht fuer gewerbliche Nutzung - GIANTS verlangt dafuer ein Partnerprogramm.",
   "name": "Farming Simulator 25",
   "author": "nxpanel",
+  "description": "Farming Simulator 25 – Dedizierter Landwirtschafts-Simulator-Server (Windows/Wine).",
   "nest": "Simulation",
   "docker_images": {
     "Proton (parkervcp/steamcmd)": "ghcr.io/parkervcp/steamcmd:proton"
@@ -78,7 +79,12 @@
       "default_value": "2300320",
       "rules": "required|string",
       "user_viewable": false,
-      "user_editable": false
+      "user_editable": false,
+      "description": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+      "description_locales": {
+        "de": "Steam-App-ID des Spielservers für SteamCMD-Installation und Updates.",
+        "en": "Steam App ID used by SteamCMD for installation and updates."
+      }
     },
     {
       "name": "Auto Update",
@@ -86,14 +92,25 @@
       "default_value": "0",
       "rules": "required|string",
       "user_viewable": false,
-      "user_editable": false
+      "user_editable": false,
+      "description": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+      "description_locales": {
+        "de": "Aktualisiert den Server bei jedem Start automatisch über SteamCMD (1 = an, 0 = aus).",
+        "en": "Automatically updates the server via SteamCMD on every start (1 = on, 0 = off)."
+      }
     },
     {
       "name": "Bezugsquelle",
-      "name_locales": { "de": "Bezugsquelle", "en": "Source" },
+      "name_locales": {
+        "de": "Bezugsquelle",
+        "en": "Source"
+      },
       "env_variable": "FS_SOURCE",
       "description": "steam = Spieldateien per SteamCMD vom zweiten Steam-Konto. giants = eigenstaendiges Paket aus dem GIANTS-Portal, ohne Steam-Client. GIANTS ist der robustere Weg.",
-      "description_locales": { "de": "steam = Spieldateien per SteamCMD vom zweiten Steam-Konto. giants = eigenständiges Paket aus dem GIANTS-Portal, ohne Steam-Client. GIANTS ist der robustere Weg.", "en": "steam = Download via SteamCMD using dedicated Steam account. giants = standalone installer from GIANTS portal (recommended)." },
+      "description_locales": {
+        "de": "steam = Spieldateien per SteamCMD vom zweiten Steam-Konto. giants = eigenständiges Paket aus dem GIANTS-Portal, ohne Steam-Client. GIANTS ist der robustere Weg.",
+        "en": "steam = Download via SteamCMD using dedicated Steam account. giants = standalone installer from GIANTS portal (recommended)."
+      },
       "default_value": "steam",
       "rules": "required|in:steam,giants",
       "user_viewable": true,
@@ -101,10 +118,16 @@
     },
     {
       "name": "Steam-Benutzername",
-      "name_locales": { "de": "Steam-Benutzername", "en": "Steam Username" },
+      "name_locales": {
+        "de": "Steam-Benutzername",
+        "en": "Steam Username"
+      },
       "env_variable": "STEAM_USER",
       "description": "Nur bei FS_SOURCE=steam. Das ZWEITE Konto, auf dem die Server-Lizenz liegt. Nicht das Konto, mit dem du spielst.",
-      "description_locales": { "de": "Nur bei FS_SOURCE=steam. Das ZWEITE Konto, auf dem die Server-Lizenz liegt. Nicht das Konto, mit dem du spielst.", "en": "Only for FS_SOURCE=steam. Dedicated secondary account with the server license." },
+      "description_locales": {
+        "de": "Nur bei FS_SOURCE=steam. Das ZWEITE Konto, auf dem die Server-Lizenz liegt. Nicht das Konto, mit dem du spielst.",
+        "en": "Only for FS_SOURCE=steam. Dedicated secondary account with the server license."
+      },
       "default_value": "",
       "rules": "nullable|string",
       "user_viewable": true,
@@ -113,10 +136,16 @@
     },
     {
       "name": "Steam-Passwort",
-      "name_locales": { "de": "Steam-Passwort", "en": "Steam Password" },
+      "name_locales": {
+        "de": "Steam-Passwort",
+        "en": "Steam Password"
+      },
       "env_variable": "STEAM_PASS",
       "description": "Nur bei FS_SOURCE=steam. Wird verschluesselt gespeichert und nur an SteamCMD uebergeben. Nach dem ersten erfolgreichen Login merkt sich SteamCMD die Sitzung; das Passwort kann danach geleert werden.",
-      "description_locales": { "de": "Nur bei FS_SOURCE=steam. Wird verschlüsselt gespeichert und nur an SteamCMD übergeben. Nach dem ersten erfolgreichen Login merkt sich SteamCMD die Sitzung.", "en": "Only for FS_SOURCE=steam. Encrypted in database, used by SteamCMD. Saved session after first successful sign-in." },
+      "description_locales": {
+        "de": "Nur bei FS_SOURCE=steam. Wird verschlüsselt gespeichert und nur an SteamCMD übergeben. Nach dem ersten erfolgreichen Login merkt sich SteamCMD die Sitzung.",
+        "en": "Only for FS_SOURCE=steam. Encrypted in database, used by SteamCMD. Saved session after first successful sign-in."
+      },
       "default_value": "",
       "rules": "nullable|string",
       "user_viewable": true,
@@ -126,10 +155,16 @@
     },
     {
       "name": "Steam Guard Code",
-      "name_locales": { "de": "Steam Guard Code", "en": "Steam Guard Code" },
+      "name_locales": {
+        "de": "Steam Guard Code",
+        "en": "Steam Guard Code"
+      },
       "env_variable": "STEAM_GUARD",
       "description": "Nur beim ersten Login noetig. Code aus der Steam-App oder E-Mail eintragen, Server starten, danach wieder leeren.",
-      "description_locales": { "de": "Nur beim ersten Login nötig. Code aus der Steam-App oder E-Mail eintragen, Server starten, danach wieder leeren.", "en": "Only needed on first login. Enter 2FA code from app or email, start server, clear afterwards." },
+      "description_locales": {
+        "de": "Nur beim ersten Login nötig. Code aus der Steam-App oder E-Mail eintragen, Server starten, danach wieder leeren.",
+        "en": "Only needed on first login. Enter 2FA code from app or email, start server, clear afterwards."
+      },
       "default_value": "",
       "rules": "nullable|string|max:10",
       "user_viewable": true,
@@ -138,10 +173,16 @@
     },
     {
       "name": "GIANTS Lizenzschluessel",
-      "name_locales": { "de": "GIANTS Lizenzschlüssel", "en": "GIANTS License Key" },
+      "name_locales": {
+        "de": "GIANTS Lizenzschlüssel",
+        "en": "GIANTS License Key"
+      },
       "env_variable": "FS_LICENSE_KEY",
       "description": "Nur bei Bezugsquelle 'giants'. Lizenzschlüssel aus dem GIANTS-Kundenportal.",
-      "description_locales": { "de": "Nur bei Bezugsquelle 'giants'. Lizenzschlüssel aus dem GIANTS-Kundenportal.", "en": "Only for source 'giants'. Dedicated server license key from GIANTS portal." },
+      "description_locales": {
+        "de": "Nur bei Bezugsquelle 'giants'. Lizenzschlüssel aus dem GIANTS-Kundenportal.",
+        "en": "Only for source 'giants'. Dedicated server license key from GIANTS portal."
+      },
       "default_value": "",
       "rules": "nullable|string",
       "user_viewable": true,
@@ -151,10 +192,16 @@
     },
     {
       "name": "Webinterface-Benutzer",
-      "name_locales": { "de": "Webinterface-Benutzer", "en": "Web Interface Username" },
+      "name_locales": {
+        "de": "Webinterface-Benutzer",
+        "en": "Web Interface Username"
+      },
       "env_variable": "FS_WEB_USER",
       "description": "Benutzername fuer die Weboberflaeche des Servers.",
-      "description_locales": { "de": "Benutzername für die Weboberfläche des Servers.", "en": "Username for the server's web admin interface." },
+      "description_locales": {
+        "de": "Benutzername für die Weboberfläche des Servers.",
+        "en": "Username for the server's web admin interface."
+      },
       "default_value": "admin",
       "rules": "required|string|max:32",
       "user_viewable": true,
@@ -162,10 +209,16 @@
     },
     {
       "name": "Webinterface-Passwort",
-      "name_locales": { "de": "Webinterface-Passwort", "en": "Web Interface Password" },
+      "name_locales": {
+        "de": "Webinterface-Passwort",
+        "en": "Web Interface Password"
+      },
       "env_variable": "FS_WEB_PASSWORD",
       "description": "Wird beim ersten Start in dedicatedServer.xml geschrieben. Leer lassen erzeugt ein zufaelliges Passwort.",
-      "description_locales": { "de": "Wird beim ersten Start in dedicatedServer.xml geschrieben. Leer lassen erzeugt ein zufälliges Passwort.", "en": "Written to dedicatedServer.xml upon first start. Leave blank for random password." },
+      "description_locales": {
+        "de": "Wird beim ersten Start in dedicatedServer.xml geschrieben. Leer lassen erzeugt ein zufälliges Passwort.",
+        "en": "Written to dedicatedServer.xml upon first start. Leave blank for random password."
+      },
       "default_value": "",
       "rules": "nullable|string|min:8",
       "user_viewable": true,
@@ -174,10 +227,16 @@
     },
     {
       "name": "Proton-Version",
-      "name_locales": { "de": "Proton-Version", "en": "Proton Version" },
+      "name_locales": {
+        "de": "Proton-Version",
+        "en": "Proton Version"
+      },
       "env_variable": "PROTON_VERSION",
       "description": "Leer lassen fuer die neueste GE-Proton-Version, sonst z.B. GE-Proton9-20.",
-      "description_locales": { "de": "Leer lassen für die neueste GE-Proton-Version, sonst z. B. GE-Proton9-20.", "en": "Leave blank for latest GE-Proton release, or e.g. GE-Proton9-20." },
+      "description_locales": {
+        "de": "Leer lassen für die neueste GE-Proton-Version, sonst z. B. GE-Proton9-20.",
+        "en": "Leave blank for latest GE-Proton release, or e.g. GE-Proton9-20."
+      },
       "default_value": "",
       "rules": "nullable|regex:/^GE-Proton[0-9]+-[0-9]+$/",
       "user_viewable": true,
