@@ -85,8 +85,10 @@ jobs:
           gradle assembleRelease --no-daemon --stacktrace
           APK_NAME="NexusPanel-android-v${ANDROID_VERSION_NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/$APK_NAME"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/NexusPanel-android.apk"
           echo "APK_FILE=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
-          ls -lh "$RUNNER_TEMP/$APK_NAME"
+          echo "APK_ALIAS_FILE=$RUNNER_TEMP/NexusPanel-android.apk" >> "$GITHUB_ENV"
+          ls -lh "$RUNNER_TEMP/$APK_NAME" "$RUNNER_TEMP/NexusPanel-android.apk"
 
       - name: APK als Artefakt hochladen
         uses: actions/upload-artifact@v4
@@ -106,3 +108,4 @@ jobs:
           generate_release_notes: true
           files: |
             ${{ env.APK_FILE }}
+            ${{ env.APK_ALIAS_FILE }}

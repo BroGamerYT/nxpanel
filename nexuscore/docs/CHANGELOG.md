@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.26] – 2026-12-17 – Android-App-Download-Link im Panel behoben
+
+### Behoben
+- **Android-App-Download-Link (Seitenleiste & Community):** Verweist jetzt direkt auf die Android-App-Releases (`releases?q=android-v&expanded=true`) statt auf den veralteten `latest/download/NexusPanel-android.apk`-Link, der bei versionierten APK-Dateinamen (`NexusPanel-android-vX.Y.Z.apk`) zu einem 404-Fehler führte.
+
 ## [0.3.25] – 2026-12-16 – Admin-Hub Container-Zähler & Handy-Layout
 
 ### Behoben
