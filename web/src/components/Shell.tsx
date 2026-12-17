@@ -105,7 +105,7 @@ function NotificationBell() {
                     onClick={() => {
                       markAllRead();
                       setOpen(false);
-                      nav(`/server/${item.shortId || item.serverId}`);
+                      nav(item.serverId ? `/server/${item.shortId || item.serverId}` : '/admin');
                     }}
                     className={`w-full text-left px-3 py-2.5 hover:bg-rack-2/60 transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-amber/5' : ''}`}
                   >

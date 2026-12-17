@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.29] – 2026-12-17 – Echte Benachrichtigungen, Live-Präsenz, Server-Timeline & Verlaufsdaten
+
+### Neu
+- **Benachrichtigungen (Glocke im Panel):** `/api/v1/notifications` liefert jetzt echte Server- und Core-Warnungen/Fehler (Crashes, fehlgeschlagene Backups/Installationen/Updates, Brute-Force-Sperren) samt Klick-Navigation zum Server bzw. Admin-Hub.
+- **Server-Timeline & Aktivitäts-Tab:** `/api/v1/servers/:id/events` und `/api/v1/servers/:id/activity` zeigen jetzt das echte Ereignis- und Audit-Protokoll des jeweiligen Servers.
+- **Live-Präsenz:** `/api/v1/presence/ping`, `/api/v1/presence` und `/api/v1/servers/:id/presence` zeigen aktiv angemeldete Benutzer und auf welchem Server sie gerade arbeiten.
+- **Server-Verlauf:** `/api/v1/servers/:id/history` zeichnet CPU- und RAM-Werte laufender Server über die letzte Stunde (10s-Takt) auf.
+
 ## [0.3.28] – 2026-12-17 – Vollständiges Audit-Protokoll (Core, Instanzen & Benutzer)
 
 ### Neu
