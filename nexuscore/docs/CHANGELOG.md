@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.35] – 2026-12-17 – Vollständige ARK INI-Vorlagen (GameUserSettings.ini & Game.ini) mit nicht-überschreibenden Defaults
+
+### Neu
+- **ARK: Survival Ascended – komplette `GameUserSettings.ini` & `Game.ini`:** Über 140 wichtige ARK-Einstellungen (Schwierigkeit, Tag/Nacht, Dino-/Spieler-/Struktur-Multiplikatoren, Zucht/Brut/Prägung, Ernte/Verderb, Loot-Qualität, Stamm- & QoL-Regeln, `MessageOfTheDay` sowie `PerLevelStatsMultiplier_Player/DinoTamed/DinoWild`) werden automatisch als Standardwerte angelegt, falls sie noch fehlen – **alle** mit deutscher & englischer Beschreibung im Konfigurations-Formular.
+- **Schutz für Nutzer-Änderungen (`config_files.defaults`):** Der INI-Patcher unterstützt jetzt `defaults` (trägt fehlende Schlüssel ein, ohne bestehende Änderungen des Nutzers beim Neustart zu überschreiben) sowie indizierte Schlüssel wie `PerLevelStatsMultiplier_Player[0]`.
+
 ## [0.3.34] – 2026-12-17 – Vollständige DE/EN-Beschreibungen für alle 46 Eggs & Spiele-Konfigs
 
 ### Neu

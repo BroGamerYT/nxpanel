@@ -12,7 +12,7 @@ import { resolveInsideRoot, PathOutsideRootError } from '../protocol/paths.js';
  */
 export async function applyConfigFiles(
   root: string,
-  specs: Record<string, { parser: string; find?: Record<string, unknown>; set?: Record<string, unknown> }> | undefined,
+  specs: Record<string, { parser: string; find?: Record<string, unknown>; set?: Record<string, unknown>; defaults?: Record<string, unknown> }> | undefined,
   ctx: SubstitutionContext,
   say: (line: string) => void,
 ): Promise<void> {

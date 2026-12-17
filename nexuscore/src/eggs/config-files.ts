@@ -22,6 +22,8 @@ export interface ConfigFileSpec {
   parser: ParserKind;
   find?: Record<string, unknown>;
   set?: Record<string, unknown>;
+  /** Standardwerte, die nur eingetragen werden, wenn der Schluessel noch fehlt (ueberschreibt keine Nutzer-Aenderungen). */
+  defaults?: Record<string, unknown>;
   protected?: string[];
 }
 
@@ -42,12 +44,18 @@ export function patchConfigFile(
   for (const [key, template] of Object.entries(rules)) {
     values[key] = substitute(typeof template === 'string' ? template : String(template ?? ''), ctx);
   }
+  const defaults: Record<string, string> = {};
+  for (const [key, template] of Object.entries(spec.defaults ?? {})) {
+    if (!(key in values)) {
+      defaults[key] = substitute(typeof template === 'string' ? template : String(template ?? ''), ctx);
+    }
+  }
 
   switch (spec.parser) {
     case 'properties':
       return patchProperties(original, values);
     case 'ini':
-      return patchIni(original, values);
+      return patchIni(original, values, defaults);
     case 'yaml':
     case 'yml':
       return patchYaml(original, values);
@@ -125,17 +133,26 @@ function parseIniKey(rawKey: string): { section: string | null; property: string
 }
 
 /** INI mit Abschnitten: [Abschnitt] dann schluessel=wert. Schluessel als "Abschnitt.schluessel" oder "[Abschnitt].schluessel". */
-function patchIni(original: string, values: Record<string, string>): PatchResult {
+function patchIni(original: string, values: Record<string, string>, defaults: Record<string, string> = {}): PatchResult {
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   const lines = original ? original.split(/\r?\n/) : [];
   const changed: string[] = [];
   const seen = new Set<string>();
 
-  const targets = Object.entries(values).map(([rawKey, val]) => ({
-    rawKey,
-    ...parseIniKey(rawKey),
-    value: val,
-  }));
+  const targets = [
+    ...Object.entries(values).map(([rawKey, val]) => ({
+      rawKey,
+      ...parseIniKey(rawKey),
+      value: val,
+      overwrite: true,
+    })),
+    ...Object.entries(defaults).map(([rawKey, val]) => ({
+      rawKey,
+      ...parseIniKey(rawKey),
+      value: val,
+      overwrite: false,
+    })),
+  ];
 
   let currentSection = '';
 
@@ -145,7 +162,7 @@ function patchIni(original: string, values: Record<string, string>): PatchResult
       currentSection = sec[1]!;
       return line;
     }
-    const m = line.match(/^(\s*)([A-Za-z0-9._-]+)(\s*=\s*)(.*)$/);
+    const m = line.match(/^(\s*)([A-Za-z0-9._\[\]-]+)(\s*=\s*)(.*)$/);
     if (!m) return line;
     const bare = m[2]!;
 
@@ -159,7 +176,7 @@ function patchIni(original: string, values: Record<string, string>): PatchResult
 
     if (!match) return line;
     seen.add(match.rawKey);
-    if (m[4] === match.value) return line;
+    if (!match.overwrite || m[4] === match.value) return line;
     changed.push(match.rawKey);
     return `${m[1]}${bare}${m[3]}${match.value}`;
   });

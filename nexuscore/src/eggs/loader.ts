@@ -48,7 +48,7 @@ export interface RawEggFile {
   tmp?: unknown;
   console?: string;
   ports?: unknown;
-  config_files?: Record<string, { parser?: string; find?: Record<string, unknown> } | undefined>;
+  config_files?: Record<string, { parser?: string; find?: Record<string, unknown>; set?: Record<string, unknown>; defaults?: Record<string, unknown> } | undefined>;
   /**
    * Windows-Server ueber SteamCMD (`steam_app_id`) oder aus einem Archiv des Herstellers (`download`):
    * Programm, Startargumente, Konfigurationsdateien. Fehlt der Block, kann der Core das Spiel nicht selbst installieren.

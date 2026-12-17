@@ -1744,6 +1744,148 @@ const RAW_DESCRIPTIONS: Record<string, LocalizedDesc> = {
     de: 'Maximale Sichtweite auf dem Server in Metern.',
     en: 'Maximum view distance on the server in meters.',
   },
+
+  // === ARK: Weitere GameUserSettings.ini & Game.ini Optionen ===
+  DinoDamageMultiplier: {
+    de: 'Schadens-Multiplikator für wilde und gezähmte Dinosaurier (1.0 = Standard).',
+    en: 'Damage multiplier for wild and tamed dinosaurs (1.0 = default).',
+  },
+  DayCycleSpeedScale: {
+    de: 'Geschwindigkeit des gesamten Tag-/Nacht-Zyklus (höher = Tage vergehen schneller).',
+    en: 'Speed scale of the overall day/night cycle (higher = faster days).',
+  },
+  DayTimeSpeedScale: {
+    de: 'Geschwindigkeit, mit der die Tageszeit vergeht (niedriger = längerer Tag).',
+    en: 'Speed at which daytime passes (lower = longer day).',
+  },
+  NightTimeSpeedScale: {
+    de: 'Geschwindigkeit, mit der die Nacht vergeht (höher = kürzere Nacht).',
+    en: 'Speed at which nighttime passes (higher = shorter night).',
+  },
+  DinoCountMultiplier: {
+    de: 'Multiplikator für die Anzahl gleichzeitig gespawnter wilder Dinos.',
+    en: 'Multiplier for the number of wild dinosaurs spawned on the map.',
+  },
+  DinoCharacterFoodDrainMultiplier: {
+    de: 'Geschwindigkeit, mit der Dinos Nahrung verbrauchen (höher = schnelleres Zähmen, aber mehr Futterbedarf).',
+    en: 'Rate at which dinosaurs consume food (higher = faster taming but more food needed).',
+  },
+  DinoCharacterStaminaDrainMultiplier: {
+    de: 'Multiplikator für den Ausdauerverbrauch von Dinos (niedriger = mehr Ausdauer).',
+    en: 'Stamina drain multiplier for dinosaurs (lower = more stamina).',
+  },
+  DinoCharacterHealthRecoveryMultiplier: {
+    de: 'Multiplikator für die Lebensregeneration von Dinos.',
+    en: 'Health regeneration multiplier for dinosaurs.',
+  },
+  DinoResistanceMultiplier: {
+    de: 'Schadensresistenz von Dinos (niedriger = Dinos erhalten weniger Schaden).',
+    en: 'Damage resistance for dinosaurs (lower = dinos take less damage).',
+  },
+  PlayerDamageMultiplier: {
+    de: 'Schadens-Multiplikator für Spieler-Angriffe (1.0 = Standard).',
+    en: 'Damage multiplier for player attacks (1.0 = default).',
+  },
+  PlayerResistanceMultiplier: {
+    de: 'Schadensresistenz von Spielern (niedriger = Spieler erhalten weniger Schaden).',
+    en: 'Damage resistance for players (lower = players take less damage).',
+  },
+  PlayerCharacterWaterDrainMultiplier: {
+    de: 'Multiplikator für den Wasserverbrauch der Spieler (niedriger = langsamer Durst).',
+    en: 'Water drain multiplier for players (lower = slower thirst).',
+  },
+  PlayerCharacterFoodDrainMultiplier: {
+    de: 'Multiplikator für den Nahrungsverbrauch der Spieler (niedriger = langsamer Hunger).',
+    en: 'Food drain multiplier for players (lower = slower hunger).',
+  },
+  PlayerCharacterStaminaDrainMultiplier: {
+    de: 'Multiplikator für den Ausdauerverbrauch der Spieler.',
+    en: 'Stamina drain multiplier for players.',
+  },
+  PlayerCharacterHealthRecoveryMultiplier: {
+    de: 'Multiplikator für die Lebensregeneration der Spieler.',
+    en: 'Health regeneration multiplier for players.',
+  },
+  StructureDamageMultiplier: {
+    de: 'Schadens-Multiplikator für Verteidigungsstrukturen (z. B. Geschütze, Stacheln).',
+    en: 'Damage multiplier for defensive structures (e.g. turrets, spikes).',
+  },
+  StructureResistanceMultiplier: {
+    de: 'Schadensresistenz von Gebäuden (niedriger = Strukturen halten mehr aus; 0 = unzerstörbar).',
+    en: 'Structure damage resistance (lower = tougher buildings; 0 = indestructible).',
+  },
+  HarvestHealthMultiplier: {
+    de: 'Haltbarkeit von Ressourcen-Knoten wie Bäumen und Felsen (höher = öfter abbaubar).',
+    en: 'Health of resource nodes like trees and rocks (higher = more hits before breaking).',
+  },
+  ResourcesRespawnPeriodMultiplier: {
+    de: 'Multiplikator für die Respawn-Zeit von Ressourcen (niedriger = schnelleres Nachwachsen).',
+    en: 'Respawn time multiplier for resources (lower = faster respawn).',
+  },
+  AllowCaveBuildingPvP: {
+    de: 'Erlaubt das Bauen innerhalb von Höhlen im PvP-Modus.',
+    en: 'Allows building inside caves in PvP mode.',
+  },
+  PvEStructureDecayPeriodMultiplier: {
+    de: 'Multiplikator für die Verfallszeit von Strukturen im PvE (höher = hält länger).',
+    en: 'Multiplier for PvE structure decay period (higher = lasts longer).',
+  },
+  MaxPlatformSaddleStructureLimit: {
+    de: 'Maximale Gesamtanzahl an Strukturen auf allen Plattform-Sätteln zusammen.',
+    en: 'Maximum total structures allowed across all platform saddles.',
+  },
+  TribeLogDestroyedEnemyStructures: {
+    de: 'Protokolliert zerstörte gegnerische Strukturen im Stamm-Log.',
+    en: 'Logs destroyed enemy structures in the Tribe Log.',
+  },
+  AllowCrateSpawnsOnTopOfStructures: {
+    de: 'Erlaubt Versorgungs-Lootkisten, auch auf Spieler-Strukturen zu erscheinen.',
+    en: 'Allows supply crates to spawn on top of player structures.',
+  },
+  ForceAllStructureLocking: {
+    de: 'Erzwingt automatisches Abschließen aller Kisten, Werkbänke und Türen.',
+    en: 'Forces automatic locking on all containers, crafting stations, and doors.',
+  },
+  AutoDestroyOldStructuresMultiplier: {
+    de: 'Zerstört verfallene Strukturen automatisch nach Ablauf des Multiplikators (0 = deaktiviert).',
+    en: 'Automatically destroys decayed structures after multiplier expires (0 = disabled).',
+  },
+  DestroyUnconnectedWaterPipes: {
+    de: 'Entfernt automatisch unverbundene Wasserleitungen nach 2 Tagen.',
+    en: 'Automatically destroys unconnected water pipes after 2 days.',
+  },
+  ClampResourceHarvestDamage: {
+    de: 'Begrenzt den maximalen Abbau-Schaden gegen Ressourcen-Knoten für bessere Server-Performance.',
+    en: 'Clamps maximum harvest damage against resource nodes for better server performance.',
+  },
+  UseOptimizedHarvestingHealth: {
+    de: 'Aktiviert optimierte Ressourcen-Berechnung zur Entlastung der Server-CPU.',
+    en: 'Enables optimized harvesting health calculation to reduce server CPU load.',
+  },
+  ActiveEvent: {
+    de: 'Aktives saisonales ARK-Event (z. B. None, Summer, FearEvolved, WinterWonderland).',
+    en: 'Active seasonal ARK event (e.g. None, Summer, FearEvolved, WinterWonderland).',
+  },
+  MatingSpeedMultiplier: {
+    de: 'Multiplikator für die Geschwindigkeit des Paarungsvorgangs (höher = schneller).',
+    en: 'Multiplier for dino mating progress speed (higher = faster).',
+  },
+  GenericXPMultiplier: {
+    de: 'Multiplikator für passive/allgemeine Erfahrungspunkte über Zeit.',
+    en: 'Multiplier for passive/generic XP gained over time.',
+  },
+  FuelConsumptionIntervalMultiplier: {
+    de: 'Brennzeit-Multiplikator für Treibstoff wie Benzin, Holz und Sparkpowder (höher = brennt länger).',
+    en: 'Fuel burn duration multiplier for gasoline, wood, and sparkpowder (higher = lasts longer).',
+  },
+  StructureDamageRepairCooldown: {
+    de: 'Wartezeit in Sekunden nach Schaden, bevor eine Struktur repariert werden kann (0 = sofort).',
+    en: 'Cooldown in seconds after taking damage before a structure can be repaired (0 = instant).',
+  },
+  bUseSingleplayerSettings: {
+    de: 'Aktiviert die vereinfachten Einzelspieler-Multiplikatoren (Zähmen, Zucht, Boss-Balance).',
+    en: 'Enables simplified Singleplayer preset multipliers (taming, breeding, boss balance).',
+  },
 };
 
 // Normalisierte Lookup-Tabelle (kleingeschrieben) fuer schnellen, case-insensitiven Zugriff
