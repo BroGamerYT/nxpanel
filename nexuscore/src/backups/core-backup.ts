@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { cp, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -48,12 +48,22 @@ async function sha256(file: string): Promise<string> {
   return createHash('sha256').update(await readFile(file)).digest('hex');
 }
 
+/** Ueberspringt Symlinks (z. B. SteamCMD home/.steam/root), Sockets und FIFOs beim Kopieren von Zustandsordnern. */
+function isRegularOrDir(src: string): boolean {
+  try {
+    const st = lstatSync(src);
+    return st.isDirectory() || st.isFile();
+  } catch {
+    return false;
+  }
+}
+
 async function listFilesRecursive(dir: string, base = dir): Promise<string[]> {
   const out: string[] = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, e.name);
     if (e.isDirectory()) out.push(...(await listFilesRecursive(full, base)));
-    else out.push(path.relative(base, full).replace(/\\/g, '/'));
+    else if (e.isFile()) out.push(path.relative(base, full).replace(/\\/g, '/'));
   }
   return out;
 }
@@ -87,7 +97,7 @@ export class CoreBackups {
       }
       for (const name of STATE_DIRS) {
         const from = path.join(this.source.dir, name);
-        if (existsSync(from)) await cp(from, path.join(tmp, name), { recursive: true });
+        if (existsSync(from)) await cp(from, path.join(tmp, name), { recursive: true, filter: isRegularOrDir });
       }
       const manifest = await sealFolder(tmp, id, reason);
       await rename(tmp, target);
@@ -221,7 +231,7 @@ export async function applyPendingRestore(dataDir: string): Promise<{ id: string
       if (existsSync(path.join(dataDir, name))) await copyFile(path.join(dataDir, name), path.join(safetyDir, name));
     }
     for (const name of STATE_DIRS) {
-      if (existsSync(path.join(dataDir, name))) await cp(path.join(dataDir, name), path.join(safetyDir, name), { recursive: true });
+      if (existsSync(path.join(dataDir, name))) await cp(path.join(dataDir, name), path.join(safetyDir, name), { recursive: true, filter: isRegularOrDir });
     }
     await sealFolder(safetyDir, safety, 'vor Wiederherstellung');
 
@@ -235,7 +245,7 @@ export async function applyPendingRestore(dataDir: string): Promise<{ id: string
     }
     for (const name of STATE_DIRS) {
       const from = path.join(dir, name);
-      if (existsSync(from)) await cp(from, path.join(dataDir, name), { recursive: true, force: true });
+      if (existsSync(from)) await cp(from, path.join(dataDir, name), { recursive: true, force: true, filter: isRegularOrDir });
     }
     return { id, safety };
   } finally {

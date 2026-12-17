@@ -140,4 +140,19 @@ describe('Routen und Prüfung', () => {
     await backups.create('x');
     expect((await runChecks(registry, backups, true)).filter((c) => c.name === 'Sicherungen' || c.name === 'Wiederherstellung').map((c) => c.ok)).toEqual([true, false]);
   });
+
+  it('überspringt kaputte Symlinks in steam-login statt mit ENOENT abzubrechen', async () => {
+    const steamDir = path.join(dir, 'steam-login', 'acc-1', 'home', '.steam');
+    await fs.mkdir(steamDir, { recursive: true });
+    await fs.writeFile(path.join(steamDir, 'config.vdf'), 'ok', 'utf8');
+    try {
+      await fs.symlink('/gibts/nicht/steam-root', path.join(steamDir, 'root'));
+    } catch {
+      // Windows ohne Entwicklermodus erlaubt ggf. keine Symlinks; Test trotzdem nicht blockieren
+    }
+    const info = await backups.create('vor-update');
+    expect(info.files).toContain('steam-login/acc-1/home/.steam/config.vdf');
+    expect(info.files).not.toContain('steam-login/acc-1/home/.steam/root');
+    expect((await backups.verify(info.id)).ok).toBe(true);
+  });
 });

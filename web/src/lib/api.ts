@@ -65,11 +65,22 @@ export async function api<T = unknown>(path: string, init: { method?: string; bo
   }
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: Record<string, unknown> | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      if (!res.ok) throw new ApiError(res.status, t('common.errorCode', { code: res.status }));
+      throw new ApiError(res.status, 'Ungültige Server-Antwort (kein JSON).');
+    }
+  }
   if (!res.ok) {
-    const firstIssue = Array.isArray(data?.issues) && data.issues.length > 0 ? data.issues[0]?.message : null;
-    const msg = firstIssue || data?.error || t('common.errorCode', { code: res.status });
-    throw new ApiError(res.status, errorMessage(data?.code, msg), data?.code, data?.issues);
+    const issues = Array.isArray(data?.issues) ? (data.issues as Array<{ path?: string; variable?: string; message: string }>) : undefined;
+    const firstIssue = issues && issues.length > 0 ? issues[0]?.message : null;
+    const errText = typeof data?.error === 'string' ? data.error : null;
+    const code = typeof data?.code === 'string' ? data.code : undefined;
+    const msg = firstIssue || errText || t('common.errorCode', { code: res.status });
+    throw new ApiError(res.status, errorMessage(code, msg), code, issues);
   }
   return data as T;
 }

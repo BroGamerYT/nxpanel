@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.27] – 2026-12-17 – Core-Backup mit SteamCMD-Symlinks & API-Fehlerbehandlung
+
+### Behoben
+- **Core-Sicherung vor Updates (SteamCMD-Symlinks):** Defekte bzw. container-interne Symlinks in `steam-login/` (z. B. `home/.steam/root`) werden beim Sichern und Wiederherstellen übersprungen, statt das Backup mit `ENOENT` abzubrechen.
+- **API-Fehleranzeige hinter Reverse-Proxys:** Lokale Update-/Backup-Fehler liefern HTTP `500` statt `502` (werden von Reverse-Proxys nicht mehr durch HTML ersetzt), und der Web-Client fängt Nicht-JSON-Fehlerantworten sauber ab statt `JSON.parse: unexpected character…` anzuzeigen.
+
 ## [0.3.26] – 2026-12-17 – Android-App-Download-Link im Panel behoben
 
 ### Behoben
