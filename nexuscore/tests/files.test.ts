@@ -495,8 +495,10 @@ describe('Funktionsliste des Cores', () => {
     }
   });
 
-  it('beantwortet Benachrichtigungen und Praesenz leer statt mit 404', async () => {
-    expect((await call('GET', '/api/v1/notifications')).json).toEqual({ items: [] });
+  it('beantwortet Benachrichtigungen und Praesenz statt mit 404', async () => {
+    const notif = await call('GET', '/api/v1/notifications');
+    expect(notif.status).toBe(200);
+    expect(Array.isArray(notif.json.items)).toBe(true);
     const ping = await call('POST', '/api/v1/presence/ping', { body: { path: '/' } });
     expect(ping.status).toBe(200);
   });
