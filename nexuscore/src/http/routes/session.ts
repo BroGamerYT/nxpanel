@@ -2,6 +2,7 @@ import { logger } from '../../logger.js';
 import { createSessionToken, isValidSessionToken, revokeSessionToken, revokeUserSessions, parseCookie } from '../../protocol/security.js';
 import { runAs } from '../../store/identity.js';
 import { FLAG_LABELS, PRESETS, SERVER_FLAGS } from '../../auth/permissions.js';
+import { clientIp } from '../client-ip.js';
 import type { ApiContext } from './api-context.js';
 
 /**
@@ -30,7 +31,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       }
       const login = typeof req.body?.login === 'string' ? req.body.login : '';
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      const origin = req.ip;
+      const origin = clientIp(req);
 
       const locked = account.lockedForSeconds(origin);
       if (locked > 0) {
@@ -71,7 +72,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       account.clearFailures(origin);
       await account.recordLogin(user.id);
 
-      const token = createSessionToken({ userId: user.id, ip: req.ip, userAgent: req.headers['user-agent'] });
+      const token = createSessionToken({ userId: user.id, ip: origin, userAgent: req.headers['user-agent'] });
       runAs({ userId: user.id, username: user.username }, () => registry.audit('auth.login', null, 'standalone', { origin }));
       reply.header('Set-Cookie', sessionCookie(token));
       return { accessToken: token };
@@ -98,8 +99,9 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       }
       const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
       const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-      if (!(await account.checkPassword(actor.id, current, req.ip))) {
-        registry.audit('auth.password_change_failed', null, 'standalone', { origin: req.ip });
+      const origin = clientIp(req);
+      if (!(await account.checkPassword(actor.id, current, origin))) {
+        registry.audit('auth.password_change_failed', null, 'standalone', { origin });
         return reply.status(401).send({ error: 'Das aktuelle Passwort stimmt nicht.', code: 'invalid_credentials' });
       }
       try {
@@ -110,7 +112,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       // Nur die Sitzungen DIESES Benutzers enden - die der anderen laufen weiter
       revokeUserSessions(actor.id);
       registry.audit('auth.password_changed', null, 'standalone');
-      const token = createSessionToken({ userId: actor.id, ip: req.ip, userAgent: req.headers['user-agent'] });
+      const token = createSessionToken({ userId: actor.id, ip: origin, userAgent: req.headers['user-agent'] });
       reply.header('Set-Cookie', sessionCookie(token));
       return { ok: true, accessToken: token };
     },
@@ -126,7 +128,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       revokeSessionToken(authHeader.replace(/^Bearer\s+/i, '').trim());
     }
     if (req.actor && !req.actor.master) {
-      registry.audit('auth.logout', null, 'standalone', { origin: req.ip });
+      registry.audit('auth.logout', null, 'standalone', { origin: clientIp(req) });
     }
     reply.header('Set-Cookie', 'nxp_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
     return { ok: true };

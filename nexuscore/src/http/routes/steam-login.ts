@@ -4,6 +4,7 @@ import { fetchSteamProfile, getSteamOpenIdUrl, verifySteamOpenId, type SteamFetc
 import { AccountError, type AccountUser, type LocalAccount } from '../../store/account.js';
 import { runAs } from '../../store/identity.js';
 import type { ServerRegistry } from '../../store/registry.js';
+import { clientIp } from '../client-ip.js';
 
 /**
  * Anmeldung mit Steam (OpenID) - dieselben Routen und Weiterleitungen wie im Panel.
@@ -58,7 +59,7 @@ export function registerSteamLoginRoutes(server: FastifyInstance, deps: SteamLog
     const base = baseUrl(req);
     const steamId = await verifySteamOpenId(query, `${base}/api/v1/auth/steam/callback`, fetchImpl);
     if (!steamId) {
-      registry.audit('auth.steam_verify_failed', null, 'standalone', { origin: req.ip });
+      registry.audit('auth.steam_verify_failed', null, 'standalone', { origin: clientIp(req) });
       return reply.redirect(action === 'link' ? '/account?error=steam_verify_failed' : '/login?error=steam_verify_failed');
     }
     const profile = await fetchSteamProfile(steamId, fetchImpl);
@@ -79,13 +80,13 @@ export function registerSteamLoginRoutes(server: FastifyInstance, deps: SteamLog
 
     const user = account.findBySteamId(steamId);
     if (!user) {
-      registry.audit('auth.steam_login_not_linked', null, 'standalone', { steamId, personaName: profile?.personaName, origin: req.ip });
+      registry.audit('auth.steam_login_not_linked', null, 'standalone', { steamId, personaName: profile?.personaName, origin: clientIp(req) });
       return reply.redirect(`/login?error=steam_not_linked&steamId=${encodeURIComponent(steamId)}&name=${encodeURIComponent(profile?.personaName ?? '')}`);
     }
     if (user.suspended) return reply.redirect('/login?error=suspended');
     if (profile) await account.refreshSteamProfile(user.id, profile.personaName, profile.avatarUrl);
     await account.recordLogin(user.id);
-    runAs({ userId: user.id, username: user.username }, () => registry.audit('auth.steam_login', null, 'standalone', { steamId, origin: req.ip }));
+    runAs({ userId: user.id, username: user.username }, () => registry.audit('auth.steam_login', null, 'standalone', { steamId, origin: clientIp(req) }));
     await issueSession(req, reply, user);
     return reply.redirect('/?login=steam');
   });

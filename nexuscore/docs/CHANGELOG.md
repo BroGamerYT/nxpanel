@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.30] – 2026-12-17 – Echte Client-IPs hinter Reverse-Proxys
+
+### Behoben
+- **Echte Client-IPs im Audit-Log, in Sitzungen & beim Login-Schutz:** Fastify vertraut jetzt lokalen/LAN-Reverse-Proxys (`loopback`, `linklocal`, `uniquelocal`) und liest `CF-Connecting-IP`, `X-Forwarded-For` und `X-Real-IP` sauber aus (bei direkten öffentlichen Verbindungen werden Proxy-Header weiterhin ignoriert). Damit steht im Audit-Log die echte Besucher-IP statt der lokalen Proxy-IP (z. B. `10.0.0.200`).
+
 ## [0.3.29] – 2026-12-17 – Echte Benachrichtigungen, Live-Präsenz, Server-Timeline & Verlaufsdaten
 
 ### Neu

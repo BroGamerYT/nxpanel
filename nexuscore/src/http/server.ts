@@ -61,6 +61,9 @@ export async function createCoreServer(
   const server = Fastify({
     logger: false,
     bodyLimit: 1024 * 1024,
+    // Lokale/LAN-Reverse-Proxys (z. B. 127.0.0.1, 10.x, 172.16-31.x, 192.168.x) vertrauen,
+    // damit req.ip die echte Client-IP statt der Proxy-IP liefert (direkte Clients koennen nicht spoofen).
+    trustProxy: ['loopback', 'linklocal', 'uniquelocal'],
   });
 
   // Die Benutzer gibt es nur im Standalone-Modus - im Knoten-Modus

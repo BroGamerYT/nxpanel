@@ -7,6 +7,7 @@ import type { AccountUser, LocalAccount } from '../../store/account.js';
 import { runAs } from '../../store/identity.js';
 import type { ServerRegistry } from '../../store/registry.js';
 import type { RequestActor } from '../authz.js';
+import { clientIp } from '../client-ip.js';
 import { currentToken } from './account.js';
 
 /**
@@ -53,7 +54,7 @@ export function registerImpersonateRoutes(server: FastifyInstance, deps: Imperso
 
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const sessionFor = (req: FastifyRequest, reply: FastifyReply, user: AccountUser): string => {
-    const token = createSessionToken({ userId: user.id, ip: req.ip, userAgent: req.headers['user-agent'] });
+    const token = createSessionToken({ userId: user.id, ip: clientIp(req), userAgent: req.headers['user-agent'] });
     reply.header('Set-Cookie', sessionCookie(token));
     return token;
   };

@@ -5,6 +5,7 @@ import { PasskeyService, relyingPartyOf } from '../../auth/passkeys.js';
 import { AccountError, type AccountUser, type LocalAccount } from '../../store/account.js';
 import { runAs } from '../../store/identity.js';
 import type { ServerRegistry } from '../../store/registry.js';
+import { clientIp } from '../client-ip.js';
 
 /**
  * Passkeys - dieselben Routen und Antworten wie im Panel. Registrieren und Verwalten braucht eine Anmeldung,
@@ -107,7 +108,7 @@ export function registerPasskeyRoutes(server: FastifyInstance, deps: PasskeyRout
   server.post<{ Body: unknown }>('/api/v1/auth/passkeys/login-options', async (req, reply) => {
     const body = z.object({ username: z.string().max(254).optional() }).safeParse(req.body ?? {});
     if (!body.success) return fail(reply, 400, 'Ungültige Anfrage', 'invalid_request');
-    const locked = account.lockedForSeconds(req.ip);
+    const locked = account.lockedForSeconds(clientIp(req));
     if (locked > 0) {
       reply.header('Retry-After', String(locked));
       return fail(reply, 429, `Zu viele Fehlversuche. Bitte in ${Math.ceil(locked / 60)} Minuten erneut versuchen.`, 'too_many_attempts');
@@ -120,7 +121,7 @@ export function registerPasskeyRoutes(server: FastifyInstance, deps: PasskeyRout
   server.post<{ Body: unknown }>('/api/v1/auth/passkeys/login-verify', async (req, reply) => {
     const body = z.object({ challengeId: z.string().min(10).max(100), response: z.unknown(), client: z.string().optional() }).safeParse(req.body);
     if (!body.success) return fail(reply, 400, 'Ungültige Anfrage', 'invalid_request');
-    const locked = account.lockedForSeconds(req.ip);
+    const locked = account.lockedForSeconds(clientIp(req));
     if (locked > 0) {
       reply.header('Retry-After', String(locked));
       return fail(reply, 429, `Zu viele Fehlversuche. Bitte in ${Math.ceil(locked / 60)} Minuten erneut versuchen.`, 'too_many_attempts');
@@ -133,20 +134,22 @@ export function registerPasskeyRoutes(server: FastifyInstance, deps: PasskeyRout
       );
       const user = account.get(userId);
       if (!user || user.suspended) {
-        account.recordFailure(req.ip);
-        registry.audit('auth.login_failed', null, 'standalone', { origin: req.ip, reason: 'passkey_suspended' });
+        const origin = clientIp(req);
+        account.recordFailure(origin);
+        registry.audit('auth.login_failed', null, 'standalone', { origin, reason: 'passkey_suspended' });
         return fail(reply, 401, 'Anmeldung mit Passkey fehlgeschlagen', 'passkey_failed');
       }
       await account.recordLogin(user.id);
       runAs({ userId: user.id, username: user.username }, () =>
-        registry.audit('auth.login', null, 'standalone', { origin: req.ip, via: 'passkey', deviceName: passkey.deviceName }),
+        registry.audit('auth.login', null, 'standalone', { origin: clientIp(req), via: 'passkey', deviceName: passkey.deviceName }),
       );
       return await issueSession(req, reply, user);
     } catch (err) {
       if (err instanceof AccountError) {
         // Ein Fehlschlag zaehlt wie ein falsches Passwort (gleiche Sperre je Herkunft)
-        if (err.code !== 'passkey_no_host' && err.code !== 'passkey_needs_hostname') account.recordFailure(req.ip);
-        registry.audit('auth.login_failed', null, 'standalone', { origin: req.ip, reason: 'passkey' });
+        const origin = clientIp(req);
+        if (err.code !== 'passkey_no_host' && err.code !== 'passkey_needs_hostname') account.recordFailure(origin);
+        registry.audit('auth.login_failed', null, 'standalone', { origin, reason: 'passkey' });
         return fail(reply, err.statusCode === 400 ? 401 : err.statusCode, err.message, err.code);
       }
       throw err;
