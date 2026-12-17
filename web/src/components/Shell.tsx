@@ -29,11 +29,31 @@ interface NotificationItem {
 }
 
 const NOTIF_SEEN_KEY = 'nxp.notifSeenId';
+const NOTIF_PUSH_KEY = 'nxp.notifBrowserPush';
+const NOTIF_LOGIN_KEY = 'nxp.notifLoginAlerts';
+
+function sendBrowserNotification(title: string, body: string) {
+  if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if ('serviceWorker' in navigator) {
+    void navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(title, { body, icon: '/favicon.ico', badge: '/favicon.ico' }))
+      .catch(() => {
+        try { new Notification(title, { body, icon: '/favicon.ico' }); } catch { /* ignore */ }
+      });
+    return;
+  }
+  try {
+    new Notification(title, { body, icon: '/favicon.ico' });
+  } catch { /* ignore */ }
+}
 
 function NotificationBell() {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [seenId, setSeenId] = useState<number>(() => Number(localStorage.getItem(NOTIF_SEEN_KEY) ?? 0));
+  const [pushEnabled, setPushEnabled] = useState<boolean>(() => localStorage.getItem(NOTIF_PUSH_KEY) === '1');
+  const [loginAlerts, setLoginAlerts] = useState<boolean>(() => localStorage.getItem(NOTIF_LOGIN_KEY) !== '0');
+  const lastPushedRef = useRef<number>(0);
   const ref = useRef<HTMLDivElement>(null);
 
   const { data } = useQuery({
@@ -42,9 +62,51 @@ function NotificationBell() {
     refetchInterval: 20_000,
   });
 
-  const items = data?.items ?? [];
+  const allItems = data?.items ?? [];
+  const items = loginAlerts ? allItems : allItems.filter((i) => i.kind !== 'auth_login');
   const maxId = items.reduce((m, i) => Math.max(m, i.id), 0);
   const unread = items.filter((i) => i.id > seenId).length;
+
+  useEffect(() => {
+    if (!items.length) return;
+    if (lastPushedRef.current === 0) {
+      // Beim ersten Laden nicht alte Meldungen als Push spammen
+      lastPushedRef.current = maxId;
+      return;
+    }
+    if (!pushEnabled) {
+      lastPushedRef.current = Math.max(lastPushedRef.current, maxId);
+      return;
+    }
+    const fresh = items.filter((i) => i.id > lastPushedRef.current);
+    if (fresh.length > 0) {
+      lastPushedRef.current = maxId;
+      for (const item of fresh.slice(0, 3)) {
+        sendBrowserNotification(`NexusPanel · ${item.serverName}`, item.summary);
+      }
+    }
+  }, [items, maxId, pushEnabled]);
+
+  const togglePush = async () => {
+    if (pushEnabled) {
+      setPushEnabled(false);
+      localStorage.setItem(NOTIF_PUSH_KEY, '0');
+      return;
+    }
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm === 'granted') {
+      setPushEnabled(true);
+      localStorage.setItem(NOTIF_PUSH_KEY, '1');
+      sendBrowserNotification('NexusPanel', 'Browser-/PWA-Benachrichtigungen sind jetzt aktiv.');
+    }
+  };
+
+  const toggleLoginAlerts = () => {
+    const next = !loginAlerts;
+    setLoginAlerts(next);
+    localStorage.setItem(NOTIF_LOGIN_KEY, next ? '1' : '0');
+  };
 
   const markAllRead = () => {
     if (maxId > 0) {
@@ -92,6 +154,28 @@ function NotificationBell() {
               </button>
             )}
           </div>
+          <div className="px-3 py-2 border-b border-seam bg-rack-2/20 space-y-1.5 text-[11px]">
+            {typeof window !== 'undefined' && 'Notification' in window && (
+              <label className="flex items-center justify-between gap-2 cursor-pointer text-dim hover:text-ink">
+                <span>Browser-/PWA-Push</span>
+                <input
+                  type="checkbox"
+                  checked={pushEnabled}
+                  onChange={() => void togglePush()}
+                  className="accent-amber"
+                />
+              </label>
+            )}
+            <label className="flex items-center justify-between gap-2 cursor-pointer text-dim hover:text-ink">
+              <span>Bei Anmeldung (Login) melden</span>
+              <input
+                type="checkbox"
+                checked={loginAlerts}
+                onChange={toggleLoginAlerts}
+                className="accent-amber"
+              />
+            </label>
+          </div>
           <div className="max-h-80 overflow-y-auto divide-y divide-seam/60">
             {items.length === 0 ? (
               <div className="px-4 py-6 text-center text-xs text-dim">{t('notif.empty')}</div>
@@ -105,7 +189,9 @@ function NotificationBell() {
                     onClick={() => {
                       markAllRead();
                       setOpen(false);
-                      nav(item.serverId ? `/server/${item.shortId || item.serverId}` : '/admin');
+                      if (item.serverId) nav(`/server/${item.shortId || item.serverId}`);
+                      else if (item.kind.startsWith('auth_')) nav('/admin/audit');
+                      else nav('/admin');
                     }}
                     className={`w-full text-left px-3 py-2.5 hover:bg-rack-2/60 transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-amber/5' : ''}`}
                   >

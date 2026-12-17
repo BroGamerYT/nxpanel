@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.31] – 2026-12-17 – Login-Benachrichtigungen (Browser/PWA) & Core-Update-Fortschritt
+
+### Neu
+- **Browser-/PWA-Benachrichtigungen & Login-Alarm:** In der Benachrichtigungs-Glocke lassen sich jetzt System-/PWA-Benachrichtigungen sowie ein eigener Schalter „Bei Anmeldung (Login) melden“ aktivieren. Neue Anmeldungen und fehlgeschlagene Logins erscheinen inkl. Benutzername & IP direkt als Benachrichtigung und führen per Klick ins Audit-Log.
+
+### Behoben
+- **Core-Update-Dialog bleibt nicht mehr am Button hängen:** Nach Klick auf „Jetzt installieren“ wechselt das Fenster sofort in die Live-Fortschritts- & Protokollansicht und erkennt laufende Updates auch dann weiter, wenn die HTTP-Verbindung beim Neustart abreißt.
+
 ## [0.3.30] – 2026-12-17 – Echte Client-IPs hinter Reverse-Proxys
 
 ### Behoben

@@ -39,6 +39,7 @@ function describeLocation(pathname: string, serverName?: string): string {
 function describeAuditEvent(
   action: string,
   detail: Record<string, unknown> | null,
+  actorName?: string | null,
 ): { kind: string; severity: 'info' | 'warn' | 'error'; summary: string; notify?: boolean } | null {
   const named = (what: string) => (typeof detail?.['name'] === 'string' ? `${what}: ${detail['name'] as string}` : what);
   const errSuffix = typeof detail?.['error'] === 'string' ? `: ${(detail['error'] as string).slice(0, 140)}` : '';
@@ -76,6 +77,17 @@ function describeAuditEvent(
     case 'core.update_failed': return { kind: 'core_update_failed', severity: 'error', summary: `Core-Update fehlgeschlagen${errSuffix}`, notify: true };
     case 'core.backup_failed': return { kind: 'core_backup_failed', severity: 'error', summary: `Core-Sicherung fehlgeschlagen${errSuffix}`, notify: true };
     case 'core.restore_failed': return { kind: 'core_restore_failed', severity: 'error', summary: `Core-Wiederherstellung fehlgeschlagen${errSuffix}`, notify: true };
+    case 'auth.login':
+    case 'auth.steam_login': {
+      const who = actorName || 'Benutzer';
+      const ip = typeof detail?.['origin'] === 'string' ? ` (IP ${detail['origin'] as string})` : '';
+      const via = action === 'auth.steam_login' ? ' via Steam' : typeof detail?.['via'] === 'string' ? ` via ${detail['via'] as string}` : '';
+      return { kind: 'auth_login', severity: 'info', summary: `${who} hat sich angemeldet${via}${ip}`, notify: true };
+    }
+    case 'auth.login_failed': {
+      const ip = typeof detail?.['origin'] === 'string' ? ` (IP ${detail['origin'] as string})` : '';
+      return { kind: 'auth_login_failed', severity: 'warn', summary: `Fehlgeschlagene Anmeldung${ip}`, notify: true };
+    }
     case 'auth.login_locked': return { kind: 'auth_locked', severity: 'warn', summary: `Anmeldung gesperrt (zu viele Fehlversuche${typeof detail?.['origin'] === 'string' ? `, IP ${detail['origin'] as string}` : ''})`, notify: true };
     default: return null;
   }
@@ -132,7 +144,7 @@ export function registerActivityRoutes(ctx: ApiContext): void {
     const names = new Map(registry.list().map((c) => [c.id, c.name]));
     const items = [];
     for (const row of registry.queryAudit({ limit: 250 })) {
-      const info = describeAuditEvent(row.action, row.detail);
+      const info = describeAuditEvent(row.action, row.detail, row.actorName);
       if (!info?.notify) continue;
       if (row.serverId) {
         if (names.has(row.serverId) ? !canSeeServer(registry, row.serverId, actor) : !isAdmin) continue;

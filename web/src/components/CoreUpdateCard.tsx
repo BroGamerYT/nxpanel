@@ -45,6 +45,13 @@ export function CoreUpdateCard() {
     if (target && data?.current === target) window.location.reload();
   }, [target, data?.current]);
 
+  // Falls die POST-Antwort beim Neustart abreisst oder das Fenster waehrend eines laufenden Updates geoeffnet wird
+  useEffect(() => {
+    if (!target && (data?.state === 'downloading' || data?.state === 'installing') && data.progress?.version) {
+      setTarget(data.progress.version);
+    }
+  }, [target, data?.state, data?.progress?.version]);
+
   const refresh = useMutation({
     mutationFn: () => api<UpdateStatus>('/admin/core-update?refresh=1'),
     onSuccess: (d) => qc.setQueryData(['core-update'], d),
@@ -132,10 +139,10 @@ export function CoreUpdateCard() {
           sizeMb={mb}
           running={running}
           data={data}
-          started={!!target}
+          started={!!target || install.isPending || data.state === 'downloading' || data.state === 'installing'}
           starting={install.isPending}
           error={err}
-          coreDown={!!target && status.isError}
+          coreDown={(!!target || data.state === 'installing') && status.isError}
           onStart={() => install.mutate()}
           onClose={() => setOpen(false)}
         />
