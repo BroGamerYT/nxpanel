@@ -320,6 +320,12 @@ export function Shell() {
     }`;
 
   const closeMobile = () => setMobileMenuOpen(false);
+  const closeMobileDeferred = () => window.setTimeout(() => setMobileMenuOpen(false), 0);
+
+  // Mobiles Menue automatisch schliessen, sobald sich die Route aendert
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [loc.pathname]);
 
   return (
     <div className="min-h-full flex flex-col">
@@ -482,13 +488,16 @@ export function Shell() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+            className="fixed inset-0 z-0 bg-black/70 backdrop-blur-sm"
             onClick={closeMobile}
           />
-          <div className="fixed inset-y-0 left-0 w-72 max-w-[85vw] bg-rack border-r border-seam p-4 flex flex-col justify-between shadow-2xl animate-in slide-in-from-left duration-200">
+          <div
+            className="fixed inset-y-0 left-0 z-10 w-72 max-w-[85vw] bg-rack border-r border-seam p-4 flex flex-col justify-between shadow-2xl overflow-y-auto touch-manipulation"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div>
               <div className="flex items-center justify-between mb-5 pb-3 border-b border-seam">
-                <Link to="/" onClick={closeMobile} className="flex items-center gap-2.5">
+                <Link to="/" onClick={closeMobileDeferred} className="flex items-center gap-2.5">
                   <img src="/logo.svg" alt="" className="size-7" />
                   <span className="font-semibold tracking-tight text-base">NexusPanel</span>
                 </Link>
@@ -502,21 +511,21 @@ export function Shell() {
               </div>
 
               <nav className="flex flex-col gap-1">
-                <NavLink to="/" end onClick={closeMobile} className={link}>
+                <NavLink to="/" end onClick={closeMobileDeferred} className={link}>
                   <Server className="size-4 shrink-0" /> <span>{t('nav.servers')}</span>
                 </NavLink>
                 {canCreate && (
-                  <NavLink to="/neu" onClick={closeMobile} className={link}>
+                  <NavLink to="/neu" onClick={closeMobileDeferred} className={link}>
                     <Plus className="size-4 shrink-0" /> <span>{t('nav.create')}</span>
                   </NavLink>
                 )}
-                <NavLink to="/community" onClick={closeMobile} className={link}>
+                <NavLink to="/community" onClick={closeMobileDeferred} className={link}>
                   <Users className="size-4 shrink-0" /> <span>{t('nav.community')}</span>
                 </NavLink>
                 {hasAdminAccess && features.has('admin') && (
                   <NavLink
                     to="/admin"
-                    onClick={closeMobile}
+                    onClick={closeMobileDeferred}
                     className={({ isActive }) =>
                       `flex items-center gap-2.5 rounded-md px-3 h-10 text-sm transition-colors ${
                         isActive || isAdminActive ? 'bg-rack-2 text-ink font-medium' : 'text-dim hover:text-ink hover:bg-rack-2/60'
@@ -527,7 +536,7 @@ export function Shell() {
                     <span className="font-semibold text-amber">Admin-Hub</span>
                   </NavLink>
                 )}
-                {features.has('help') && (<NavLink to="/hilfe" onClick={closeMobile} className={link}>
+                {features.has('help') && (<NavLink to="/hilfe" onClick={closeMobileDeferred} className={link}>
                   <HelpCircle className="size-4 text-amber shrink-0" /> <span>{t('nav.help')}</span>
                 </NavLink>)}
                 {typeof navigator !== 'undefined' && !/NexusPanelApp/i.test(navigator.userAgent) && (
@@ -535,7 +544,7 @@ export function Shell() {
                     href="https://github.com/BroGamerYT/nxpanel/releases?q=android-v&expanded=true"
                     target="_blank"
                     rel="noreferrer"
-                    onClick={closeMobile}
+                    onClick={closeMobileDeferred}
                     className="flex items-center gap-2.5 rounded-md px-3 h-10 text-sm text-dim hover:text-ink hover:bg-rack-2/60 transition-colors"
                   >
                     <Smartphone className="size-4 text-emerald-400 shrink-0" />
@@ -548,7 +557,7 @@ export function Shell() {
             <div className="flex flex-col gap-2 border-t border-seam pt-4">
               <NavLink
                 to="/account"
-                onClick={closeMobile}
+                onClick={closeMobileDeferred}
                 className="flex items-center gap-3 px-3 py-2 rounded-xl bg-rack-2/40 border border-seam text-ink hover:border-amber transition-colors"
               >
                 <UserAvatar avatar={me?.user.avatar} username={me?.user.username ?? 'User'} size="sm" />

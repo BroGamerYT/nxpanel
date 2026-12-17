@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.33] – 2026-12-17 – Mobiles Menü in der Android-App antippbar
+
+### Behoben
+- **Mobiles Seitenmenü (Android-App & Handy-Browser):** Explizite `z-index`-Trennung zwischen abgedunkeltem Hintergrund (`z-0`) und Menü-Drawer (`z-10`), verzögertes Schließen erst nach der Router-Navigation statt synchronem Unmount beim Tippen sowie `overflow-y-auto` für kleine Bildschirme. Alle Menü-Reiter (Server, Neuer Server, Community, Admin-Hub, Hilfe & Doku, Konto) lassen sich wieder zuverlässig antippen.
+
 ## [0.3.32] – 2026-12-17 – Login-Benachrichtigungen (Browser/PWA) & Core-Update-Fortschritt
 
 ### Neu
