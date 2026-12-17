@@ -68,23 +68,63 @@ interface ActionMeta {
 
 // Zuordnung von Aktionscodes zu deutschen Bezeichnungen, Icons und Farben
 function getActionMeta(action: string): ActionMeta {
-  if (action === 'server.power.start') {
+  // Power & Betrieb (Instanzen)
+  if (action === 'server.power.start' || action === 'server.start') {
     return { label: 'Server gestartet', icon: Play, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'power' };
   }
-  if (action === 'server.power.stop') {
+  if (action === 'server.power.stop' || action === 'server.stop') {
     return { label: 'Server gestoppt', icon: Square, color: 'text-slate-300 border-slate-600 bg-slate-800/40', badgeBg: 'bg-slate-700/30 text-slate-300', category: 'power' };
   }
-  if (action === 'server.power.restart') {
-    return { label: 'Server neu gestartet', icon: RotateCcw, color: 'text-amber-400 border-amber-500/40 bg-amber-500/10', badgeBg: 'bg-amber-500/15 text-amber-400', category: 'power' };
+  if (action === 'server.power.restart' || action === 'server.restart' || action === 'server.auto_restart') {
+    return { label: action === 'server.auto_restart' ? 'Auto-Neustart' : 'Server neu gestartet', icon: RotateCcw, color: 'text-amber-400 border-amber-500/40 bg-amber-500/10', badgeBg: 'bg-amber-500/15 text-amber-400', category: 'power' };
   }
-  if (action === 'server.power.kill') {
+  if (action === 'server.power.kill' || action === 'server.kill') {
     return { label: 'Server abgewürgt', icon: Zap, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'power' };
+  }
+  if (action === 'server.power_failed' || action === 'server.crash' || action === 'server.crash_loop' || action === 'server.auto_restart_failed') {
+    const label = action === 'server.crash_loop' ? 'Crash-Schleife' : action === 'server.crash' ? 'Server abgestürzt' : 'Power-Fehler';
+    return { label, icon: Zap, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'power' };
+  }
+  if (action === 'server.command') {
+    return { label: 'Konsolenbefehl', icon: Activity, color: 'text-cyan-400 border-cyan-500/40 bg-cyan-500/10', badgeBg: 'bg-cyan-500/15 text-cyan-400', category: 'power' };
   }
   if (action === 'server.auto_sleep') {
     return { label: 'Ruhezustand aktiviert', icon: Moon, color: 'text-cyan-400 border-cyan-500/40 bg-cyan-500/10', badgeBg: 'bg-cyan-500/15 text-cyan-400', category: 'power' };
   }
+  // Core-Ereignisse
+  if (action === 'core.start') {
+    return { label: 'Core gestartet', icon: Play, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'system' };
+  }
+  if (action === 'core.stop') {
+    return { label: 'Core gestoppt', icon: Square, color: 'text-slate-300 border-slate-600 bg-slate-800/40', badgeBg: 'bg-slate-700/30 text-slate-300', category: 'system' };
+  }
+  if (action === 'core.update') {
+    return { label: 'Core-Update gestartet', icon: ArrowUpCircle, color: 'text-amber border-amber/40 bg-amber/10', badgeBg: 'bg-amber/15 text-amber', category: 'update' };
+  }
+  if (action === 'core.update_failed') {
+    return { label: 'Core-Update fehlgeschlagen', icon: X, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'update' };
+  }
+  if (action === 'core.update_channel') {
+    return { label: 'Update-Kanal geändert', icon: Sliders, color: 'text-purple-400 border-purple-500/40 bg-purple-500/10', badgeBg: 'bg-purple-500/15 text-purple-400', category: 'settings' };
+  }
+  if (action === 'core.backup') {
+    return { label: 'Core-Sicherung erstellt', icon: Archive, color: 'text-sky-400 border-sky-500/40 bg-sky-500/10', badgeBg: 'bg-sky-500/15 text-sky-400', category: 'backup' };
+  }
+  if (action === 'core.backup_failed' || action === 'core.restore_failed' || action === 'core.backup_delete_failed') {
+    return { label: 'Core-Sicherung fehlgeschlagen', icon: X, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'backup' };
+  }
+  if (action === 'core.restore') {
+    return { label: 'Core wiederhergestellt', icon: RotateCcw, color: 'text-amber-400 border-amber-500/40 bg-amber-500/10', badgeBg: 'bg-amber-500/15 text-amber-400', category: 'backup' };
+  }
+  if (action === 'core.backup_delete') {
+    return { label: 'Core-Sicherung gelöscht', icon: Trash2, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'backup' };
+  }
+  // Backups (Instanzen)
   if (action === 'backup.create') {
     return { label: 'Backup erstellt', icon: Archive, color: 'text-sky-400 border-sky-500/40 bg-sky-500/10', badgeBg: 'bg-sky-500/15 text-sky-400', category: 'backup' };
+  }
+  if (action === 'backup.failed') {
+    return { label: 'Backup fehlgeschlagen', icon: X, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'backup' };
   }
   if (action === 'backup.restore') {
     return { label: 'Backup wiederhergestellt', icon: RotateCcw, color: 'text-amber-400 border-amber-500/40 bg-amber-500/10', badgeBg: 'bg-amber-500/15 text-amber-400', category: 'backup' };
@@ -95,8 +135,15 @@ function getActionMeta(action: string): ActionMeta {
   if (action === 'backup.lock' || action === 'backup.unlock') {
     return { label: action === 'backup.lock' ? 'Backup gesperrt' : 'Backup entsperrt', icon: action === 'backup.lock' ? Lock : Unlock, color: 'text-indigo-400 border-indigo-500/40 bg-indigo-500/10', badgeBg: 'bg-indigo-500/15 text-indigo-400', category: 'backup' };
   }
-  if (action === 'server.update_game' || action === 'modpack.update') {
+  // Updates & Installation
+  if (action === 'server.update_game' || action === 'server.update_game_done' || action === 'modpack.update' || action.startsWith('modpack.')) {
     return { label: '1-Klick-Update', icon: ArrowUpCircle, color: 'text-amber border-amber/40 bg-amber/10', badgeBg: 'bg-amber/15 text-amber', category: 'update' };
+  }
+  if (action === 'server.update_game_failed' || action === 'server.install_failed' || action === 'server.import_failed') {
+    return { label: 'Installation/Update fehlgeschlagen', icon: X, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'update' };
+  }
+  if (action === 'server.install') {
+    return { label: 'Server installiert', icon: Download, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'update' };
   }
   if (action === 'server.create') {
     return { label: 'Server angelegt', icon: Plus, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'update' };
@@ -107,6 +154,7 @@ function getActionMeta(action: string): ActionMeta {
   if (action === 'server.delete') {
     return { label: 'Server gelöscht', icon: Trash2, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'update' };
   }
+  // Einstellungen
   if (action === 'server.startup_update') {
     return { label: 'Einstellungen geändert', icon: Sliders, color: 'text-purple-400 border-purple-500/40 bg-purple-500/10', badgeBg: 'bg-purple-500/15 text-purple-400', category: 'settings' };
   }
@@ -116,14 +164,24 @@ function getActionMeta(action: string): ActionMeta {
   if (action.startsWith('server.port') || action === 'server.reallocate') {
     return { label: 'Ports verwaltet', icon: Settings, color: 'text-purple-400 border-purple-500/40 bg-purple-500/10', badgeBg: 'bg-purple-500/15 text-purple-400', category: 'settings' };
   }
-  if (action === 'server.update') {
-    return { label: 'Server-Optionen geändert', icon: Sliders, color: 'text-purple-400 border-purple-500/40 bg-purple-500/10', badgeBg: 'bg-purple-500/15 text-purple-400', category: 'settings' };
+  if (action === 'server.update' || action === 'server.icon' || action === 'server.icon_delete' || action.startsWith('dns.') || action.startsWith('firewall.') || action.startsWith('limits.') || action.startsWith('schedule.')) {
+    return { label: action.startsWith('schedule.') ? 'Zeitplan' : action.startsWith('firewall.') ? 'Firewall' : action.startsWith('dns.') ? 'DNS-Einstellung' : 'Optionen geändert', icon: Sliders, color: 'text-purple-400 border-purple-500/40 bg-purple-500/10', badgeBg: 'bg-purple-500/15 text-purple-400', category: 'settings' };
   }
-  if (action.startsWith('file.')) {
-    return { label: 'Datei bearbeitet', icon: FileEdit, color: 'text-blue-400 border-blue-500/40 bg-blue-500/10', badgeBg: 'bg-blue-500/15 text-blue-400', category: 'files' };
+  if (action.startsWith('file.') || action.startsWith('sftp.')) {
+    return { label: action.startsWith('sftp.') ? 'SFTP-Zugriff' : 'Datei bearbeitet', icon: FileEdit, color: 'text-blue-400 border-blue-500/40 bg-blue-500/10', badgeBg: 'bg-blue-500/15 text-blue-400', category: 'files' };
   }
-  if (action.startsWith('user.') || action.startsWith('subuser.')) {
-    return { label: 'Nutzerverwaltung', icon: UserCheck, color: 'text-teal-400 border-teal-500/40 bg-teal-500/10', badgeBg: 'bg-teal-500/15 text-teal-400', category: 'users' };
+  // Benutzer & Authentifizierung
+  if (action === 'auth.login') {
+    return { label: 'Anmeldung', icon: UserCheck, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'users' };
+  }
+  if (action === 'auth.logout' || action === 'auth.logout_all' || action === 'auth.session_revoked') {
+    return { label: action === 'auth.logout_all' ? 'Alle Sitzungen beendet' : 'Abmeldung', icon: UserX, color: 'text-slate-300 border-slate-600 bg-slate-800/40', badgeBg: 'bg-slate-700/30 text-slate-300', category: 'users' };
+  }
+  if (action === 'auth.login_failed' || action === 'auth.login_locked' || action === 'auth.password_change_failed') {
+    return { label: action === 'auth.login_locked' ? 'Login gesperrt (Brute-Force)' : 'Anmeldung fehlgeschlagen', icon: Shield, color: 'text-rose-400 border-rose-500/40 bg-rose-500/10', badgeBg: 'bg-rose-500/15 text-rose-400', category: 'users' };
+  }
+  if (action.startsWith('auth.') || action.startsWith('user.') || action.startsWith('subuser.') || action.startsWith('admin.impersonate') || action.startsWith('player.')) {
+    return { label: action.startsWith('player.') ? 'Spieler-Aktion' : action.startsWith('admin.impersonate') ? 'Benutzeransicht (Impersonation)' : 'Nutzer & Sicherheit', icon: UserCheck, color: 'text-teal-400 border-teal-500/40 bg-teal-500/10', badgeBg: 'bg-teal-500/15 text-teal-400', category: 'users' };
   }
   if (action.startsWith('games.test')) {
     return { label: 'Spiele-Testlauf', icon: FlaskConical, color: 'text-emerald-400 border-emerald-500/40 bg-emerald-500/10', badgeBg: 'bg-emerald-500/15 text-emerald-400', category: 'system' };
@@ -138,6 +196,21 @@ function getActionMeta(action: string): ActionMeta {
 function formatSummaryDetails(meta: any): string | null {
   if (!meta || typeof meta !== 'object') return null;
 
+  if (meta.error) {
+    const prefix = meta.from && meta.to ? `${meta.from} → ${meta.to}: ` : meta.action ? `${meta.action}: ` : '';
+    const err = `${prefix}${String(meta.error)}`;
+    return err.length > 100 ? err.slice(0, 97) + '…' : err;
+  }
+  if (meta.command) {
+    const cmd = String(meta.command);
+    return `Befehl: ${cmd.length > 70 ? cmd.slice(0, 67) + '…' : cmd}`;
+  }
+  if (meta.from && meta.to) {
+    return `${meta.from} → ${meta.to}`;
+  }
+  if (meta.origin) {
+    return `IP: ${meta.origin}${meta.via ? ` (${meta.via})` : ''}${meta.reason ? ` · ${meta.reason}` : ''}`;
+  }
   if (meta.idleMinutes !== undefined) {
     return `${meta.idleMinutes}m inaktiv (Schwelle: ${meta.autoSleepMinutes ?? 15}m)`;
   }

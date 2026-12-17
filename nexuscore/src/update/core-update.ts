@@ -417,6 +417,7 @@ export class CoreUpdater {
       this.message = err instanceof Error ? err.message : String(err);
       this.progress = null;
       this.log(`Fehler: ${this.message}`);
+      this.o.audit?.('core.update_failed', { from: this.current, to: latest.version, error: this.message.slice(0, 400) });
       throw new UpdateError(this.message, 500, 'update_failed');
     }
   }
@@ -495,6 +496,7 @@ export class CoreUpdater {
       this.message = err instanceof Error ? err.message : String(err);
       this.progress = null;
       this.log(`Fehler: ${this.message}`);
+      this.o.audit?.('core.update_failed', { from: this.current, to: latest.version, error: this.message.slice(0, 400) });
       throw new UpdateError(this.message, 500, 'update_failed');
     }
   }

@@ -41,6 +41,7 @@ export function registerServerPowerRoutes(ctx: ApiContext): void {
         registry.audit(`server.${action}`, id, 'standalone');
         return { ok: true, status: action };
       } catch (err) {
+        registry.audit('server.power_failed', id, 'standalone', { action, error: (err instanceof Error ? err.message : String(err)).slice(0, 300) });
         if (err instanceof PowerError) return reply.status(err.statusCode).send({ error: err.message, code: err.code });
         return reply.status(400).send({ error: (err as Error).message });
       }
@@ -60,6 +61,7 @@ export function registerServerPowerRoutes(ctx: ApiContext): void {
       try {
         if ('sendCommand' in driver && typeof driver.sendCommand === 'function') {
           await driver.sendCommand(id, command);
+          registry.audit('server.command', id, 'standalone', { command: String(command ?? '').slice(0, 200) });
           return { ok: true };
         }
         return reply.status(400).send({ error: 'Treiber unterstützt keine Befehle' });

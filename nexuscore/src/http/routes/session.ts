@@ -34,6 +34,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
 
       const locked = account.lockedForSeconds(origin);
       if (locked > 0) {
+        registry.audit('auth.login_locked', null, 'standalone', { origin, retryAfter: locked });
         reply.header('Retry-After', String(locked));
         return reply.status(429).send({
           error: `Zu viele Fehlversuche. Bitte in ${Math.ceil(locked / 60)} Minuten erneut versuchen.`,
@@ -98,6 +99,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
       const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
       if (!(await account.checkPassword(actor.id, current, req.ip))) {
+        registry.audit('auth.password_change_failed', null, 'standalone', { origin: req.ip });
         return reply.status(401).send({ error: 'Das aktuelle Passwort stimmt nicht.', code: 'invalid_credentials' });
       }
       try {
@@ -122,6 +124,9 @@ export function registerSessionRoutes(ctx: ApiContext): void {
     const authHeader = req.headers.authorization;
     if (authHeader) {
       revokeSessionToken(authHeader.replace(/^Bearer\s+/i, '').trim());
+    }
+    if (req.actor && !req.actor.master) {
+      registry.audit('auth.logout', null, 'standalone', { origin: req.ip });
     }
     reply.header('Set-Cookie', 'nxp_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
     return { ok: true };

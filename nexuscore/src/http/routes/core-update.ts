@@ -61,6 +61,7 @@ export function registerCoreUpdateRoutes(
     const b = channelBody.safeParse(req.body);
     if (!b.success) return reply.status(400).send({ error: 'channel muss stable oder prerelease sein', code: 'invalid_request' });
     await updater.setChannel(b.data.channel);
+    registry.audit('core.update_channel', null, 'standalone', { channel: b.data.channel });
     return updater.status(true);
   });
 

@@ -1,4 +1,5 @@
 import { canSeeServer, flagsFor } from '../authz.js';
+import { runAs } from '../../store/identity.js';
 import type { ApiContext } from './api-context.js';
 
 /**
@@ -98,6 +99,9 @@ export function registerLiveRoutes(ctx: ApiContext): void {
           }
           if ('sendCommand' in driver && typeof driver.sendCommand === 'function') {
             await driver.sendCommand(id, msg.data);
+            const record = () => registry.audit('server.command', id, 'standalone', { command: String(msg.data).slice(0, 200), via: 'ws' });
+            if (wsActor && !wsActor.master) runAs({ userId: wsActor.id, username: wsActor.username }, record);
+            else record();
           }
         }
       } catch {

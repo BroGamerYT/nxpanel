@@ -90,6 +90,7 @@ export function registerPasskeyRoutes(server: FastifyInstance, deps: PasskeyRout
     if (!body.success) return fail(reply, 400, 'Ungültige Anfrage', 'invalid_request');
     const updated = await account.renamePasskey(user.id, req.params.id, body.data.deviceName);
     if (!updated) return fail(reply, 404, 'Passkey nicht gefunden', 'not_found');
+    registry.audit('user.passkey_renamed', null, 'standalone', { passkeyId: updated.id, deviceName: updated.deviceName });
     return { ok: true, passkey: view(updated) };
   });
 

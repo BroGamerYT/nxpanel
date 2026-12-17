@@ -96,6 +96,7 @@ export function registerCoreBackupRoutes(
       registry.audit('core.backup', null, 'standalone', { id: info.id, reason: info.reason });
       return { ok: true, backup: info };
     } catch (err) {
+      registry.audit('core.backup_failed', null, 'standalone', { reason: body.data.reason || 'manuell', error: (err instanceof Error ? err.message : String(err)).slice(0, 400) });
       return fail(reply, err);
     }
   });
@@ -106,6 +107,7 @@ export function registerCoreBackupRoutes(
       registry.audit('core.backup_delete', null, 'standalone', { id: req.params.id });
       return { ok: true };
     } catch (err) {
+      registry.audit('core.backup_delete_failed', null, 'standalone', { id: req.params.id, error: (err instanceof Error ? err.message : String(err)).slice(0, 400) });
       return fail(reply, err);
     }
   });
@@ -118,6 +120,7 @@ export function registerCoreBackupRoutes(
       restart();
       return { ok: true, restarting: true };
     } catch (err) {
+      registry.audit('core.restore_failed', null, 'standalone', { id: req.params.id, error: (err instanceof Error ? err.message : String(err)).slice(0, 400) });
       return fail(reply, err);
     }
   });

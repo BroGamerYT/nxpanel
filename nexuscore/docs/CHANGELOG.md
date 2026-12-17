@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.28] – 2026-12-17 – Vollständiges Audit-Protokoll (Core, Instanzen & Benutzer)
+
+### Neu
+- **Core-Audit-Ereignisse:** Fehlgeschlagene Core-Updates (`core.update_failed`), fehlgeschlagene Core-Sicherungen/Wiederherstellungen/Löschungen (`core.backup_failed`, `core.restore_failed`, `core.backup_delete_failed`) sowie Kanal-Wechsel (`core.update_channel`) werden jetzt lückenlos protokolliert.
+- **Benutzer- & Sicherheits-Audit:** Abmeldungen (`auth.logout`), Brute-Force-Sperren (`auth.login_locked`), fehlgeschlagene Passwortänderungen (`auth.password_change_failed`) und Passkey-Umbenennungen (`user.passkey_renamed`) erscheinen jetzt im Audit-Log.
+- **Instanz-Audit:** Konsolenbefehle über REST und WebSocket (`server.command`), fehlgeschlagene Power-Aktionen (`server.power_failed`) sowie entfernte Server-Icons (`server.icon_delete`) werden vollständig mit Akteur protokolliert.
+- **Audit-Oberfläche:** Alle Core-, Instanz- und Benutzer-Aktionen haben nun lesbare deutsche Bezeichnungen, passende Filterkategorien und klare Fehler-/Befehls-Zusammenfassungen.
+
 ## [0.3.27] – 2026-12-17 – Core-Backup mit SteamCMD-Symlinks & API-Fehlerbehandlung
 
 ### Behoben

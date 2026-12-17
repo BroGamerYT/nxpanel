@@ -211,6 +211,7 @@ export function registerExtraRoutes(server: FastifyInstance, deps: ExtrasDeps): 
     const t = await dirOf(req.params.id, reply);
     if (!t) return reply;
     await fs.rm(path.join(t.dir, 'server-icon.png'), { force: true });
+    registry.audit('server.icon_delete', t.instance.id, 'standalone');
     return { ok: true };
   });
 
