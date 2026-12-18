@@ -267,12 +267,12 @@ export function BackupManager({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Button: Zeitplan & Retention */}
           {canCreate && (
             <Button
               variant="quiet"
-              className="h-8 text-xs px-3 border border-seam bg-rack-2/40 hover:bg-rack-2/80 text-ink"
+              className="min-h-8 py-1.5 text-xs px-3 border border-seam bg-rack-2/40 hover:bg-rack-2/80 text-ink"
               onClick={() => {
                 if (currentSchedule) {
                   setScheduleForm({
@@ -286,10 +286,10 @@ export function BackupManager({
                 setShowScheduleModal(true);
               }}
             >
-              <Clock className="size-3.5 mr-1.5 text-dim" />
+              <Clock className="size-3.5 mr-1.5 text-dim shrink-0" />
               {currentSchedule?.enabled ? (
                 <span className="flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-emerald-400" />
+                  <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" />
                   <span>Auto-Backup (alle {currentSchedule.intervalHours}h)</span>
                 </span>
               ) : (
@@ -301,17 +301,17 @@ export function BackupManager({
           {canCreate && (
             <Button
               variant="primary"
-              className="h-8 text-xs px-3"
+              className="min-h-8 py-1.5 text-xs px-3"
               onClick={() => setShowCreateModal(true)}
             >
-              <Plus className="size-3.5 mr-1.5" />
+              <Plus className="size-3.5 mr-1.5 shrink-0" />
               {t('backups.create')}
             </Button>
           )}
         </div>
       </div>
 
-      {/* Backup-Tabelle */}
+      {/* Backup-Liste / Tabelle */}
       <div className="border border-seam rounded-lg overflow-hidden bg-rack-1/50">
         {isLoading ? (
           <div className="py-12 flex justify-center">
@@ -320,9 +320,176 @@ export function BackupManager({
         ) : backups.length === 0 ? (
           <div className="py-12 text-center text-dim text-sm">{t('backups.empty')}</div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile Karten-Ansicht (< md): verhindert abgeschnittene/ueberlappende Spalten */}
+          <div className="md:hidden divide-y divide-seam">
+            {backups.map((b) => {
+              const activeTask = b.status === 'running'
+                ? tasksData?.tasks.find((t) => t.id === `backup-${b.id}` || t.id === `nas-sync-${b.id}`)
+                : undefined;
+              return (
+                <div key={b.id} className="p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2 min-w-0 flex-1">
+                      <Archive className="size-4 text-purple-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-sm text-ink font-medium flex items-center gap-1.5 flex-wrap">
+                          <span className="break-all">{b.name}</span>
+                          {b.locked && (
+                            <span className="shrink-0" title={t('backups.lockedHint')}>
+                              <Lock className="size-3 text-amber" />
+                            </span>
+                          )}
+                          {b.nas_stored && (
+                            <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                              <Cloud className="size-2.5" />
+                              <span>NAS</span>
+                            </span>
+                          )}
+                          {tasksData?.tasks.some((t) => t.id === `nas-sync-${b.id}`) && (
+                            <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 animate-pulse">
+                              <Cloud className="size-2.5" />
+                              <span>NAS Sync...</span>
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-dim mt-0.5">{formatDate(b.created_at)}</div>
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono text-dim tabular-nums shrink-0">
+                      {b.status === 'completed' ? formatBytes(b.bytes) : '-'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {b.status === 'running' && (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-amber font-medium">
+                          <span className="size-2 rounded-full bg-amber animate-pulse" />
+                          {t('backups.status_running')}
+                          {activeTask?.progressPercent !== undefined && ` (${activeTask.progressPercent} %)`}
+                        </span>
+                      )}
+                      {b.status === 'restoring' && (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-blue-400 font-medium">
+                          <span className="size-2 rounded-full bg-blue-400 animate-pulse" />
+                          {t('backups.status_restoring')}
+                        </span>
+                      )}
+                      {b.status === 'completed' && (
+                        <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
+                          <CircleCheck className="size-3.5 shrink-0" />
+                          {t('backups.status_completed')}
+                        </span>
+                      )}
+                      {b.status === 'failed' && (
+                        <span className="inline-flex items-center gap-1 text-xs text-led-crash">
+                          <CircleX className="size-3.5 shrink-0" />
+                          {t('backups.status_failed')}
+                        </span>
+                      )}
+
+                      {b.status === 'completed' && b.verification_status === 'valid' && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVerifyBackup(b)}
+                          className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                        >
+                          <ShieldCheck className="size-3.5 text-emerald-400" />
+                          <span>Geprüft</span>
+                        </button>
+                      )}
+                      {b.status === 'completed' && b.verification_status === 'corrupted' && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVerifyBackup(b)}
+                          className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-crimson/15 text-crimson border border-crimson/40"
+                        >
+                          <ShieldAlert className="size-3.5 text-crimson" />
+                          <span>Beschädigt</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {b.status === 'completed' && (
+                        <button
+                          onClick={() => verifyMut.mutate(b.id)}
+                          disabled={verifyMut.isPending && verifyMut.variables === b.id}
+                          title="Integrität & Spieldaten prüfen"
+                          className="p-1.5 rounded text-dim hover:text-emerald-400 hover:bg-rack-2/60"
+                        >
+                          {verifyMut.isPending && verifyMut.variables === b.id ? (
+                            <RefreshCw className="size-4 animate-spin text-emerald-400" />
+                          ) : (
+                            <FileCheck className="size-4" />
+                          )}
+                        </button>
+                      )}
+                      {canCreate && features.has('nas') && b.status === 'completed' && !b.nas_stored && (
+                        <button
+                          onClick={() => syncNasMut.mutate(b.id)}
+                          disabled={syncNasMut.isPending && syncNasMut.variables === b.id}
+                          title="Auf UGREEN NAS sichern"
+                          className="p-1.5 rounded text-dim hover:text-blue-400 hover:bg-rack-2/60"
+                        >
+                          {syncNasMut.isPending && syncNasMut.variables === b.id ? (
+                            <RefreshCw className="size-4 animate-spin text-blue-400" />
+                          ) : (
+                            <Cloud className="size-4" />
+                          )}
+                        </button>
+                      )}
+                      {canDownload && b.status === 'completed' && (
+                        <button
+                          onClick={() => handleDownload(b.id, b.filename)}
+                          title={t('backups.download')}
+                          className="p-1.5 rounded text-dim hover:text-ink hover:bg-rack-2/60"
+                        >
+                          <Download className="size-4" />
+                        </button>
+                      )}
+                      {canRestore && b.status === 'completed' && (
+                        <button
+                          onClick={() => setRestoreTarget(b)}
+                          title={t('backups.restore')}
+                          className="p-1.5 rounded text-dim hover:text-amber hover:bg-rack-2/60"
+                        >
+                          <RotateCcw className="size-4" />
+                        </button>
+                      )}
+                      {canCreate && (
+                        <button
+                          onClick={() => lockMut.mutate({ backupId: b.id, locked: !b.locked })}
+                          title={b.locked ? t('backups.unlock') : t('backups.lock')}
+                          className="p-1.5 rounded text-dim hover:text-ink hover:bg-rack-2/60"
+                        >
+                          {b.locked ? <Lock className="size-4 text-amber" /> : <LockOpen className="size-4" />}
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => setDeleteTarget(b)}
+                          disabled={b.locked}
+                          title={b.locked ? t('backups.cannotDeleteLocked') : t('backups.delete')}
+                          className={`p-1.5 rounded ${
+                            b.locked ? 'text-dim/30 cursor-not-allowed' : 'text-dim hover:text-crimson hover:bg-rack-2/60'
+                          }`}
+                        >
+                          <Trash className="size-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop / Tablet Tabellen-Ansicht (>= md) */}
+          <div className="hidden md:block overflow-x-auto">
             {/* table-fixed: feste Spaltenbreiten, der lange Name wird gekuerzt statt die Tabelle zu verbreitern - kein Querscrollen. */}
-            <table className="w-full table-fixed text-left text-sm">
+            <table className="w-full min-w-[640px] table-fixed text-left text-sm">
               <thead className="bg-rack-2/40 border-b border-seam text-xs text-dim font-medium uppercase tracking-wider">
                 <tr>
                   <th className="py-2.5 px-4">{t('backups.name')}</th>
@@ -550,6 +717,7 @@ export function BackupManager({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

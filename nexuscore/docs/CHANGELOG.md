@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.36] – 2026-12-18 – Mobile Backup-Liste ohne überlappende Icons & Spalten
+
+### Behoben
+- **Backups-Ansicht (Android-App & Handy-Browser):** Auf schmalen Bildschirmen (`< md`) wird jetzt eine eigene mobile Karten-Ansicht statt der `table-fixed`-Tabelle gerendert, sodass sich `NAME` / Archiv-Icon und `STATUS` / `Abgeschlossen` nicht mehr überlappen. Außerdem brechen die Kopf-Buttons (`Auto-Backup einrichten`, `Backup erstellen`) sauber um, ohne Text abzuschneiden.
+
 ## [0.3.35] – 2026-12-17 – Vollständige ARK INI-Vorlagen (GameUserSettings.ini & Game.ini) mit nicht-überschreibenden Defaults
 
 ### Neu
