@@ -2,16 +2,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import ssh2 from 'ssh2';
 
 process.env.NEXUSCORE_TOKEN = 'test-token-0123456789abcdefghij';
 process.env.NEXUSCORE_MODE = 'test';
 
+const { startSftpBox } = await import('./helpers/sftp-box.js');
 const { MockDriver } = await import('../src/drivers/mock-driver.js');
 const { EventBus } = await import('../src/protocol/events.js');
 const { ServerRegistry } = await import('../src/store/registry.js');
 const { createCoreServer } = await import('../src/http/server.js');
-const { generateHostKey } = await import('../src/sftp/server.js');
 const { isPrivateAddress, assertPublicHost, parseTargetConfig, StorageTargetError } = await import('../src/store/storage-targets.js');
 
 const json = { 'content-type': 'application/json' };
@@ -41,28 +40,11 @@ async function login(name: string): Promise<Headers> {
 
 // ------------------------------------------------------------ ein winziger SFTP-Server zum Testen
 
-function startBox(port = 0): Promise<{ port: number; close: () => Promise<void> }> {
-  const hostKey = generateHostKey();
-  const box = new ssh2.Server({ hostKeys: [hostKey] }, (client) => {
-    client.on('authentication', (ctx) => (ctx.method === 'password' && ctx.username === 'box' && ctx.password === BOX_PW ? ctx.accept() : ctx.reject(['password'])));
-    client.on('ready', () =>
-      client.on('session', (accept) =>
-        accept().on('sftp', (acceptSftp) => {
-          const sftp = acceptSftp();
-          sftp.on('OPENDIR', (id: number) => sftp.handle(id, Buffer.from('h')));
-          sftp.on('READDIR', (id: number) => sftp.status(id, ssh2.utils.sftp.STATUS_CODE.EOF));
-          sftp.on('CLOSE', (id: number) => sftp.status(id, ssh2.utils.sftp.STATUS_CODE.OK));
-        }),
-      ),
-    );
-    client.on('error', () => {});
-  });
-  return new Promise((resolve) =>
-    box.listen(port, '127.0.0.1', () => {
-      const addr = box.address() as { port: number };
-      resolve({ port: addr.port, close: () => new Promise<void>((r) => box.close(() => r())) });
-    }),
-  );
+const boxRoots: string[] = [];
+async function startBox(port = 0): Promise<{ port: number; close: () => Promise<void> }> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'nx-box-'));
+  boxRoots.push(root);
+  return startSftpBox({ root, user: 'box', password: BOX_PW, port });
 }
 
 beforeAll(async () => {
@@ -86,6 +68,7 @@ beforeAll(async () => {
   await call('PUT', `/api/v1/admin/users/${ids['st-ohne']}/servers/st-1`, MASTER, { permissions: ['control.console'] });
 });
 afterAll(async () => {
+  for (const r of boxRoots) await fs.rm(r, { recursive: true, force: true });
   await server.close();
   registry.close();
   await fs.rm(dir, { recursive: true, force: true });
@@ -210,12 +193,12 @@ describe('Verbindungstest', () => {
     await fs.rm(good, { recursive: true, force: true });
   });
 
-  it('S3: der Test sagt ehrlich, dass keine Verbindung aufgebaut wurde', async () => {
-    const t = (await call('GET', '/api/v1/servers/st-1/storage-targets', owner)).json().targets.find((x: { kind: string }) => x.kind === 's3');
-    const res = (await call('POST', `/api/v1/servers/st-1/storage-targets/${t.id}/test`, owner, {})).json();
-    expect(res.ok).toBe(true);
-    expect(res.message).toContain('nicht aufgebaut');
-  });
+  it('S3: der Test macht eine echte Anfrage und sagt verständlich, wenn nichts antwortet', async () => {
+    const t = (await call('POST', '/api/v1/servers/st-1/storage-targets', MASTER, { name: 'S3 tot', kind: 's3', config: { endpoint: 'https://127.0.0.1:1', bucket: 'tot-bucket', accessKeyId: 'a', secretAccessKey: S3_SECRET } })).json().target;
+    const res = (await call('POST', `/api/v1/servers/st-1/storage-targets/${t.id}/test`, MASTER, {})).json();
+    expect(res.ok).toBe(false);
+    expect(res.message).not.toContain(S3_SECRET);
+  }, 30_000);
 
   it('SFTP: meldet sich wirklich an (richtig, falsch, kein Server) und merkt sich den Host-Schlüssel', async () => {
     const box = await startBox();

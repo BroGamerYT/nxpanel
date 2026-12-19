@@ -11,7 +11,7 @@ import type { ServerInstanceConfig } from '../../types.js';
 
 const targetBody = z.object({
   name: z.string().trim().min(1).max(100),
-  kind: z.enum(['s3', 'sftp', 'local_path']),
+  kind: z.enum(['s3', 'sftp', 'ftp', 'smb', 'local_path']),
   config: z.record(z.unknown()),
   isDefault: z.boolean().optional(),
 });

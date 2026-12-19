@@ -1,10 +1,14 @@
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
-import fs from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
-import ssh2 from 'ssh2';
 import { z } from 'zod';
+import type { StorageDriver, TargetKind } from '../storage/driver.js';
+import { FtpDriver } from '../storage/ftp.js';
+import { LocalDriver } from '../storage/local.js';
+import { S3Driver } from '../storage/s3.js';
+import { SftpDriver } from '../storage/sftp.js';
+import { SmbDriver } from '../storage/smb.js';
 import type { ServerRegistry } from './registry.js';
 import type { SecretStore } from './secrets.js';
 
@@ -20,7 +24,7 @@ import type { SecretStore } from './secrets.js';
  * im eigenen Netz erreichen (Schutz davor, den Core als Sprungbrett ins Heimnetz zu benutzen).
  */
 
-export type TargetKind = 's3' | 'sftp' | 'local_path';
+export type { TargetKind };
 
 export class StorageTargetError extends Error {
   constructor(
@@ -60,7 +64,7 @@ export interface TargetView {
 }
 
 const SETTING = 'storage.targets';
-const SECRET_FIELDS: Record<TargetKind, readonly string[]> = { s3: ['secretAccessKey'], sftp: ['password', 'privateKey', 'passphrase'], local_path: [] };
+const SECRET_FIELDS: Record<TargetKind, readonly string[]> = { s3: ['secretAccessKey'], sftp: ['password', 'privateKey', 'passphrase'], ftp: ['password'], smb: ['password'], local_path: [] };
 
 const str = (max: number) => z.string().trim().min(1).max(max);
 const hostName = z.string().trim().min(1).max(253).regex(/^[A-Za-z0-9.:_-]+$/, 'Ungültiger Rechnername');
@@ -86,6 +90,28 @@ const SCHEMAS = {
       password: str(512).optional(),
       privateKey: str(8000).optional(),
       passphrase: str(512).optional(),
+      path: z.string().trim().max(500).optional(),
+    })
+    .strict(),
+  ftp: z
+    .object({
+      host: hostName,
+      port: z.number().int().min(1).max(65535).optional(),
+      username: str(100),
+      password: str(512),
+      secure: z.enum(['none', 'explicit', 'implicit']).optional(),
+      allowSelfSigned: z.boolean().optional(),
+      path: z.string().trim().max(500).optional(),
+    })
+    .strict(),
+  smb: z
+    .object({
+      host: hostName,
+      port: z.number().int().min(1).max(65535).optional(),
+      share: str(80).regex(/^[^\\/:*?"<>|]+$/, 'Ungültiger Freigabename'),
+      domain: z.string().trim().max(100).optional(),
+      username: str(100),
+      password: str(512),
       path: z.string().trim().max(500).optional(),
     })
     .strict(),
@@ -208,82 +234,83 @@ export class StorageTargets {
     return ids.length;
   }
 
+  /** Oeffnet den Treiber eines Ziels (Zugangsdaten aus dem Geheimnis-Speicher). Der Aufrufer ruft danach `close()`. */
+  open(id: string): StorageDriver {
+    const rec = this.get(id);
+    if (!rec) throw new StorageTargetError('Speicherziel nicht gefunden', 404, 'not_found');
+    const secret = (field: string): string | undefined => this.secrets.get(`storage.${rec.id}.${field.toLowerCase()}`) ?? undefined;
+    const c = rec.config;
+    const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+    const text = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+    switch (rec.kind) {
+      case 'local_path':
+        return new LocalDriver(String(c.path));
+      case 'sftp': {
+        const password = secret('password');
+        const privateKey = secret('privateKey');
+        if (!password && !privateKey) throw new StorageTargetError('Die Zugangsdaten sind nicht lesbar - bitte das Ziel neu anlegen', 400, 'secret_missing');
+        return new SftpDriver({
+          host: String(c.host),
+          port: num(c.port),
+          username: String(c.username),
+          password,
+          privateKey,
+          passphrase: secret('passphrase'),
+          path: text(c.path),
+          pinnedFingerprint: rec.hostKeyFingerprint,
+          onFingerprint: (fp) => this.save(this.all().map((r): Rec => (r.id === rec.id && !r.hostKeyFingerprint ? { ...r, hostKeyFingerprint: fp } : r))),
+        });
+      }
+      case 'ftp': {
+        const password = secret('password');
+        if (!password) throw new StorageTargetError('Das Passwort ist nicht lesbar - bitte das Ziel neu anlegen', 400, 'secret_missing');
+        return new FtpDriver({
+          host: String(c.host),
+          port: num(c.port),
+          username: String(c.username),
+          password,
+          secure: (text(c.secure) as 'none' | 'explicit' | 'implicit' | undefined) ?? 'explicit',
+          allowSelfSigned: c.allowSelfSigned === true,
+          path: text(c.path),
+        });
+      }
+      case 'smb': {
+        const password = secret('password');
+        if (!password) throw new StorageTargetError('Das Passwort ist nicht lesbar - bitte das Ziel neu anlegen', 400, 'secret_missing');
+        return new SmbDriver({ host: String(c.host), port: num(c.port), share: String(c.share), domain: text(c.domain), username: String(c.username), password, path: text(c.path) });
+      }
+      case 's3': {
+        const secretAccessKey = secret('secretAccessKey');
+        if (!secretAccessKey) throw new StorageTargetError('Der geheime Schlüssel ist nicht lesbar - bitte das Ziel neu anlegen', 400, 'secret_missing');
+        return new S3Driver({
+          endpoint: text(c.endpoint),
+          region: text(c.region),
+          bucket: String(c.bucket),
+          accessKeyId: String(c.accessKeyId),
+          secretAccessKey,
+          prefix: text(c.prefix),
+          forcePathStyle: typeof c.forcePathStyle === 'boolean' ? c.forcePathStyle : undefined,
+        });
+      }
+    }
+  }
+
   async test(id: string, opts: { allowPrivate: boolean; resolve?: typeof dns.lookup }): Promise<{ ok: boolean; message: string }> {
     const rec = this.get(id);
     if (!rec) throw new StorageTargetError('Speicherziel nicht gefunden', 404, 'not_found');
-
-    if (rec.kind === 'local_path') {
-      const dir = String(rec.config.path);
-      try {
-        const probe = path.join(dir, `.nexuscore-test-${crypto.randomBytes(4).toString('hex')}`);
-        await fs.writeFile(probe, 'test', { flag: 'wx' });
-        await fs.rm(probe, { force: true });
-        return { ok: true, message: `Lokaler Pfad "${dir}" ist zugänglich und beschreibbar` };
-      } catch {
-        return { ok: false, message: `Lokaler Pfad "${dir}" existiert nicht oder ist nicht beschreibbar` };
-      }
+    const host = typeof rec.config.host === 'string' ? rec.config.host : rec.config.endpoint ? new URL(String(rec.config.endpoint)).hostname : null;
+    if (host && !opts.allowPrivate) await assertPublicHost(host, opts.resolve);
+    let driver: StorageDriver;
+    try {
+      driver = this.open(id);
+    } catch (err) {
+      if (err instanceof StorageTargetError) return { ok: false, message: err.message };
+      throw err;
     }
-
-    if (rec.kind === 's3') {
-      // Noch keine echte Anfrage: nur die Angaben (Bucket, Endpunkt, Schluessel) sind geprueft
-      const where = rec.config.endpoint ? String(rec.config.endpoint) : 'AWS S3';
-      const ok = this.secrets.has(`storage.${rec.id}.secretaccesskey`);
-      return ok
-        ? { ok: true, message: `S3-Angaben vollständig (${where}, Bucket ${String(rec.config.bucket)}) - eine Verbindung wurde nicht aufgebaut` }
-        : { ok: false, message: 'Der geheime Schlüssel ist nicht lesbar - bitte das Ziel neu anlegen' };
+    try {
+      return await driver.test();
+    } finally {
+      await driver.close().catch(() => undefined);
     }
-
-    // SFTP: echt anmelden und den Ordner lesen
-    const host = String(rec.config.host);
-    if (!opts.allowPrivate) await assertPublicHost(host, opts.resolve);
-    const password = this.secrets.get(`storage.${rec.id}.password`) ?? undefined;
-    const privateKey = this.secrets.get(`storage.${rec.id}.privatekey`) ?? undefined;
-    const passphrase = this.secrets.get(`storage.${rec.id}.passphrase`) ?? undefined;
-    if (!password && !privateKey) return { ok: false, message: 'Die Zugangsdaten sind nicht lesbar - bitte das Ziel neu anlegen' };
-
-    let seen: string | undefined;
-    const fail = (message: string) => ({ ok: false, message });
-    return new Promise((resolve) => {
-      const client = new ssh2.Client();
-      const finish = (r: { ok: boolean; message: string }): void => {
-        client.end();
-        resolve(r);
-      };
-      client
-        .on('ready', () => {
-          // Beim ersten Erfolg den Host-Schluessel merken; spaeter muss er derselbe sein
-          if (seen && !rec.hostKeyFingerprint) {
-            const pinned = seen;
-            const all = this.all().map((r): Rec => (r.id === rec.id ? { ...r, hostKeyFingerprint: pinned } : r));
-            this.save(all);
-          }
-          client.sftp((err, sftp) => {
-            if (err) return finish(fail(`SFTP nicht verfügbar: ${err.message}`));
-            sftp.readdir(String(rec.config.path || '.'), (e) =>
-              e ? finish(fail(`Der Ordner "${String(rec.config.path || '.')}" ist nicht lesbar`)) : finish({ ok: true, message: `SFTP erreichbar (${String(rec.config.username)}@${host}), Host-Schlüssel ${seen ?? ''}`.trim() }),
-            );
-          });
-        })
-        .on('error', (err: Error & { level?: string }) => {
-          const m = err.level === 'client-authentication' ? 'Anmeldung abgelehnt (Benutzer oder Passwort/Schlüssel falsch)' : `Keine Verbindung: ${err.message}`;
-          resolve(fail(m));
-        })
-        .connect({
-          host,
-          port: Number(rec.config.port ?? 22),
-          username: String(rec.config.username),
-          ...(password ? { password } : {}),
-          ...(privateKey ? { privateKey, ...(passphrase ? { passphrase } : {}) } : {}),
-          readyTimeout: 10_000,
-          hostVerifier: (key: Buffer) => {
-            seen = `SHA256:${crypto.createHash('sha256').update(key).digest('base64').replace(/=+$/, '')}`;
-            if (rec.hostKeyFingerprint && rec.hostKeyFingerprint !== seen) {
-              resolve(fail(`Der Host-Schlüssel hat sich geändert (erwartet ${rec.hostKeyFingerprint}, jetzt ${seen}) - nicht anmelden. Ziel neu anlegen, wenn der Wechsel gewollt ist.`));
-              return false;
-            }
-            return true;
-          },
-        });
-    });
   }
 }
