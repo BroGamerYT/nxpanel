@@ -151,6 +151,10 @@ const RULES: readonly Rule[] = [
   { methods: ['PATCH'], pattern: new RegExp(`${S}/backups/:backupId$`), need: flag('backup.create') },
   { methods: ['POST'], pattern: new RegExp(`${S}/backups/:backupId/sync-nas$`), need: flag('backup.create') },
   { methods: ['PUT'], pattern: new RegExp(`${S}/backup-schedule$`), need: flag('backup.create') },
+  { methods: GET, pattern: new RegExp(`${S}/backup-destination$`), need: flag('backup.read') },
+  { methods: ['PUT'], pattern: new RegExp(`${S}/backup-destination$`), need: flag('backup.create') },
+  { methods: ['POST'], pattern: new RegExp(`${S}/backups/:backupId/copy$`), need: flag('backup.create') },
+  { methods: ['DELETE'], pattern: new RegExp(`${S}/backups/:backupId/copies/:targetId$`), need: flag('backup.delete') },
 
   // ------------------------------------------------------------- Zeitplaene
   { methods: GET, pattern: new RegExp(`${S}/schedules$`), need: flag('schedule.read') },

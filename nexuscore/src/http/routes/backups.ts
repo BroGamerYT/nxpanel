@@ -15,7 +15,12 @@ export interface BackupRouteDeps {
 const createBody = z.object({
   name: z.string().max(200).optional(),
   ignoredFiles: z.array(z.string().max(100)).max(50).optional().default([]),
+  /** Externe Speicherziele fuer dieses eine Backup (ohne Angabe: die Einstellung des Servers). */
+  targetIds: z.array(z.string().max(100)).max(20).optional(),
+  keepLocal: z.boolean().optional(),
 });
+const destinationBody = z.object({ targetIds: z.array(z.string().max(100)).max(20), keepLocal: z.boolean() });
+const copyBody = z.object({ targetId: z.string().min(1).max(100) });
 const patchBody = z.object({ locked: z.boolean() });
 const scheduleBody = z.object({
   enabled: z.boolean(),
@@ -52,8 +57,8 @@ export function registerBackupRoutes(server: FastifyInstance, deps: BackupRouteD
     const body = createBody.safeParse(req.body ?? {});
     if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
     return guarded(req.params.id, reply, async (id) => {
-      const { backup } = await backups.create(id, { name: body.data.name, ignoredFiles: body.data.ignoredFiles });
-      return { ok: true, backup: { ...backup, nas_stored: false } };
+      const { backup } = await backups.create(id, { name: body.data.name, ignoredFiles: body.data.ignoredFiles, targetIds: body.data.targetIds, keepLocal: body.data.keepLocal });
+      return { ok: true, backup: { ...backup, nas_stored: false, local: true, copies: [] } };
     });
   });
 
@@ -87,7 +92,7 @@ export function registerBackupRoutes(server: FastifyInstance, deps: BackupRouteD
     const row = backups.list(c.id).find((b) => b.id === req.params.backupId);
     if (!row || row.status !== 'completed') return fail(reply, 404, 'Backup nicht gefunden', 'not_found');
     const file = backups.filePath(c.id, row.id);
-    if (!existsSync(file)) return fail(reply, 404, 'Die Backup-Datei fehlt auf der Festplatte', 'file_not_found');
+    if (!existsSync(file)) return fail(reply, 404, 'Die Backup-Datei fehlt auf der Festplatte (liegt sie nur auf einem externen Speicher, erst wiederherstellen oder zurückholen)', 'file_not_found');
     const st = await stat(file);
     reply.header('Content-Disposition', `attachment; filename="${encodeURIComponent(row.filename)}"`);
     reply.header('Content-Type', 'application/gzip');
@@ -95,10 +100,46 @@ export function registerBackupRoutes(server: FastifyInstance, deps: BackupRouteD
     return reply.send(createReadStream(file));
   });
 
-  // Das UGREEN-NAS gibt es im Core nicht - ehrlich ablehnen statt so tun.
-  server.post<{ Params: { id: string; backupId: string } }>(`${base}/backups/:backupId/sync-nas`, async (_req, reply) =>
-    fail(reply, 400, 'NAS-Synchronisation gibt es im Core nicht.', 'not_supported'),
+  // Externe Speicher: Kopie auf ein Ziel anstossen, einzelne Kopie loeschen, Ziele des Servers lesen und setzen
+  server.post<{ Params: { id: string; backupId: string }; Body: unknown }>(`${base}/backups/:backupId/copy`, async (req, reply) => {
+    const body = copyBody.safeParse(req.body ?? {});
+    if (!body.success) return fail(reply, 400, 'targetId fehlt', 'invalid_request');
+    return guarded(req.params.id, reply, async (id) => {
+      const { done } = await backups.copyTo(id, req.params.backupId, body.data.targetId);
+      void done;
+      reply.status(202);
+      return { ok: true, message: 'Die Kopie läuft im Hintergrund' };
+    });
+  });
+
+  // Alter Name aus dem Panel: kopiert auf das erste eingerichtete Ziel des Servers
+  server.post<{ Params: { id: string; backupId: string } }>(`${base}/backups/:backupId/sync-nas`, async (req, reply) =>
+    guarded(req.params.id, reply, async (id) => {
+      const first = backups.getDestination(id).targetIds[0];
+      if (!first) throw new BackupError('Es ist kein externer Speicher für diesen Server eingerichtet', 400, 'not_supported');
+      const { done } = await backups.copyTo(id, req.params.backupId, first);
+      void done;
+      reply.status(202);
+      return { ok: true, message: 'Die Kopie läuft im Hintergrund' };
+    }),
   );
+
+  server.delete<{ Params: { id: string; backupId: string; targetId: string } }>(`${base}/backups/:backupId/copies/:targetId`, async (req, reply) =>
+    guarded(req.params.id, reply, async (id) => {
+      await backups.removeCopy(id, req.params.backupId, req.params.targetId);
+      return { ok: true };
+    }),
+  );
+
+  server.get<{ Params: { id: string } }>(`${base}/backup-destination`, async (req, reply) =>
+    guarded(req.params.id, reply, (id) => ({ destination: backups.getDestination(id) })),
+  );
+
+  server.put<{ Params: { id: string }; Body: unknown }>(`${base}/backup-destination`, async (req, reply) => {
+    const body = destinationBody.safeParse(req.body);
+    if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
+    return guarded(req.params.id, reply, (id) => ({ ok: true, destination: backups.putDestination(id, body.data) }));
+  });
 
   server.get<{ Params: { id: string } }>(`${base}/backup-schedule`, async (req, reply) =>
     guarded(req.params.id, reply, (id) => ({ schedule: backups.getSchedule(id) })),

@@ -115,10 +115,12 @@ describe('Speicherziele eines Servers', () => {
   });
 
   it('der Besitzer legt Ziele an; die Antwort nennt nie ein Passwort oder einen Schlüssel', async () => {
-    const sftp = await call('POST', '/api/v1/servers/st-1/storage-targets', owner, sftpBody(2222));
+    // Im eigenen Netz legt nur ein Administrator ein Ziel an
+    expect((await call('POST', '/api/v1/servers/st-1/storage-targets', owner, sftpBody(2222))).statusCode).toBe(403);
+    const sftp = await call('POST', '/api/v1/servers/st-1/storage-targets', owner, sftpBody(2222, { host: '203.0.113.5' }));
     expect(sftp.statusCode, sftp.body).toBe(201);
     expect(sftp.body).not.toContain(BOX_PW);
-    expect(sftp.json().target).toMatchObject({ kind: 'sftp', server_id: 'st-1', secrets: ['password'], config: { host: '127.0.0.1', port: 2222, username: 'box' } });
+    expect(sftp.json().target).toMatchObject({ kind: 'sftp', server_id: 'st-1', secrets: ['password'], config: { host: '203.0.113.5', port: 2222, username: 'box' } });
     expect(sftp.json().target.config.password).toBeUndefined();
 
     const s3 = await call('POST', '/api/v1/servers/st-1/storage-targets', owner, { name: 'Wolke', kind: 's3', config: { bucket: 'mein-bucket', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: S3_SECRET, region: 'eu-central-1' }, isDefault: true });
@@ -243,7 +245,7 @@ describe('Verbindungstest', () => {
   it('Nicht-Administratoren erreichen mit dem Test nichts im eigenen Netz', async () => {
     const box = await startBox();
     try {
-      const t = (await call('POST', '/api/v1/servers/st-1/storage-targets', owner, sftpBody(box.port))).json().target;
+      const t = (await call('POST', '/api/v1/servers/st-1/storage-targets', MASTER, sftpBody(box.port))).json().target;
       const res = await call('POST', `/api/v1/servers/st-1/storage-targets/${t.id}/test`, owner, {});
       expect(res.statusCode).toBe(403);
       expect(res.json().message).toContain('Administrator');

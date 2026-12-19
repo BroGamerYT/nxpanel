@@ -227,6 +227,7 @@ export class ServerRegistry {
     this.db.prepare('DELETE FROM instances WHERE id = ?').run(id);
     this.db.prepare('DELETE FROM schedules WHERE server_id = ?').run(id);
     this.db.prepare('DELETE FROM backups WHERE server_id = ?').run(id);
+    this.db.prepare('DELETE FROM backup_copies WHERE server_id = ?').run(id);
     this.db.prepare('DELETE FROM file_revisions WHERE server_id = ?').run(id);
     this.servers.delete(id);
     return true;
@@ -309,6 +310,40 @@ export class ServerRegistry {
 
   deleteBackup(id: string): void {
     this.db.prepare('DELETE FROM backups WHERE id = ?').run(id);
+    this.db.prepare('DELETE FROM backup_copies WHERE backup_id = ?').run(id);
+  }
+
+  // ------------------------------------------------------------------ Kopien auf externen Speichern
+
+  copiesOf(backupId: string): BackupCopyRow[] {
+    return this.db.prepare('SELECT * FROM backup_copies WHERE backup_id = ? ORDER BY started_at').all(backupId) as unknown as BackupCopyRow[];
+  }
+
+  copiesOfServer(serverId: string): BackupCopyRow[] {
+    return this.db.prepare('SELECT * FROM backup_copies WHERE server_id = ? ORDER BY started_at').all(serverId) as unknown as BackupCopyRow[];
+  }
+
+  copiesOnTarget(targetId: string): BackupCopyRow[] {
+    return this.db.prepare('SELECT * FROM backup_copies WHERE target_id = ?').all(targetId) as unknown as BackupCopyRow[];
+  }
+
+  copiesWithStatus(status: BackupCopyRow['status']): BackupCopyRow[] {
+    return this.db.prepare('SELECT * FROM backup_copies WHERE status = ?').all(status) as unknown as BackupCopyRow[];
+  }
+
+  saveCopy(c: BackupCopyRow): void {
+    this.db
+      .prepare(
+        `INSERT INTO backup_copies (backup_id, target_id, server_id, remote_path, bytes, status, error, started_at, completed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(backup_id, target_id) DO UPDATE SET remote_path = excluded.remote_path, bytes = excluded.bytes, status = excluded.status,
+           error = excluded.error, started_at = excluded.started_at, completed_at = excluded.completed_at`,
+      )
+      .run(c.backup_id, c.target_id, c.server_id, c.remote_path, c.bytes, c.status, c.error, c.started_at, c.completed_at);
+  }
+
+  deleteCopy(backupId: string, targetId: string): void {
+    this.db.prepare('DELETE FROM backup_copies WHERE backup_id = ? AND target_id = ?').run(backupId, targetId);
   }
 
   // ------------------------------------------------------------------ Zeitplaene
@@ -625,6 +660,19 @@ export interface BackupVerification {
   missingCriticalFiles?: string[];
   error?: string;
   verifiedAt: string;
+}
+
+export interface BackupCopyRow {
+  backup_id: string;
+  target_id: string;
+  server_id: string;
+  /** Pfad auf dem Ziel, relativ zu dessen Basisordner. */
+  remote_path: string;
+  bytes: number;
+  status: 'uploading' | 'stored' | 'failed';
+  error: string | null;
+  started_at: string;
+  completed_at: string | null;
 }
 
 export interface BackupRow {

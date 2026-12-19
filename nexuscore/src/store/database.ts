@@ -138,6 +138,27 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE audit ADD COLUMN actor_name TEXT;
     `,
   },
+  {
+    id: 6,
+    name: 'backup_copies',
+    sql: `
+      -- Kopien eines Backups auf externen Speichern (SFTP, FTP, SMB, S3, lokaler Pfad). Das Ziel selbst steht in den Einstellungen.
+      CREATE TABLE backup_copies (
+        backup_id    TEXT NOT NULL,
+        target_id    TEXT NOT NULL,
+        server_id    TEXT NOT NULL,
+        remote_path  TEXT NOT NULL,
+        bytes        INTEGER NOT NULL DEFAULT 0,
+        status       TEXT NOT NULL,             -- uploading | stored | failed
+        error        TEXT,
+        started_at   TEXT NOT NULL,
+        completed_at TEXT,
+        PRIMARY KEY (backup_id, target_id)
+      );
+      CREATE INDEX backup_copies_server ON backup_copies (server_id);
+      CREATE INDEX backup_copies_target ON backup_copies (target_id);
+    `,
+  },
 ];
 
 /** Die Datenbankdatei ist beschaedigt - der Core darf damit nicht weiterlaufen. */

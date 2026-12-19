@@ -215,6 +215,7 @@ export function registerApiV1Routes(
   // Backups gibt es im Core noch nicht: dann lehnt der Planer solche Zeitplaene ab.
   const backups = new BackupManager({
     registry,
+    storage: storageTargets,
     isStopped: async (id) => {
       const state = await stateOf(id);
       return !state || state.status === 'offline' || state.status === 'error';
@@ -379,7 +380,7 @@ export function registerApiV1Routes(
   const coreBackups = new CoreBackups(registry);
   registerCoreBackupRoutes(server, { registry, backups: coreBackups });
   registerCoreUpdateRoutes(server, { registry, repo: config.updateRepo, enabled: config.updateCheck, beforeInstall: async () => void (await coreBackups.create('vor-update')), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) });
-  registerStorageTargetRoutes(server, { registry, targets: storageTargets, find: findServer });
+  registerStorageTargetRoutes(server, { registry, targets: storageTargets, backups, find: findServer });
   registerDnsRoutes(server, { registry, dns, find: findServer });
   registerSteamAccountRoutes(server, { registry, accounts: steamAccounts });
   registerDockerRoutes(server, { registry, driver });

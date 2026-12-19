@@ -201,6 +201,11 @@ export class StorageTargets {
     return this.all().find((r) => r.id === id);
   }
 
+  /** Anzeigename eines Ziels (null: gibt es nicht) - so sieht der Backup-Manager die Ziele. */
+  name(id: string): string | null {
+    return this.get(id)?.name ?? null;
+  }
+
   create(input: { serverId: string | null; name: string; kind: TargetKind; config: Record<string, unknown>; isDefault?: boolean | undefined }): TargetView {
     const { plain, secrets } = parseTargetConfig(input.kind, input.config);
     const all = this.all();
