@@ -166,6 +166,10 @@ export interface BackupItem {
   verified_at?: string | null;
   verification_details?: BackupVerificationDetails | null;
   nas_stored?: boolean;
+  /** Liegt die Datei noch auf der lokalen Platte? (false = nur auf externen Speichern) */
+  local?: boolean;
+  /** Kopien auf externen Speichern */
+  copies?: Array<{ target_id: string; target_name: string | null; status: 'uploading' | 'stored' | 'failed'; bytes: number; error: string | null; completed_at: string | null }>;
   created_at: string;
   completed_at: string | null;
 }

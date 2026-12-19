@@ -2,6 +2,23 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.37] – 2026-12-19 – Externe Speicher für Backups (SFTP, FTP/FTPS, SMB, S3, lokaler Pfad)
+
+### Neu
+- **Admin-Hub → „Externe Speicher“:** Hier verbindest du Speicher für Backups, testest sie und trennst sie wieder. Unterstützt werden SFTP (SSH), FTP/FTPS, SMB (Windows-Freigabe), S3 (AWS, Backblaze, MinIO, Hetzner …) und ein lokaler Pfad (z. B. ein im Betriebssystem eingehängtes NAS). Nichts davon ist fest eingebaut: Die Angaben stehen nur in der Datenbank des jeweiligen Cores, Passwörter und Schlüssel verschlüsselt im Geheimnis-Speicher, nie im Repository.
+- **Backups auf externe Speicher kopieren:** Je Server wird unter „Speicherziele“ gewählt, auf welche Speicher jedes neue Backup (auch die automatischen) zusätzlich geht. Nach dem Hochladen prüft der Core die Größe auf dem Ziel. Ein halber Upload sieht nie wie ein fertiges Backup aus (erst Zwischenname, dann Umbenennen; bei S3 Multipart-Upload, auch für 10-GB-Archive).
+- **Nur extern speichern:** Auf Wunsch wird die lokale Datei gelöscht, sobald **jedes** gewählte Ziel sie sicher hat. Scheitert ein Upload, bleibt die lokale Datei liegen. Beim Wiederherstellen holt der Core die Datei vom Ziel zurück und prüft die SHA-256-Prüfsumme, bevor irgendetwas im Server geändert wird.
+- **Nachträglich kopieren:** Ein vorhandenes Backup lässt sich später auf ein Ziel kopieren (Wolken-Symbol in der Backup-Liste); eine einzelne Kopie lässt sich dort wieder löschen. Die einzige Kopie eines Backups wird nicht einzeln gelöscht. Löschen und Aufbewahrungsregel räumen die Kopien auf den Zielen mit auf.
+- **Ziel trennen:** „Trennen“ vergisst nur die Verbindung, die Dateien auf dem Speicher bleiben liegen. Liegt dort die einzige Kopie eines Backups, fragt der Core vorher nach.
+
+### Geändert
+- Der Verbindungstest der Speicherziele macht jetzt für alle Arten eine echte Anfrage (S3 prüft bisher nur die Angaben) und schreibt eine kleine Probedatei, die er sofort wieder löscht.
+- Nicht-Administratoren dürfen Ziele im eigenen Netz (Heimnetz, Loopback) nicht anlegen, nicht nur nicht testen.
+
+### Hinweise
+- SMB läuft direkt über eine reine JS-Bibliothek (SMB 2). Verlangt das NAS SMB-Signierung oder -Verschlüsselung, die Freigabe im Betriebssystem einhängen und „Lokaler Pfad“ nehmen.
+- FTP/FTPS und SMB sind bisher nur gegen die Schnittstelle, nicht gegen einen echten Server getestet; SFTP, S3 (Fake-Server) und lokaler Pfad haben Tests mit echtem Protokoll.
+
 ## [0.3.36] – 2026-12-18 – Mobile Backup-Liste ohne überlappende Icons & Spalten
 
 ### Behoben

@@ -26,6 +26,7 @@ const AdminHostLogs = page(() => import('./pages/AdminHostLogs'), 'AdminHostLogs
 const GameTestReport = page(() => import('./pages/GameTestReport'), 'GameTestReport');
 const Integrations = page(() => import('./pages/Integrations'), 'Integrations');
 const AdminFiles = page(() => import('./pages/AdminFiles'), 'AdminFiles');
+const AdminStorage = page(() => import('./pages/AdminStorage'), 'AdminStorage');
 const Account = page(() => import('./pages/Account'), 'Account');
 import { Spinner, Toaster } from './components/ui';
 import { useToasts, dismiss } from './lib/toast';
@@ -63,6 +64,7 @@ function App() {
         {me.user.role === 'admin' && <Route path="admin/host-logs" element={<FeatureGate feature="admin"><AdminHostLogs /></FeatureGate>} />}
         {me.user.role === 'admin' && <Route path="admin/testbericht" element={<FeatureGate feature="admin"><GameTestReport /></FeatureGate>} />}
         {me.user.role === 'admin' && <Route path="admin/integrationen" element={<FeatureGate feature="admin"><Integrations /></FeatureGate>} />}
+        {me.user.role === 'admin' && <Route path="admin/speicher" element={<FeatureGate feature="storage"><AdminStorage /></FeatureGate>} />}
         {me.user.role === 'admin' && <Route path="admin/dateien" element={<FeatureGate feature="admin"><AdminFiles /></FeatureGate>} />}
         <Route path="*" element={<p className="text-dim">{t('common.notFound')}</p>} />
       </Route>

@@ -24,6 +24,7 @@ import { useFeatures } from '../lib/features';
 import { t } from '../lib/i18n';
 import type { BackupItem, ServerStatus, BackupSchedule, BackupVerificationDetails, ActiveTask } from '../lib/types';
 import { Button, ErrorBox, Spinner } from './ui';
+import { CopyBadges, CopyModal, DestinationButton, DestinationModal } from './BackupCopies';
 
 function formatBytes(bytes: number): string {
   const b = Number(bytes);
@@ -62,6 +63,9 @@ export function BackupManager({
   const features = useFeatures();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [showDestinationModal, setShowDestinationModal] = useState(false);
+  const [copyBackup, setCopyBackup] = useState<BackupItem | null>(null);
+  const hasStorage = features.has('storage');
   const [selectedVerifyBackup, setSelectedVerifyBackup] = useState<BackupItem | null>(null);
 
   const [customName, setCustomName] = useState('');
@@ -91,7 +95,7 @@ export function BackupManager({
     enabled: canRead,
     refetchInterval: (query) => {
       const list = query.state.data?.backups ?? [];
-      const hasActive = list.some((b) => b.status === 'running' || b.status === 'restoring');
+      const hasActive = list.some((b) => b.status === 'running' || b.status === 'restoring' || b.copies?.some((c) => c.status === 'uploading'));
       return hasActive ? 2500 : false;
     },
   });
@@ -268,6 +272,7 @@ export function BackupManager({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {hasStorage && canCreate && <DestinationButton onClick={() => setShowDestinationModal(true)} />}
           {/* Button: Zeitplan & Retention */}
           {canCreate && (
             <Button
@@ -340,7 +345,7 @@ export function BackupManager({
                               <Lock className="size-3 text-amber" />
                             </span>
                           )}
-                          {b.nas_stored && (
+                          {hasStorage ? <CopyBadges b={b} /> : b.nas_stored && (
                             <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
                               <Cloud className="size-2.5" />
                               <span>NAS</span>
@@ -426,11 +431,11 @@ export function BackupManager({
                           )}
                         </button>
                       )}
-                      {canCreate && features.has('nas') && b.status === 'completed' && !b.nas_stored && (
+                      {canCreate && b.status === 'completed' && (hasStorage || (features.has('nas') && !b.nas_stored)) && (
                         <button
-                          onClick={() => syncNasMut.mutate(b.id)}
+                          onClick={() => (hasStorage ? setCopyBackup(b) : syncNasMut.mutate(b.id))}
                           disabled={syncNasMut.isPending && syncNasMut.variables === b.id}
-                          title="Auf UGREEN NAS sichern"
+                          title={hasStorage ? 'Auf externen Speicher kopieren' : 'Auf UGREEN NAS sichern'}
                           className="p-1.5 rounded text-dim hover:text-blue-400 hover:bg-rack-2/60"
                         >
                           {syncNasMut.isPending && syncNasMut.variables === b.id ? (
@@ -517,7 +522,7 @@ export function BackupManager({
                                 <Lock className="size-3 text-amber shrink-0" />
                               </span>
                             )}
-                            {b.nas_stored && (
+                            {hasStorage ? <CopyBadges b={b} /> : b.nas_stored && (
                               <span
                                 className="shrink-0 inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20"
                                 title="Auf UGREEN NAS (Tailscale) gesichert"
@@ -650,11 +655,11 @@ export function BackupManager({
                         )}
 
                         {/* Auf UGREEN NAS synchronisieren */}
-                        {canCreate && features.has('nas') && b.status === 'completed' && !b.nas_stored && (
+                        {canCreate && b.status === 'completed' && (hasStorage || (features.has('nas') && !b.nas_stored)) && (
                           <button
-                            onClick={() => syncNasMut.mutate(b.id)}
+                            onClick={() => (hasStorage ? setCopyBackup(b) : syncNasMut.mutate(b.id))}
                             disabled={syncNasMut.isPending && syncNasMut.variables === b.id}
-                            title="Auf UGREEN NAS sichern"
+                            title={hasStorage ? 'Auf externen Speicher kopieren' : 'Auf UGREEN NAS sichern'}
                             className="p-1 rounded text-dim hover:text-blue-400 hover:bg-rack-2/60 transition-colors"
                           >
                             {syncNasMut.isPending && syncNasMut.variables === b.id ? (
@@ -1111,6 +1116,9 @@ export function BackupManager({
           </div>
         </div>
       )}
+      {showDestinationModal && <DestinationModal serverId={serverId} onClose={() => setShowDestinationModal(false)} />}
+      {copyBackup && <CopyModal serverId={serverId} backup={copyBackup} canDelete={canDelete} onClose={() => setCopyBackup(null)} onChanged={() => { invalidate(); setCopyBackup(null); }} />}
     </div>
   );
 }
+

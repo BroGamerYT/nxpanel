@@ -31,5 +31,5 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 
 - [ ] Steam-Guard „Testen“ für die zwei Steam-Konten (nur der Besitzer kann den Code bestätigen)
 - [ ] ARK und TeamSpeak mit echten Spielern
-- [ ] Hetzner-DNS und S3-Backup-Ziel mit echten Zugangsdaten testen
+- [ ] Hetzner-DNS testen; externe Speicher (S3, FTP/FTPS, SMB, SFTP-NAS) mit echten Zugangsdaten und einem echten Backup testen
 - [ ] Oberfläche in allen Bereichen im Browser durchgehen
