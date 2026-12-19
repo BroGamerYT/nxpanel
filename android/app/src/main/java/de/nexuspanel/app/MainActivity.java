@@ -803,7 +803,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlLp.leftMargin = dp(6);
-        reloadBtn.setOnClickListener(v -> webView.reload());
+        reloadBtn.setOnClickListener(v -> {
+            autoLoginAttemptedForSession = false;
+            webView.reload();
+        });
         bar.addView(reloadBtn, rlLp);
 
         Button switchBtn = makeSmallButton("Server", COLOR_AMBER, COLOR_AMBER_INK);
@@ -947,8 +950,8 @@ public class MainActivity extends Activity {
         autoLoginAttemptedForSession = true;
         String uJson = JSONObject.quote(activeProfile.username);
         String pJson = JSONObject.quote(activeProfile.password);
-        // SPA-faehiger Auto-Login: wartet auf clientseitige Weiterleitung nach /login,
-        // findet #login / #pw (auch ohne explizites type="text") und klickt nach React-State-Update auf Anmelden.
+        // SPA-faehiger Auto-Login: NexusPanel rendert <Login /> direkt unter "/" (ohne /login-URL),
+        // daher direkt auf die Felder #login & #pw warten und nach React-State-Update auf Anmelden klicken.
         String js = "(function(){"
                 + "if(window.__nxpAutoLoginDone)return;"
                 + "var setVal=function(el,val){if(!el)return;"
@@ -958,10 +961,9 @@ public class MainActivity extends Activity {
                 + "el.dispatchEvent(new Event('change',{bubbles:true}));};"
                 + "var tries=0;"
                 + "var timer=setInterval(function(){"
-                + "tries++;if(tries>32||window.__nxpAutoLoginDone){clearInterval(timer);return;}"
-                + "if(window.location.pathname.indexOf('/login')===-1)return;"
-                + "var u=document.querySelector('#login,input[autocomplete*=\"username\"],input[name=\"username\"],input[type=\"text\"]');"
-                + "var p=document.querySelector('#pw,input[type=\"password\"]');"
+                + "tries++;if(tries>40||window.__nxpAutoLoginDone){clearInterval(timer);return;}"
+                + "var u=document.getElementById('login');"
+                + "var p=document.getElementById('pw');"
                 + "if(!u||!p)return;"
                 + "clearInterval(timer);window.__nxpAutoLoginDone=true;"
                 + "setVal(u," + uJson + ");setVal(p," + pJson + ");"
