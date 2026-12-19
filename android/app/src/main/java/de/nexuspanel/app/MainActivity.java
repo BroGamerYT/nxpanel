@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -86,8 +87,9 @@ public class MainActivity extends Activity {
     private WebView webView;
 
     private ProfileStore.ServerProfile activeProfile;
-    private boolean autoLoginAttemptedForSession = false;
     private boolean unlocked = false;
+    private long lastBiometricSuccessMs = 0L;
+    private boolean biometricPromptActive = false;
     private String pendingProfileId = null;
     private ValueCallback<Uri[]> fileUploadCallback;
 
@@ -278,16 +280,29 @@ public class MainActivity extends Activity {
     }
 
     private void triggerBiometricUnlock() {
+        runBiometricPrompt(
+                "NexusPanel Anmeldung",
+                "Mit Fingerabdruck oder Geräte-PIN fortfahren",
+                () -> {
+                    unlocked = true;
+                    lastBiometricSuccessMs = System.currentTimeMillis();
+                    lockView.setVisibility(View.GONE);
+                    proceedAfterUnlock();
+                }
+        );
+    }
+
+    private void runBiometricPrompt(String title, String subtitle, Runnable onSuccess) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            unlocked = true;
-            lockView.setVisibility(View.GONE);
-            proceedAfterUnlock();
+            onSuccess.run();
             return;
         }
+        if (biometricPromptActive) return;
+        biometricPromptActive = true;
         try {
             BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this)
-                    .setTitle("NexusPanel Anmeldung")
-                    .setSubtitle("Mit Fingerabdruck oder Geräte-PIN fortfahren");
+                    .setTitle(title)
+                    .setSubtitle(subtitle);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 builder.setAllowedAuthenticators(
                         BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -295,7 +310,7 @@ public class MainActivity extends Activity {
                                 | BiometricManager.Authenticators.DEVICE_CREDENTIAL
                 );
             } else {
-                builder.setNegativeButton("Abbrechen", getMainExecutor(), (d, w) -> {});
+                builder.setNegativeButton("Abbrechen", getMainExecutor(), (d, w) -> biometricPromptActive = false);
             }
 
             BiometricPrompt prompt = builder.build();
@@ -305,25 +320,30 @@ public class MainActivity extends Activity {
                     new BiometricPrompt.AuthenticationCallback() {
                         @Override
                         public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                            unlocked = true;
-                            lockView.setVisibility(View.GONE);
-                            proceedAfterUnlock();
+                            biometricPromptActive = false;
+                            lastBiometricSuccessMs = System.currentTimeMillis();
+                            onSuccess.run();
                         }
 
                         @Override
                         public void onAuthenticationError(int errorCode, CharSequence errString) {
+                            biometricPromptActive = false;
                             if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
                                     && errorCode != BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
                                 Toast.makeText(MainActivity.this, errString, Toast.LENGTH_SHORT).show();
                             }
                         }
+
+                        @Override
+                        public void onAuthenticationFailed() {
+                            // System zeigt selbst Feedback, Prompt bleibt offen
+                        }
                     }
             );
         } catch (Exception e) {
-            Toast.makeText(this, "Biometrie nicht verfügbar – entsperre direkt.", Toast.LENGTH_SHORT).show();
-            unlocked = true;
-            lockView.setVisibility(View.GONE);
-            proceedAfterUnlock();
+            biometricPromptActive = false;
+            Toast.makeText(this, "Biometrie nicht verfügbar – fahre direkt fort.", Toast.LENGTH_SHORT).show();
+            onSuccess.run();
         }
     }
 
@@ -803,10 +823,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rlLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlLp.leftMargin = dp(6);
-        reloadBtn.setOnClickListener(v -> {
-            autoLoginAttemptedForSession = false;
-            webView.reload();
-        });
+        reloadBtn.setOnClickListener(v -> webView.reload());
         bar.addView(reloadBtn, rlLp);
 
         Button switchBtn = makeSmallButton("Server", COLOR_AMBER, COLOR_AMBER_INK);
@@ -842,6 +859,7 @@ public class MainActivity extends Activity {
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+        webView.addJavascriptInterface(new AutoLoginBridge(), "NexusApp");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -930,8 +948,30 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
+    private final class AutoLoginBridge {
+        @JavascriptInterface
+        public void onLoginScreenDetected() {
+            runOnUiThread(() -> {
+                if (activeProfile == null) return;
+                if (activeProfile.username.isEmpty() || activeProfile.password.isEmpty()) return;
+                if (webContainer.getVisibility() != View.VISIBLE) return;
+
+                boolean recentlyUnlocked = (System.currentTimeMillis() - lastBiometricSuccessMs) < 15_000L;
+                if (notifSettings.isBiometricLoginEnabled() && !recentlyUnlocked) {
+                    runBiometricPrompt(
+                            "Erneut bei NexusPanel anmelden",
+                            "Sitzung abgelaufen – mit Fingerabdruck automatisch einloggen",
+                            () -> injectAutoLoginFill(webView)
+                    );
+                } else {
+                    injectAutoLoginFill(webView);
+                }
+            });
+        }
+    }
+
     private void tryAutoLogin(WebView view, String url) {
-        if (autoLoginAttemptedForSession || activeProfile == null) return;
+        if (activeProfile == null) return;
         if (activeProfile.username.isEmpty() || activeProfile.password.isEmpty()) return;
         if (url == null) return;
 
@@ -947,37 +987,51 @@ public class MainActivity extends Activity {
             return;
         }
 
-        autoLoginAttemptedForSession = true;
+        // Dauerhafter SPA-Watcher: erkennt den Login-Screen beim ersten Laden UND nach einem
+        // Server-Update / Session-Ablauf (auch ohne Seiten-Reload) und meldet ihn an Android.
+        String watcherJs = "(function(){"
+                + "if(window.__nxpLoginWatcher)return;"
+                + "window.__nxpLoginWatcher=setInterval(function(){"
+                + "var u=document.getElementById('login');"
+                + "var p=document.getElementById('pw');"
+                + "if(u&&p){"
+                + "  if(!window.__nxpLoginRequested){"
+                + "    window.__nxpLoginRequested=true;"
+                + "    if(window.NexusApp&&window.NexusApp.onLoginScreenDetected){"
+                + "      window.NexusApp.onLoginScreenDetected();"
+                + "    }"
+                + "  }"
+                + "}else{"
+                + "  window.__nxpLoginRequested=false;"
+                + "}"
+                + "},500);})();";
+        view.evaluateJavascript(watcherJs, null);
+    }
+
+    private void injectAutoLoginFill(WebView view) {
+        if (activeProfile == null || view == null) return;
+        if (activeProfile.username.isEmpty() || activeProfile.password.isEmpty()) return;
         String uJson = JSONObject.quote(activeProfile.username);
         String pJson = JSONObject.quote(activeProfile.password);
-        // SPA-faehiger Auto-Login: NexusPanel rendert <Login /> direkt unter "/" (ohne /login-URL),
-        // daher direkt auf die Felder #login & #pw warten und nach React-State-Update auf Anmelden klicken.
         String js = "(function(){"
-                + "if(window.__nxpAutoLoginDone)return;"
                 + "var setVal=function(el,val){if(!el)return;"
                 + "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
                 + "setter.call(el,val);"
                 + "el.dispatchEvent(new Event('input',{bubbles:true}));"
                 + "el.dispatchEvent(new Event('change',{bubbles:true}));};"
-                + "var tries=0;"
-                + "var timer=setInterval(function(){"
-                + "tries++;if(tries>40||window.__nxpAutoLoginDone){clearInterval(timer);return;}"
                 + "var u=document.getElementById('login');"
                 + "var p=document.getElementById('pw');"
                 + "if(!u||!p)return;"
-                + "clearInterval(timer);window.__nxpAutoLoginDone=true;"
                 + "setVal(u," + uJson + ");setVal(p," + pJson + ");"
                 + "setTimeout(function(){"
                 + "var btn=document.querySelector('form button[type=\"submit\"],button[type=\"submit\"]');"
                 + "if(btn)btn.click();"
-                + "},150);"
-                + "},250);})();";
+                + "},150);})();";
         view.evaluateJavascript(js, null);
     }
 
     private void connectToProfile(ProfileStore.ServerProfile profile) {
         activeProfile = profile;
-        autoLoginAttemptedForSession = false;
         store.setLastProfileId(profile.id);
         activeServerTitle.setText(profile.name.isEmpty() ? profile.url : profile.name);
         pickerWrapper.setVisibility(View.GONE);
