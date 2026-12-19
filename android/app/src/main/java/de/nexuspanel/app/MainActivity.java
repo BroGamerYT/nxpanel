@@ -930,21 +930,46 @@ public class MainActivity extends Activity {
     private void tryAutoLogin(WebView view, String url) {
         if (autoLoginAttemptedForSession || activeProfile == null) return;
         if (activeProfile.username.isEmpty() || activeProfile.password.isEmpty()) return;
-        if (url == null || !url.contains("/login")) return;
+        if (url == null) return;
+
+        // Nur auf der eigenen Server-Domain ausfuehren (nicht auf externen Seiten wie Steam)
+        try {
+            Uri current = Uri.parse(url);
+            Uri base = Uri.parse(activeProfile.url);
+            if (current.getHost() == null || base.getHost() == null
+                    || !current.getHost().equalsIgnoreCase(base.getHost())) {
+                return;
+            }
+        } catch (Exception ignored) {
+            return;
+        }
 
         autoLoginAttemptedForSession = true;
         String uJson = JSONObject.quote(activeProfile.username);
         String pJson = JSONObject.quote(activeProfile.password);
+        // SPA-faehiger Auto-Login: wartet auf clientseitige Weiterleitung nach /login,
+        // findet #login / #pw (auch ohne explizites type="text") und klickt nach React-State-Update auf Anmelden.
         String js = "(function(){"
+                + "if(window.__nxpAutoLoginDone)return;"
                 + "var setVal=function(el,val){if(!el)return;"
                 + "var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;"
-                + "setter.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));};"
+                + "setter.call(el,val);"
+                + "el.dispatchEvent(new Event('input',{bubbles:true}));"
+                + "el.dispatchEvent(new Event('change',{bubbles:true}));};"
+                + "var tries=0;"
+                + "var timer=setInterval(function(){"
+                + "tries++;if(tries>32||window.__nxpAutoLoginDone){clearInterval(timer);return;}"
+                + "if(window.location.pathname.indexOf('/login')===-1)return;"
+                + "var u=document.querySelector('#login,input[autocomplete*=\"username\"],input[name=\"username\"],input[type=\"text\"]');"
+                + "var p=document.querySelector('#pw,input[type=\"password\"]');"
+                + "if(!u||!p)return;"
+                + "clearInterval(timer);window.__nxpAutoLoginDone=true;"
+                + "setVal(u," + uJson + ");setVal(p," + pJson + ");"
                 + "setTimeout(function(){"
-                + "var u=document.querySelector('input[type=\"text\"],input[name=\"username\"],input[autocomplete=\"username\"]');"
-                + "var p=document.querySelector('input[type=\"password\"]');"
-                + "if(u&&p&&!u.value){setVal(u," + uJson + ");setVal(p," + pJson + ");"
-                + "var btn=document.querySelector('button[type=\"submit\"]');if(btn)btn.click();}"
-                + "},450);})();";
+                + "var btn=document.querySelector('form button[type=\"submit\"],button[type=\"submit\"]');"
+                + "if(btn)btn.click();"
+                + "},150);"
+                + "},250);})();";
         view.evaluateJavascript(js, null);
     }
 
