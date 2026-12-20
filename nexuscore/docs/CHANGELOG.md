@@ -2,6 +2,16 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.39] – 2026-12-20 – Tunnel: Live-Konsole und Flusssteuerung (T2)
+
+### Neu
+- **Datenströme durch den Tunnel:** Zusätzlich zu einzelnen Anfragen kennt der Tunnel jetzt Ströme (OPEN/DATA/CLOSE). Jeder Strom hat ein eigenes Fenster (64 KiB). Wartet beim Knoten mehr als 256 KiB auf Freigabe, oder hält sich ein Knoten nicht ans Fenster, wird nur dieser eine Strom beendet (Grund „slow“) – der Tunnel und die anderen Ströme laufen weiter. Höchstens 16 offene Ströme je Knoten.
+- **Live-Konsole für Tunnel-Knoten:** `GET /api/v1/admin/hosts/:id/servers/:serverId/console` (WebSocket, nur Admin) zeigt die letzten Zeilen, dann jede neue Zeile und jeden Statuswechsel des Servers auf dem Knoten. Befehle (`{type:'command', data}`) gehen über den Tunnel zurück und werden protokolliert.
+- Über den Tunnel erreichbar sind jetzt zusätzlich Konsolen-Verlauf (`logs`) und Befehle (`command`) eines Servers; Dateien, Konto und Updates des Knotens bleiben gesperrt.
+
+### Hinweise
+- Die Oberfläche hat noch keine Konsolenansicht für Tunnel-Server; die Schnittstelle steht und ist getestet.
+
 ## [0.3.38] – 2026-12-20 – Tunnel für Knoten hinter dem Router (Grundgerüst T1 fertig)
 
 ### Neu

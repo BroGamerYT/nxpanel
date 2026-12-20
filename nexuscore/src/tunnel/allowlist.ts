@@ -12,6 +12,8 @@ const RULES: Array<{ method: string; path: RegExp }> = [
   { method: 'POST', path: /^\/core\/v1\/servers\/from-egg$/ },
   { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/(start|stop|kill)$`) },
   { method: 'GET', path: new RegExp(`^/core/v1/servers/${ID}/stats$`) },
+  { method: 'GET', path: new RegExp(`^/core/v1/servers/${ID}/logs$`) },
+  { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/command$`) },
 ];
 
 export function isTunnelAllowed(method: string, url: string): boolean {

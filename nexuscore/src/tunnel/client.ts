@@ -1,6 +1,7 @@
 import { WebSocket } from 'ws';
 import { CloseCode, FrameType, PROTOCOL_VERSION, TunnelProtocolError, decodeFrame, encodeFrame, parseJson } from './frame.js';
 import { isTunnelAllowed } from './allowlist.js';
+import { CHUNK_BYTES, MAX_QUEUE, MAX_STREAMS, STREAM_WINDOW, type StreamCloseReason, type StreamOpeners } from './streams.js';
 
 /**
  * Knoten-Seite des Tunnels (Spezifikation 4): baut die Verbindung zum Master selbst auf (ausgehend, der Master ruft den
@@ -29,6 +30,8 @@ export interface TunnelClientOptions {
   nodeId: string;
   coreVersion: string;
   inject: (req: InjectRequest) => Promise<InjectResult>;
+  /** Quellen fuer Datenstroeme (Konsole ...). Ohne Angabe lehnt der Knoten jeden Strom ab. */
+  streams?: StreamOpeners;
   allowInsecure?: boolean;
   /** Ohne Lebenszeichen des Masters so lange gilt die Verbindung als tot. */
   deadAfterMs?: number;
@@ -46,7 +49,17 @@ export function backoffDelay(attempt: number, random: () => number = Math.random
 
 const isLoopback = (host: string): boolean => host === 'localhost' || host === '[::1]' || /^127\./.test(host);
 
+interface OutStream {
+  credit: number;
+  queue: Buffer[];
+  queued: number;
+  cleanup: (() => void) | null;
+  closed: boolean;
+  flush?: () => void;
+}
+
 export class TunnelClient {
+  private readonly out = new Map<number, OutStream>();
   private ws: WebSocket | null = null;
   private attempt = 0;
   private retry: NodeJS.Timeout | null = null;
@@ -80,6 +93,7 @@ export class TunnelClient {
     if (this.retry) clearTimeout(this.retry);
     if (this.watchdog) clearInterval(this.watchdog);
     this.retry = this.watchdog = null;
+    this.dropStreams();
     const ws = this.ws;
     this.ws = null;
     if (ws) {
@@ -116,6 +130,12 @@ export class TunnelClient {
           ws.send(encodeFrame(FrameType.PONG, f.streamId, f.payload));
         } else if (f.type === FrameType.REQ) {
           void this.handleRequest(ws, f.streamId, f.payload);
+        } else if (f.type === FrameType.OPEN) {
+          void this.openStream(ws, f.streamId, f.payload);
+        } else if (f.type === FrameType.WINDOW) {
+          this.grant(ws, f.streamId, f.payload);
+        } else if (f.type === FrameType.CLOSE) {
+          this.endStream(ws, f.streamId, null);
         } else if (f.type !== FrameType.PONG) {
           throw new TunnelProtocolError(`Rahmentyp ${f.type} nicht vorgesehen`);
         }
@@ -129,6 +149,7 @@ export class TunnelClient {
     ws.on('close', (code: number) => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.dropStreams();
       if (this.watchdog) clearInterval(this.watchdog);
       this.watchdog = null;
       if (this.stopped) return;
@@ -159,6 +180,85 @@ export class TunnelClient {
     const delay = backoffDelay(this.attempt++, this.o.random, this.o.backoffBaseMs, this.o.backoffMaxMs);
     this.retry = setTimeout(() => this.connect(), delay);
     this.retry.unref();
+  }
+
+  /** Verbindung weg oder Knoten beendet: alle Quellen aufraeumen, damit nichts am Event-Bus haengen bleibt. */
+  private dropStreams(): void {
+    for (const st of this.out.values()) {
+      st.closed = true;
+      st.cleanup?.();
+    }
+    this.out.clear();
+  }
+
+  private send(ws: WebSocket, type: number, id: number, payload: Buffer | string): void {
+    if (ws.readyState === WebSocket.OPEN) ws.send(encodeFrame(type as 7, id, payload));
+  }
+
+  /** Beendet einen Strom. `reason` null: die Gegenseite hat geschlossen, es wird nichts zurueckgeschickt. */
+  private endStream(ws: WebSocket, id: number, reason: StreamCloseReason | null): void {
+    const st = this.out.get(id);
+    if (!st) return;
+    this.out.delete(id);
+    st.closed = true;
+    st.queue = [];
+    st.cleanup?.();
+    if (reason) this.send(ws, FrameType.CLOSE, id, JSON.stringify({ reason }));
+  }
+
+  private async openStream(ws: WebSocket, id: number, payload: Buffer): Promise<void> {
+    const fail = (reason: StreamCloseReason): void => this.send(ws, FrameType.CLOSE, id, JSON.stringify({ reason }));
+    const req = parseJson<{ kind?: unknown; params?: unknown }>(payload);
+    if (!req || typeof req.kind !== 'string') return fail('bad_params');
+    const opener = this.o.streams && Object.hasOwn(this.o.streams, req.kind) ? this.o.streams[req.kind] : undefined;
+    if (!opener) return fail('unknown_kind');
+    if (this.out.has(id)) return fail('bad_params');
+    if (this.out.size >= MAX_STREAMS) return fail('too_many');
+    const params = req.params && typeof req.params === 'object' && !Array.isArray(req.params) ? (req.params as Record<string, unknown>) : {};
+    const st: OutStream = { credit: STREAM_WINDOW, queue: [], queued: 0, cleanup: null, closed: false };
+    this.out.set(id, st);
+    const flush = (): void => {
+      while (!st.closed && st.queue.length > 0 && st.credit > 0) {
+        const head = st.queue[0]!;
+        const n = Math.min(head.length, st.credit, CHUNK_BYTES);
+        this.send(ws, FrameType.DATA, id, head.subarray(0, n));
+        st.credit -= n;
+        st.queued -= n;
+        if (n === head.length) st.queue.shift();
+        else st.queue[0] = head.subarray(n);
+      }
+    };
+    st.flush = flush;
+    const sink = {
+      push: (data: string | Buffer): void => {
+        if (st.closed) return;
+        const buf = typeof data === 'string' ? Buffer.from(data, 'utf8') : data;
+        if (buf.length === 0) return;
+        // Zu viel wartet auf die Gegenseite: nur diesen Strom beenden
+        if (st.queued + buf.length > MAX_QUEUE) return this.endStream(ws, id, 'slow');
+        st.queue.push(buf);
+        st.queued += buf.length;
+        flush();
+      },
+      end: (reason: StreamCloseReason = 'ended'): void => this.endStream(ws, id, reason),
+    };
+    try {
+      const res = await opener(params, sink);
+      if (typeof res === 'string') return this.endStream(ws, id, res);
+      if (st.closed) return res();
+      st.cleanup = res;
+    } catch {
+      this.endStream(ws, id, 'closed');
+    }
+  }
+
+  private grant(ws: WebSocket, id: number, payload: Buffer): void {
+    const st = this.out.get(id);
+    const n = parseJson<{ credit?: unknown }>(payload)?.credit;
+    if (!st || typeof n !== 'number' || !Number.isInteger(n) || n <= 0) return;
+    st.credit = Math.min(st.credit + n, STREAM_WINDOW);
+    st.flush?.();
+    void ws;
   }
 
   private async handleRequest(ws: WebSocket, streamId: number, payload: Buffer): Promise<void> {

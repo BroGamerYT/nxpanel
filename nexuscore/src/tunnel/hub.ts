@@ -1,4 +1,5 @@
 import type { WebSocket } from 'ws';
+import { MAX_STREAMS, STREAM_WINDOW, type StreamCloseReason } from './streams.js';
 import { CloseCode, FrameType, PROTOCOL_VERSION, TunnelProtocolError, decodeFrame, encodeFrame, parseJson } from './frame.js';
 
 /**
@@ -27,6 +28,23 @@ export interface TunnelNodeView {
   lastSeenAt: string;
   /** Rundlaufzeit des letzten Lebenszeichens in ms (null, solange noch keins zurueck ist). */
   rttMs: number | null;
+}
+
+/** Ein offener Datenstrom (Konsole ...) aus Sicht des Masters. */
+export interface TunnelStream {
+  readonly id: number;
+  /** Gibt `bytes` frei, damit der Knoten weiterschickt. Ohne Freigabe stoppt nur dieser Strom (Flusssteuerung). */
+  ack(bytes: number): void;
+  close(): void;
+}
+export interface StreamHandlers {
+  /** Neue Daten. Der Aufrufer gibt sie mit `ack(data.length)` frei, sobald er sie verarbeitet hat. */
+  onData: (data: Buffer, ack: () => void) => void;
+  onClose: (reason: StreamCloseReason) => void;
+}
+interface OpenStream extends StreamHandlers {
+  /** Bytes, die der Knoten geschickt hat und die noch nicht freigegeben sind. */
+  unacked: number;
 }
 
 export class TunnelError extends Error {
@@ -69,6 +87,7 @@ interface Session {
   rttMs: number | null;
   nextStream: number;
   pending: Map<number, Pending>;
+  streams: Map<number, OpenStream>;
   timer: NodeJS.Timeout;
 }
 
@@ -151,6 +170,7 @@ export class TunnelHub {
       rttMs: null,
       nextStream: 1,
       pending: new Map(),
+      streams: new Map(),
       timer: setInterval(() => this.tick(s), this.o.pingIntervalMs),
     };
     s.timer.unref();
@@ -193,6 +213,32 @@ export class TunnelHub {
         else p.resolve({ status: r.status, headers: r.headers ?? {}, body: typeof r.body === 'string' ? r.body : '' });
         return;
       }
+      case FrameType.DATA: {
+        const st = s.streams.get(f.streamId);
+        if (!st) return; // Strom ist schon geschlossen, Nachzuegler
+        st.unacked += f.payload.length;
+        // Mehr als das Fenster erlaubt: dieser Knoten haelt sich nicht an die Flusssteuerung - nur der Strom endet
+        if (st.unacked > STREAM_WINDOW) return this.endStream(s, f.streamId, 'slow', true);
+        const len = f.payload.length;
+        let acked = false;
+        st.onData(f.payload, () => {
+          if (acked) return;
+          acked = true;
+          if (!s.streams.has(f.streamId)) return;
+          st.unacked -= len;
+          try {
+            s.socket.send(encodeFrame(FrameType.WINDOW, f.streamId, JSON.stringify({ credit: len })));
+          } catch {
+            /* Tunnel reisst, drop folgt */
+          }
+        });
+        return;
+      }
+      case FrameType.CLOSE: {
+        const reason = parseJson<{ reason?: string }>(f.payload)?.reason;
+        this.endStream(s, f.streamId, (typeof reason === 'string' ? reason : 'closed') as StreamCloseReason, false);
+        return;
+      }
       default:
         throw new TunnelProtocolError(`Rahmentyp ${f.type} ist in dieser Version nicht vorgesehen`);
     }
@@ -207,6 +253,7 @@ export class TunnelHub {
       p.reject(new TunnelError(`Tunnel getrennt: ${reason}`, 'closed'));
     }
     s.pending.clear();
+    for (const id of [...s.streams.keys()]) this.endStream(s, id, 'tunnel_closed', false);
     this.o.onChange?.({ type: 'disconnected', nodeId: s.nodeId });
   }
 
@@ -252,6 +299,60 @@ export class TunnelHub {
         reject(new TunnelError(`Senden fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`, 'closed'));
       }
     });
+  }
+
+  private endStream(s: Session, id: number, reason: StreamCloseReason, notify: boolean): void {
+    const st = s.streams.get(id);
+    if (!st) return;
+    s.streams.delete(id);
+    if (notify) {
+      try {
+        s.socket.send(encodeFrame(FrameType.CLOSE, id, JSON.stringify({ reason })));
+      } catch {
+        /* Tunnel reisst */
+      }
+    }
+    try {
+      st.onClose(reason);
+    } catch {
+      /* Fehler des Aufrufers duerfen den Tunnel nicht stoeren */
+    }
+  }
+
+  /** Oeffnet einen Datenstrom (z. B. `console`) auf dem Knoten. Abgelehnt wird mit onClose-Grund, nicht mit Ausnahme. */
+  openStream(nodeId: string, kind: string, params: Record<string, unknown>, handlers: StreamHandlers): TunnelStream | null {
+    const s = this.sessions.get(nodeId);
+    if (!s) {
+      handlers.onClose('tunnel_closed');
+      return null;
+    }
+    if (s.streams.size >= MAX_STREAMS) {
+      handlers.onClose('too_many');
+      return null;
+    }
+    const id = s.nextStream;
+    s.nextStream = s.nextStream >= 0xfffffffe ? 1 : s.nextStream + 1;
+    s.streams.set(id, { ...handlers, unacked: 0 });
+    try {
+      s.socket.send(encodeFrame(FrameType.OPEN, id, JSON.stringify({ kind, params })));
+    } catch {
+      this.endStream(s, id, 'tunnel_closed', false);
+      return null;
+    }
+    return {
+      id,
+      ack: (bytes) => {
+        const st = s.streams.get(id);
+        if (!st || bytes <= 0) return;
+        st.unacked = Math.max(0, st.unacked - bytes);
+        try {
+          s.socket.send(encodeFrame(FrameType.WINDOW, id, JSON.stringify({ credit: bytes })));
+        } catch {
+          /* Tunnel reisst */
+        }
+      },
+      close: () => this.endStream(s, id, 'closed', true),
+    };
   }
 
   /** Schliesst alle Verbindungen (Herunterfahren). */

@@ -55,15 +55,15 @@ describe('Rahmen', () => {
 
 describe('Allowlist', () => {
   it('erlaubt nur die festgelegten Routen', () => {
-    for (const [m, u] of [['GET', '/core/v1/info'], ['GET', '/core/v1/servers'], ['GET', '/core/v1/servers?x=1'], ['POST', '/core/v1/servers/from-egg'], ['POST', '/core/v1/servers/abc-1/start'], ['POST', '/core/v1/servers/abc-1/stop'], ['POST', '/core/v1/servers/abc-1/kill'], ['GET', '/core/v1/servers/abc-1/stats']] as const) {
+    for (const [m, u] of [['GET', '/core/v1/info'], ['GET', '/core/v1/servers'], ['GET', '/core/v1/servers?x=1'], ['POST', '/core/v1/servers/from-egg'], ['POST', '/core/v1/servers/abc-1/start'], ['POST', '/core/v1/servers/abc-1/stop'], ['POST', '/core/v1/servers/abc-1/kill'], ['GET', '/core/v1/servers/abc-1/stats'], ['GET', '/core/v1/servers/abc-1/logs'], ['POST', '/core/v1/servers/abc-1/command']] as const) {
       expect(isTunnelAllowed(m, u), `${m} ${u}`).toBe(true);
     }
   });
   it('weist alles andere ab, auch getarnte Pfade', () => {
     for (const [m, u] of [
       ['GET', '/api/v1/servers'], ['GET', '/api/panel/servers'], ['GET', '/core/v1/tunnel'], ['GET', '/core/v1/tunnel/nodes'], ['POST', '/core/v1/pair'],
-      ['POST', '/core/v1/servers'], ['DELETE', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc'], ['POST', '/core/v1/servers/abc/command'],
-      ['GET', '/core/v1/servers/abc/logs'], ['GET', '/core/v1/stream'], ['GET', '/core/v1/servers/abc/files'], ['POST', '/core/v1/info'], ['PUT', '/core/v1/servers/from-egg'],
+      ['POST', '/core/v1/servers'], ['DELETE', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc/command'],
+      ['POST', '/core/v1/servers/abc/logs'], ['GET', '/core/v1/stream'], ['GET', '/core/v1/servers/abc/files'], ['POST', '/core/v1/info'], ['PUT', '/core/v1/servers/from-egg'],
       ['GET', '/core/v1/servers/../../api/v1/servers'], ['POST', '/core/v1/servers/../servers/x/start'], ['GET', '/core/v1/%2e%2e/api/v1/servers'], ['GET', '/core/v1/%252e%252e/api/v1/x'],
       ['GET', '//core/v1/servers'], ['GET', '/core//v1/servers'], ['GET', '/core\\v1\\servers'], ['GET', '/CORE/V1/SERVERS'], ['GET', 'core/v1/servers'], ['GET', 'http://x/core/v1/servers'],
       ['POST', '/core/v1/servers/a b/start'], ['POST', '/core/v1/servers/a/b/start'], ['GET', `/core/v1/servers?${'a'.repeat(3000)}`], ['GET', ''],

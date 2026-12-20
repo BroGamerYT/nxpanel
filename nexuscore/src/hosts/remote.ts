@@ -27,6 +27,7 @@ export interface TunnelLink {
   request(nodeId: string, req: { method: string; url: string; headers?: Record<string, string>; body?: string | null }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
   isOnline(nodeId: string): boolean;
   list(): Array<{ nodeId: string; coreVersion: string; connectedAt: string; lastSeenAt: string; rttMs: number | null }>;
+  openStream(nodeId: string, kind: string, params: Record<string, unknown>, handlers: { onData: (data: Buffer, ack: () => void) => void; onClose: (reason: string) => void }): { close(): void } | null;
 }
 const TUNNEL_PREFIX = 'tunnel://';
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -320,6 +321,24 @@ export class RemoteHosts {
   async power(id: string, serverId: string, action: PowerAction): Promise<void> {
     const rec = this.require(id);
     await this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/${action}`, { method: 'POST' });
+  }
+
+  /**
+   * Live-Konsole eines Servers auf einem Tunnel-Knoten. Nur Tunnel-Hosts: bei direkt gekoppelten Cores bleibt die Konsole
+   * auf deren eigener Oberflaeche. Liefert eine Funktion zum Schliessen.
+   */
+  openConsole(id: string, serverId: string, handlers: { onData: (data: Buffer, ack: () => void) => void; onClose: (reason: string) => void }): () => void {
+    const rec = this.require(id);
+    if (rec.kind !== 'tunnel' || !this.io.tunnel) throw new HostError('Die Live-Konsole gibt es nur für Knoten im Tunnel.', 400, 'not_tunnel');
+    const nodeId = rec.address.slice(TUNNEL_PREFIX.length);
+    const stream = this.io.tunnel.openStream(nodeId, 'console', { serverId }, handlers);
+    return () => stream?.close();
+  }
+
+  /** Befehl an die Konsole eines Servers auf dem anderen Core. */
+  async command(id: string, serverId: string, command: string): Promise<void> {
+    const rec = this.require(id);
+    await this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/command`, { method: 'POST', body: { command } });
   }
 
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */

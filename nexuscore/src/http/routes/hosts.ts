@@ -144,6 +144,52 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     });
   });
 
+  // Live-Konsole eines Servers auf einem Tunnel-Knoten (WebSocket): Ausgabe als {type:'log'|'status'}, Eingabe {type:'command', data}
+  server.get<{ Params: { id: string; serverId: string } }>('/api/v1/admin/hosts/:id/servers/:serverId/console', { websocket: true }, (socket, req) => {
+    const { id, serverId } = req.params;
+    const bye = (code: number, message: string): void => {
+      socket.send(JSON.stringify({ type: 'error', message }));
+      socket.close(code, message.slice(0, 100));
+    };
+    if (isLocal(id) || !remote.has(id)) return bye(1008, 'Host nicht gefunden');
+    let rest = '';
+    let close: () => void;
+    try {
+      close = remote.openConsole(id, serverId, {
+        onData: (data, ack) => {
+          rest += data.toString('utf8');
+          const lines = rest.split('\n');
+          rest = lines.pop() ?? '';
+          for (const l of lines) if (l.trim()) socket.send(l.replace(/^\{"t":/, '{"type":'));
+          ack();
+        },
+        onClose: (reason) => {
+          if (socket.readyState === socket.OPEN) {
+            socket.send(JSON.stringify({ type: 'closed', reason }));
+            socket.close(1000, reason);
+          }
+        },
+      });
+    } catch (err) {
+      return bye(1011, err instanceof Error ? err.message : 'Fehler');
+    }
+    socket.on('message', (raw) => {
+      let msg: { type?: unknown; data?: unknown };
+      try {
+        msg = JSON.parse(String(raw));
+      } catch {
+        return;
+      }
+      if (msg.type !== 'command' || typeof msg.data !== 'string' || !msg.data.trim() || msg.data.length > 1000) return;
+      const command = msg.data.trim();
+      remote.command(id, serverId, command).then(
+        () => registry.audit('host.server_command', null, 'standalone', { hostId: id, serverId, command: command.slice(0, 200) }),
+        (err: unknown) => socket.send(JSON.stringify({ type: 'error', message: err instanceof Error ? err.message : 'Befehl fehlgeschlagen' })),
+      );
+    });
+    socket.on('close', () => close());
+  });
+
   server.post<{ Params: { id: string; serverId: string }; Body: unknown }>('/api/v1/admin/hosts/:id/servers/:serverId/power', async (req, reply) => {
     if (isLocal(req.params.id)) return localOnly(reply);
     if (!remote.has(req.params.id)) return notFound(reply);

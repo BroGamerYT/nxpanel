@@ -10,6 +10,8 @@ import { EventBus } from './protocol/events.js';
 import { currentPairingPin, timingSafeEqualString, tokenFingerprint } from './protocol/security.js';
 import { TunnelHub } from './tunnel/hub.js';
 import { TunnelClient } from './tunnel/client.js';
+import { consoleOpeners } from './tunnel/streams.js';
+import { serverExists } from './http/routes/actions.js';
 import { CORE_VERSION } from './version.js';
 import { watchServiceStdin } from './system/service-mode.js';
 import { applyPendingRestore } from './backups/core-backup.js';
@@ -157,6 +159,7 @@ async function main(): Promise<void> {
         token: config.tunnelToken,
         nodeId: config.nodeId,
         coreVersion: CORE_VERSION,
+        streams: consoleOpeners(bus, (id) => serverExists(driver, id)),
         // Dieselben Hooks wie jeder Aufruf: Host, Herkunft und Rechte prueft der eigene Core, die Anmeldung setzt er selbst
         inject: async (r) => {
           const res = await server.inject({ method: r.method as 'GET' | 'POST', url: r.url, headers: { ...r.headers, host: 'localhost', authorization: `Bearer ${config.token}` }, ...(r.body !== null ? { payload: r.body } : {}) });

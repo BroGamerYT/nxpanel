@@ -245,6 +245,7 @@ auf Windows, Container-Grenzen auf Linux). Auswahl: manuell oder „geringste La
 **Stand T1 (19.11.2026):** `src/tunnel/` (Rahmen, Allowlist, Hub am Master, Client am Knoten), Route `GET /core/v1/tunnel` (Verbindung, eigene Anmeldung)
 und `GET /core/v1/tunnel/nodes` (Admin). Einschalten: Master `NEXUSCORE_TUNNEL_TOKEN` (mind. 24 Zeichen); Knoten `NEXUSCORE_TUNNEL_URL`
 (`wss://…/core/v1/tunnel`), `NEXUSCORE_TUNNEL_TOKEN`, `NEXUSCORE_NODE_ID`. Ohne diese Werte ist nichts offen und die Route gibt es nicht.
+**Stand T2 (20.12.2026):** Ströme (`OPEN`/`DATA`/`CLOSE`/`WINDOW`) mit Fenster 64 KiB, Warteschlange 256 KiB, höchstens 16 Ströme je Knoten (`src/tunnel/streams.ts`). Quelle `console` am Knoten; Master-Route `GET /api/v1/admin/hosts/:id/servers/:serverId/console` (WebSocket). Offen: Anzeige in der Oberfläche, Live-Werte (Stats) als zweite Quelle.
 **Übergang:** Bis T3 gilt EIN gemeinsames Token für alle Knoten, die Knoten-ID nennt der Knoten selbst. Das ist bewusst nur für Tests im eigenen
 Netz gedacht - kein Freund bekommt es, bevor die Einladung je Knoten (T3) steht. Einstellbar: Lebenszeichen alle 2 s, Ausfall nach 5 s (Frage 1).
 `RemoteHosts` kennt jetzt Tunnel-Knoten (Adresse `tunnel://<id>`, Typ `tunnel`, kein Token): `POST /api/v1/admin/hosts/tunnel` {name, nodeId} trägt einen
