@@ -25,6 +25,7 @@ const patchBody = z.object({
   address: z.string().trim().min(1).max(300).optional(),
   token: z.string().min(1).max(512).optional(),
 });
+const tunnelBody = z.object({ name: z.string().trim().min(1).max(64), nodeId: z.string().trim().min(1).max(64) });
 const powerBody = z.object({ action: z.enum(['start', 'stop', 'kill']) });
 const serverBody = z.object({
   name: z.string().trim().min(1).max(64),
@@ -77,6 +78,19 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
     return guarded(reply, async () => {
       const host = await remote.create(body.data);
+      registry.audit('host.create', null, 'standalone', { name: host.name, address: host.address });
+      return { host };
+    });
+  });
+
+  // Knoten, die sich selbst per Tunnel verbunden haben
+  server.get('/api/v1/admin/hosts/tunnel-nodes', async () => ({ nodes: remote.tunnelNodes() }));
+
+  server.post<{ Body: unknown }>('/api/v1/admin/hosts/tunnel', async (req, reply) => {
+    const body = tunnelBody.safeParse(req.body ?? {});
+    if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
+    return guarded(reply, async () => {
+      const host = await remote.createTunnel(body.data);
       registry.audit('host.create', null, 'standalone', { name: host.name, address: host.address });
       return { host };
     });

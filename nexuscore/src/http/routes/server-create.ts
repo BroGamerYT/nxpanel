@@ -1,6 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ServerInstanceConfig } from '../../types.js';
 import { serverRootFor, resolveInsideRoot, PathOutsideRootError } from '../../protocol/paths.js';
 import { allocatePort } from '../../protocol/ports.js';
@@ -22,22 +23,22 @@ import type { ApiContext } from './api-context.js';
 export function registerServerCreateRoutes(ctx: ApiContext): void {
   const { server, driver, bus, registry, account, installs, policy, imports, eggInstallData, eggPorts, portRangeNow, steamAccounts } = ctx;
 
-  // Server anlegen (POST /api/v1/servers)
-  server.post<{
-    Body: {
-      name: string;
-      eggId: string;
-      ramMb?: number;
-      cpuPercent?: number;
-      diskMb?: number;
-      variables?: Record<string, string>;
-      imageKey?: string;
-      /** Archiv im Import-Ordner: die Daten werden nach dem Anlegen (und der Installation) uebernommen. */
-      importFile?: string;
-      /** Steam-Konto fuer Spiele, die ein Konto zum Laden brauchen (eigenes oder freigegebenes). */
-      steamAccountId?: string;
-    };
-  }>('/api/v1/servers', async (req, reply) => {
+  // Server anlegen: POST /api/v1/servers (Oberflaeche) und POST /core/v1/servers/from-egg (Master).
+  // Ein Core im Knoten-Modus sperrt /api/v1 - der Master legt dort ueber das Kernprotokoll an.
+  type CreateBody = {
+    name: string;
+    eggId: string;
+    ramMb?: number;
+    cpuPercent?: number;
+    diskMb?: number;
+    variables?: Record<string, string>;
+    imageKey?: string;
+    /** Archiv im Import-Ordner: die Daten werden nach dem Anlegen (und der Installation) uebernommen. */
+    importFile?: string;
+    /** Steam-Konto fuer Spiele, die ein Konto zum Laden brauchen (eigenes oder freigegebenes). */
+    steamAccountId?: string;
+  };
+  const createServerHandler = async (req: FastifyRequest<{ Body: CreateBody }>, reply: FastifyReply) => {
     const { name, eggId, ramMb, cpuPercent, variables, imageKey, importFile, steamAccountId } = req.body;
     if (!name || !eggId) {
       return reply.status(400).send({ error: 'Name und Game sind erforderlich.' });
@@ -236,5 +237,8 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
         shortId: id.slice(0, 8),
       },
     });
-  });
+  };
+
+  server.post<{ Body: CreateBody }>('/api/v1/servers', createServerHandler);
+  server.post<{ Body: CreateBody }>('/core/v1/servers/from-egg', createServerHandler);
 }

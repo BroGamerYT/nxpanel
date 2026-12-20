@@ -4,6 +4,7 @@ import type { ServerRegistry } from '../../store/registry.js';
 import type { ServerInstanceConfig } from '../../types.js';
 import { serverConfigSchema } from './schema.js';
 import { PathOutsideRootError, resolveInstancePaths, serverRootFor } from '../../protocol/paths.js';
+import { loadEggs } from '../../eggs/loader.js';
 
 /**
  * Serververwaltung: Liste und Registrierung.
@@ -19,7 +20,20 @@ export function registerServerRoutes(
 ): void {
   server.get('/core/v1/servers', async () => {
     const states = await driver.listServers();
-    return { servers: states };
+    const eggs = await loadEggs();
+    // Name und Spiel kommen aus der Registry: der Master zeigt sie an, ohne /api/v1 zu brauchen
+    // (im Knoten-Modus gesperrt). Der Status der dem Treiber bekannten Server bleibt unveraendert.
+    const describe = (base: { id: string; status: string }, c: ServerInstanceConfig | undefined) => {
+      const eggName = c?.game ? (eggs.find((e) => e.id === c.game)?.name ?? c.game) : undefined;
+      return { ...base, ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}) };
+    };
+    const known = new Set(states.map((s) => s.id));
+    // Ein Server in der Installation ist beim Treiber noch nicht angemeldet, steht aber in der Registry
+    const pending = registry
+      .list()
+      .filter((c) => !known.has(c.id))
+      .map((c) => describe({ id: c.id, status: c.install?.state === 'installing' ? 'installing' : c.install?.state === 'failed' ? 'install_failed' : 'offline' }, c));
+    return { servers: [...states.map((s) => describe(s, registry.get(s.id))), ...pending] };
   });
 
   server.post<{ Body: unknown }>('/core/v1/servers', async (req, reply) => {

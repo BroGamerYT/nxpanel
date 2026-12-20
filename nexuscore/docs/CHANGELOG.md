@@ -2,6 +2,17 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.38] – 2026-12-20 – Tunnel für Knoten hinter dem Router (Grundgerüst T1 fertig)
+
+### Neu
+- **Knoten verbindet sich ausgehend mit dem Master (ohne Portfreigabe):** Ein zweiter Core im Knoten-Modus (`NEXUSCORE_ROLE=node`) wählt sich per WebSocket beim Master ein (`NEXUSCORE_TUNNEL_URL`, `NEXUSCORE_TUNNEL_TOKEN`, `NEXUSCORE_NODE_ID`). Lebenszeichen alle 2 s, ein stilles Wegbrechen wird nach ca. 5 s erkannt, danach baut der Knoten die Verbindung mit Backoff und Streuung selbst wieder auf. Anfragen des Masters laufen nur über eine feste Liste erlaubter Routen.
+- **Hosts-Seite:** Neue Karte „Per Tunnel verbundene Knoten“. Ein verbundener Knoten lässt sich mit einem Klick als Host eintragen und erscheint dann mit Typ „Tunnel“ samt CPU, RAM und Serverzahl; Auflisten, Anlegen, Start und Stopp laufen über den Tunnel. Tunnel-Hosts lassen sich wieder entfernen.
+- Der Master legt auf einem Knoten im Knoten-Modus Server über `/core/v1` an.
+
+### Hinweise
+- Noch ohne Einladung je Knoten: Bis T3 gilt ein gemeinsames Tunnel-Token. Das ist nur zum Testen im eigenen Netz gedacht, nicht für fremde Rechner.
+- Konsole, Live-Strom und Spielverkehr über den Tunnel sowie Tailscale/WireGuard als weitere Wege folgen (siehe `docs/SPEZIFIKATION-TUNNEL.md`, Abschnitt 13).
+
 ## [0.3.37] – 2026-12-19 – Externe Speicher für Backups (SFTP, FTP/FTPS, SMB, S3, lokaler Pfad)
 
 ### Neu

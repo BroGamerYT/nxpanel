@@ -201,6 +201,8 @@ export function isPublicRoute(method: string, normalizedPath: string): boolean {
   // Spezifische oeffentliche Core- und Auth-Endpunkte
   if (m === 'GET' && p === '/core/v1/info') return true;
   if (m === 'POST' && p === '/core/v1/pair') return true;
+  // Tunnel der Knoten: eigene Anmeldung mit dem Zugangstoken des Knotens (nicht das Administrator-Token)
+  if (m === 'GET' && p === '/core/v1/tunnel') return true;
   if (m === 'POST' && p === '/api/v1/auth/login') return true;
   if (m === 'POST' && p === '/api/v1/auth/refresh') return true;
   // Anmeldung mit Passkey: die Challenge vor und die Pruefung nach der Anmeldung
@@ -230,7 +232,7 @@ export function isPublicRoute(method: string, normalizedPath: string): boolean {
  * unterschiedlich lange Eingaben ueber einen Hash verglichen - dann ist die
  * Antwort unabhaengig von der Laenge des Geheimnisses.
  */
-function timingSafeEqualString(a: string, b: string): boolean {
+export function timingSafeEqualString(a: string, b: string): boolean {
   const hashA = crypto.createHash('sha256').update(a, 'utf8').digest();
   const hashB = crypto.createHash('sha256').update(b, 'utf8').digest();
   return crypto.timingSafeEqual(hashA, hashB);

@@ -201,7 +201,7 @@ export function registerApiV1Routes(
   const steamAccounts = new SteamAccounts(registry, secrets, () => options.steam?.login ?? createLoginRunner(driver, registry.dir));
   // Installationen holen Name und Passwort des Kontos selbst (die Konfiguration des Servers speichert nur die Kennung)
   installs?.setSteamLogin((accountId) => steamAccounts.credentials({ id: null, username: 'core', admin: true }, accountId));
-  const remoteHosts = new RemoteHosts(registry, secrets, { ...(options.hosts?.fetch ? { fetch: options.hosts.fetch } : {}), ownFingerprint: tokenFingerprint });
+  const remoteHosts = new RemoteHosts(registry, secrets, { ...(options.hosts?.fetch ? { fetch: options.hosts.fetch } : {}), ...(options.hosts?.tunnel ? { tunnel: options.hosts.tunnel } : {}), ownFingerprint: tokenFingerprint });
   const dns = new DnsService(registry, secrets, options.dns ?? {});
   const imports = new ImportService({ registry, bus, installs });
   const power = createPowerOps({

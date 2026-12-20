@@ -191,7 +191,7 @@ export interface NodeInfo {
 
 /** Ein Host: der lokale Rechner oder ein gekoppelter NexusCore. */
 export interface HostRow {
-  id: string; name: string; type: 'local' | 'core'; address: string | null;
+  id: string; name: string; type: 'local' | 'core' | 'tunnel'; address: string | null;
   runtime: 'docker' | 'podman' | 'windows-native' | 'mock';
   status: 'online' | 'offline' | 'unreachable' | 'unknown';
   certFingerprint: string | null; lastSeenAt: string | null;

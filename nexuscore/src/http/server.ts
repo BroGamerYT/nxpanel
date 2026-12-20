@@ -31,6 +31,8 @@ import { registerStandaloneRoutes } from './routes/standalone.js';
 import { registerApiV1Routes } from './routes/api-v1.js';
 import type { SlpResult } from '../games/minecraft.js';
 import { registerWebRoutes } from './routes/web.js';
+import { registerTunnelRoutes } from './routes/tunnel.js';
+import type { TunnelHub } from '../tunnel/hub.js';
 import { LocalAccount } from '../store/account.js';
 import { startSftp } from '../sftp/server.js';
 import type { FirewallManager } from '../system/firewall.js';
@@ -53,6 +55,8 @@ export async function createCoreServer(
     dns?: ApiOptions['dns'];
     steam?: ApiOptions['steam'];
     hosts?: ApiOptions['hosts'];
+    /** Master: nimmt Tunnelverbindungen der Knoten an. Ohne Angabe gibt es die Route nicht. */
+    tunnel?: TunnelHub;
   } = {},
 ): Promise<FastifyInstance> {
   // Fastify loggt nicht selbst: der Core bringt seinen eigenen pino-Logger
@@ -189,6 +193,7 @@ export async function createCoreServer(
       return reply.status(403).send({
         error: 'Verboten',
         message: 'Im Knoten-Modus (NEXUSCORE_ROLE=node) sind Panel-APIs deaktiviert.',
+        code: 'node_mode',
       });
     }
 
@@ -301,7 +306,7 @@ export async function createCoreServer(
     ...(options.firewall ? { firewall: options.firewall } : {}),
     ...(options.dns ? { dns: options.dns } : {}),
     ...(options.steam ? { steam: options.steam } : {}),
-    ...(options.hosts ? { hosts: options.hosts } : {}),
+    ...(options.hosts || options.tunnel ? { hosts: { ...(options.hosts ?? {}), ...(options.tunnel ? { tunnel: options.tunnel } : {}) } } : {}),
   });
   // SFTP gibt es nur mit Benutzerkonten (Standalone) und nur, wenn es eingeschaltet ist
   const sftpWanted = options.sftp !== undefined ? options.sftp : config.sftpEnabled ? { host: config.sftpHost, port: config.sftpPort } : null;
@@ -318,6 +323,11 @@ export async function createCoreServer(
   registerActionRoutes(server, driver, registry);
   registerStatsRoutes(server, driver);
   registerLogRoutes(server, driver, bus);
+  if (options.tunnel) {
+    const hub = options.tunnel;
+    registerTunnelRoutes(server, hub);
+    server.addHook('onClose', async () => hub.close());
+  }
 
   /**
    * Echtzeit-Stream fuer Konsolenausgaben, Zustandswechsel und Metriken.

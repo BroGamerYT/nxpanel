@@ -7,7 +7,10 @@ import { DockerDriver } from './drivers/docker-driver.js';
 import type { HostDriver } from './drivers/interface.js';
 import { createCoreServer } from './http/server.js';
 import { EventBus } from './protocol/events.js';
-import { currentPairingPin, tokenFingerprint } from './protocol/security.js';
+import { currentPairingPin, timingSafeEqualString, tokenFingerprint } from './protocol/security.js';
+import { TunnelHub } from './tunnel/hub.js';
+import { TunnelClient } from './tunnel/client.js';
+import { CORE_VERSION } from './version.js';
 import { watchServiceStdin } from './system/service-mode.js';
 import { applyPendingRestore } from './backups/core-backup.js';
 import { ServerRegistry, RegistryCorruptError } from './store/registry.js';
@@ -137,8 +140,32 @@ async function main(): Promise<void> {
     await driver.registerServer(testInstance);
   }
 
-  const server = await createCoreServer(driver, bus, registry);
+  // Tunnel. Master (Token, keine URL): nimmt Knoten an. Knoten (URL): verbindet sich ausgehend. Beides aus = nichts offen.
+  const tunnelHub = config.tunnelToken && !config.tunnelUrl
+    ? new TunnelHub({
+        // Uebergang bis T3: ein gemeinsames Token, die Knoten-ID nennt der Knoten selbst
+        authenticate: (token, claimed) => (timingSafeEqualString(token, config.tunnelToken) ? claimed : null),
+        onChange: (e) => logger.info({ nodeId: e.nodeId }, e.type === 'connected' ? 'Knoten verbunden' : 'Knoten getrennt'),
+      })
+    : undefined;
+  const server = await createCoreServer(driver, bus, registry, tunnelHub ? { tunnel: tunnelHub } : {});
   const address = await server.listen({ port: config.port, host: config.host });
+
+  const tunnelClient = config.tunnelUrl
+    ? new TunnelClient({
+        url: config.tunnelUrl,
+        token: config.tunnelToken,
+        nodeId: config.nodeId,
+        coreVersion: CORE_VERSION,
+        // Dieselben Hooks wie jeder Aufruf: Host, Herkunft und Rechte prueft der eigene Core, die Anmeldung setzt er selbst
+        inject: async (r) => {
+          const res = await server.inject({ method: r.method as 'GET' | 'POST', url: r.url, headers: { ...r.headers, host: 'localhost', authorization: `Bearer ${config.token}` }, ...(r.body !== null ? { payload: r.body } : {}) });
+          return { status: res.statusCode, headers: { 'content-type': String(res.headers['content-type'] ?? 'application/json') }, body: res.body };
+        },
+        onState: (state, detail) => logger.info({ state, detail }, 'Tunnel'),
+      })
+    : undefined;
+  tunnelClient?.start();
 
   const stateTimer = startStateWatcher(driver, bus);
   const metricsTimer = setInterval(() => {
@@ -171,6 +198,7 @@ async function main(): Promise<void> {
 
     clearInterval(stateTimer);
     clearInterval(metricsTimer);
+    tunnelClient?.stop();
 
     try {
       await server.close();

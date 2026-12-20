@@ -22,10 +22,19 @@ export type HostStatus = 'online' | 'offline' | 'unreachable' | 'unknown';
 export type HostFetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type PowerAction = 'start' | 'stop' | 'kill';
 
+/** Was RemoteHosts vom Tunnel braucht (der TunnelHub erfuellt das). */
+export interface TunnelLink {
+  request(nodeId: string, req: { method: string; url: string; headers?: Record<string, string>; body?: string | null }): Promise<{ status: number; headers: Record<string, string>; body: string }>;
+  isOnline(nodeId: string): boolean;
+  list(): Array<{ nodeId: string; coreVersion: string; connectedAt: string; lastSeenAt: string; rttMs: number | null }>;
+}
+const TUNNEL_PREFIX = 'tunnel://';
+const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
 export interface HostRowView {
   id: string;
   name: string;
-  type: 'local' | 'core';
+  type: 'local' | 'core' | 'tunnel';
   address: string | null;
   runtime: string;
   status: HostStatus;
@@ -53,6 +62,8 @@ interface Rec {
   cpuPercent: number;
   servers: number;
   createdAt: string;
+  /** `tunnel`: der Knoten hat sich selbst mit diesem Core verbunden (keine Adresse, kein Token). */
+  kind?: 'tunnel';
 }
 
 export interface RemoteServer {
@@ -94,11 +105,26 @@ export class RemoteHosts {
   constructor(
     private readonly registry: ServerRegistry,
     private readonly secrets: SecretStore,
-    private readonly io: { fetch?: HostFetch; ownFingerprint?: () => string } = {},
+    private readonly io: { fetch?: HostFetch; tunnel?: TunnelLink; ownFingerprint?: () => string } = {},
   ) {}
 
   private get http(): HostFetch {
-    return this.io.fetch ?? ((url, init) => fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) }));
+    const direct: HostFetch = this.io.fetch ?? ((url, init) => fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) }));
+    const tunnel = this.io.tunnel;
+    // Knoten im Tunnel: die Anfrage geht als REQ durch den Tunnel, nicht ins Netz
+    return async (url, init) => {
+      if (!url.startsWith(TUNNEL_PREFIX)) return direct(url, init);
+      if (!tunnel) throw new Error('Der Tunnel ist nicht eingeschaltet.');
+      const rest = url.slice(TUNNEL_PREFIX.length);
+      const slash = rest.indexOf('/');
+      const nodeId = slash < 0 ? rest : rest.slice(0, slash);
+      const headers: Record<string, string> = {};
+      const ct = new Headers(init?.headers).get('content-type');
+      if (ct) headers['content-type'] = ct;
+      const res = await tunnel.request(nodeId, { method: init?.method ?? 'GET', url: slash < 0 ? '/' : rest.slice(slash), headers, body: typeof init?.body === 'string' ? init.body : null });
+      const status = res.status >= 200 && res.status <= 599 ? res.status : 502;
+      return new Response(res.body === '' || [204, 205, 304].includes(status) ? null : res.body, { status, headers: res.headers });
+    };
   }
 
   private all(): Rec[] {
@@ -108,7 +134,7 @@ export class RemoteHosts {
     this.registry.setSetting(SETTING, list);
   }
   private view(r: Rec): HostRowView {
-    return { id: r.id, name: r.name, type: 'core', address: r.address, runtime: r.runtime, status: r.status, certFingerprint: null, lastSeenAt: r.lastSeenAt, ramTotalMb: r.ramTotalMb, ramUsedMb: r.ramUsedMb, diskTotalMb: r.diskTotalMb, diskUsedMb: r.diskUsedMb, cpuPercent: r.cpuPercent, servers: r.servers };
+    return { id: r.id, name: r.name, type: r.kind === 'tunnel' ? 'tunnel' : 'core', address: r.address, runtime: r.runtime, status: r.status, certFingerprint: null, lastSeenAt: r.lastSeenAt, ramTotalMb: r.ramTotalMb, ramUsedMb: r.ramUsedMb, diskTotalMb: r.diskTotalMb, diskUsedMb: r.diskUsedMb, cpuPercent: r.cpuPercent, servers: r.servers };
   }
   private require(id: string): Rec {
     const r = this.all().find((x) => x.id === id);
@@ -116,6 +142,8 @@ export class RemoteHosts {
     return r;
   }
   private tokenOf(id: string): string {
+    // Tunnel-Knoten: der Knoten meldet sich dem Core gegenueber selbst an und setzt seine Anmeldung selbst
+    if (this.all().find((x) => x.id === id)?.kind === 'tunnel') return '';
     const t = this.secrets.status(secretName(id)) === 'ok' ? this.secrets.get(secretName(id)) : null;
     if (!t) throw new HostError('Das Token dieses Hosts ist nicht lesbar - bitte neu eintragen.', 400, 'token_unreadable');
     return t;
@@ -141,7 +169,8 @@ export class RemoteHosts {
     } catch (err) {
       throw new HostError(`Der Core ist nicht erreichbar (${err instanceof Error ? err.message : String(err)})`, 502, 'unreachable');
     }
-    const body = (await res.json().catch(() => null)) as (T & { message?: string; error?: string }) | null;
+    const body = (await res.json().catch(() => null)) as (T & { message?: string; error?: string; code?: string }) | null;
+    if (res.status === 403 && body?.code === 'node_mode') throw new HostError('Dieser Core läuft im Knoten-Modus und nimmt diesen Aufruf nicht an.', 400, 'node_mode');
     if (res.status === 401 || res.status === 403) throw new HostError('Der Core lehnt das Token ab', 400, 'token_rejected');
     if (!res.ok) throw new HostError(`Der Core antwortet mit ${res.status}${body?.message || body?.error ? `: ${body.message ?? body.error}` : ''}`, res.status === 404 ? 404 : res.status < 500 ? 400 : 502, 'remote_error');
     return body as T;
@@ -190,6 +219,7 @@ export class RemoteHosts {
 
   async update(id: string, input: { name?: string | undefined; address?: string | undefined; token?: string | undefined }): Promise<HostRowView> {
     const rec = this.require(id);
+    if (rec.kind === 'tunnel' && (input.address !== undefined || input.token !== undefined)) throw new HostError('Ein Tunnel-Knoten hat weder Adresse noch Token.', 400, 'tunnel_host');
     const list = this.all();
     if (input.name && list.some((r) => r.id !== id && r.name.toLowerCase() === input.name!.toLowerCase())) throw new HostError('Ein Host mit diesem Namen gibt es schon.', 409, 'name_taken');
     const address = input.address ? normalizeAddress(input.address) : rec.address;
@@ -205,9 +235,31 @@ export class RemoteHosts {
     return this.view(next);
   }
 
+  /** Verbundenen Tunnel-Knoten als Host eintragen. Der Knoten muss gerade verbunden sein und antworten. */
+  async createTunnel(input: { name: string; nodeId: string }): Promise<HostRowView> {
+    if (!NODE_ID.test(input.nodeId)) throw new HostError('Ungültige Knoten-ID.', 400, 'invalid_node');
+    if (!this.io.tunnel) throw new HostError('Der Tunnel ist auf diesem Core nicht eingeschaltet (NEXUSCORE_TUNNEL_TOKEN).', 400, 'tunnel_off');
+    const address = `${TUNNEL_PREFIX}${input.nodeId}`;
+    const list = this.all();
+    if (list.some((r) => r.name.toLowerCase() === input.name.toLowerCase())) throw new HostError('Ein Host mit diesem Namen gibt es schon.', 409, 'name_taken');
+    if (list.some((r) => r.address === address)) throw new HostError('Dieser Knoten ist schon eingetragen.', 409, 'address_taken');
+    if (!this.io.tunnel.isOnline(input.nodeId)) throw new HostError('Dieser Knoten ist gerade nicht mit dem Tunnel verbunden.', 409, 'node_offline');
+    await this.request(address, null, '/core/v1/servers');
+    const info = await this.request<Info>(address, null, '/core/v1/info').catch(() => ({}) as Info);
+    const rec: Rec = { id: crypto.randomUUID(), name: input.name, address, ...this.metricsOf(info), status: 'online', lastSeenAt: new Date().toISOString(), servers: 0, createdAt: new Date().toISOString(), kind: 'tunnel' };
+    this.put([...list, rec]);
+    return this.view(rec);
+  }
+
+  /** Knoten, die gerade verbunden sind, und ob sie schon als Host eingetragen sind. */
+  tunnelNodes(): Array<{ nodeId: string; coreVersion: string; connectedAt: string; rttMs: number | null; linked: boolean }> {
+    const linked = new Set(this.all().filter((r) => r.kind === 'tunnel').map((r) => r.address));
+    return (this.io.tunnel?.list() ?? []).map((n) => ({ nodeId: n.nodeId, coreVersion: n.coreVersion, connectedAt: n.connectedAt, rttMs: n.rttMs, linked: linked.has(`${TUNNEL_PREFIX}${n.nodeId}`) }));
+  }
+
   delete(id: string): void {
-    this.require(id);
-    this.secrets.delete(secretName(id));
+    const rec = this.require(id);
+    if (rec.kind !== 'tunnel') this.secrets.delete(secretName(id));
     this.put(this.all().filter((r) => r.id !== id));
   }
 
@@ -246,15 +298,20 @@ export class RemoteHosts {
   async servers(id: string): Promise<RemoteServer[]> {
     const rec = this.require(id);
     const token = this.tokenOf(id);
-    let list: RemoteServer[];
-    try {
-      const body = await this.request<{ servers?: Array<{ id: string; name?: string; eggName?: string; status: string }> }>(rec.address, token, '/api/v1/servers');
-      list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status }));
-    } catch (err) {
-      // Aeltere Cores kennen nur das Kernprotokoll
-      if (!(err instanceof HostError) || err.code !== 'remote_error') throw err;
-      const body = await this.request<{ servers?: Array<{ id: string; status: string }> }>(rec.address, token, '/core/v1/servers');
-      list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.id, game: '', status: s.status }));
+    type Entry = { id: string; name?: string; eggName?: string; status: string };
+    // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
+    const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
+    const entries = core.servers ?? [];
+    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status }));
+    if (entries.some((s) => s.name === undefined)) {
+      // Aelterer Core: sein Kernprotokoll nennt keine Namen - die Anzeige-Liste liefert sie, wenn es sie gibt
+      try {
+        const body = await this.request<{ servers?: Entry[] }>(rec.address, token, '/api/v1/servers');
+        list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status }));
+      } catch (err) {
+        if (!(err instanceof HostError)) throw err;
+        // ohne Namen weiterarbeiten
+      }
     }
     this.put(this.all().map((r) => (r.id === id ? { ...r, servers: list.length } : r)));
     return list;
@@ -268,7 +325,17 @@ export class RemoteHosts {
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */
   async createServer(id: string, body: { name: string; eggId: string; ramMb?: number | undefined; cpuPercent?: number | undefined; variables?: Record<string, string> | undefined; imageKey?: string | undefined }): Promise<{ server?: { id: string }; taskId?: string }> {
     const rec = this.require(id);
-    const res = await this.request<{ server?: { id: string }; taskId?: string }>(rec.address, this.tokenOf(id), '/api/v1/servers', { method: 'POST', body });
+    type Created = { server?: { id: string }; taskId?: string };
+    const token = this.tokenOf(id);
+    let res: Created;
+    try {
+      res = await this.request<Created>(rec.address, token, '/core/v1/servers/from-egg', { method: 'POST', body });
+    } catch (err) {
+      // Nur wenn die Route fehlt (aelterer Core), nicht bei einem anderen 404 wie "Dieses Spiel gibt es nicht.".
+      // Ein Core antwortet auf einen unbekannten Pfad mit "Nicht gefunden" (siehe web.ts), reines Fastify mit "Route ... not found".
+      if (!(err instanceof HostError) || err.statusCode !== 404 || !/^Der Core antwortet mit 404: (Nicht gefunden|Route .* not found)$/i.test(err.message)) throw err;
+      res = await this.request<Created>(rec.address, token, '/api/v1/servers', { method: 'POST', body });
+    }
     this.put(this.all().map((r) => (r.id === id ? { ...r, servers: r.servers + 1 } : r)));
     return res;
   }
