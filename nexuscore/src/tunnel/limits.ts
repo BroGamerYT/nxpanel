@@ -1,0 +1,183 @@
+import type { HostDriver } from '../drivers/interface.js';
+import type { LoadedEgg } from '../eggs/loader.js';
+import { initialValue, isUserVariable, validateVariables } from '../eggs/rules.js';
+import { normalizeRequestPath } from '../protocol/security.js';
+import type { ServerRegistry } from '../store/registry.js';
+import type { InjectRequest } from './client.js';
+
+/**
+ * Was dieser Rechner einem Cluster hergibt (Spezifikation 5, T6). Alles, was aus dem Tunnel kommt, laeuft hier durch:
+ *
+ * - nur erlaubte Spiele, nur bis zur eigenen Obergrenze fuer Arbeitsspeicher und CPU,
+ * - der Master sieht und steuert nur die Server, die er selbst angelegt hat,
+ * - beim Anlegen zaehlen nur die vorgesehenen Angaben (kein Steam-Konto, keine Dateien, nur Spieler-Variablen).
+ *
+ * Ohne gesetzte Grenzen ist nichts erlaubt. Der Master kann diese Einstellungen nicht lesen oder aendern.
+ */
+
+export const LIMITS_SETTING = 'cluster.limits';
+export const SERVERS_SETTING = 'cluster.servers';
+
+export interface ClusterLimits {
+  /** `*`: alle Spiele. Sonst die IDs der erlaubten Spiele. */
+  eggs: '*' | string[];
+  maxRamMb: number;
+  /** Prozent EINES Kerns, wie ueberall im Core (400 = vier Kerne). */
+  maxCpuPercent: number;
+}
+export const NOTHING: ClusterLimits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
+
+export const clusterServerIds = (registry: ServerRegistry): string[] => registry.getSetting<string[]>(SERVERS_SETTING) ?? [];
+
+/** Grenzen unter Windows durchsetzen: wenn eingeschaltet - und fuer Server des Clusters immer. */
+export const limitsPolicy = (registry: ServerRegistry) => (serverId?: string): boolean =>
+  registry.getSetting<boolean>('limits.enforce') === true || (serverId !== undefined && clusterServerIds(registry).includes(serverId));
+
+type Response = { status: number; headers: Record<string, string>; body: string };
+type Inject = (r: InjectRequest) => Promise<Response>;
+
+const json = (status: number, body: unknown): Response => ({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+// Bewusst 409 und nicht 403: der Master deutet 403 als "Token abgelehnt" und wuerde die Begruendung verschlucken
+const refuse = (message: string, code: string, status = 409): Response => json(status, { error: message, message, code });
+
+const SERVER_NAME = /^[\p{L}\p{N} ._-]{1,64}$/u;
+const isInt = (v: unknown, min: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= 1_048_576;
+
+export interface LimitsOptions {
+  registry: ServerRegistry;
+  driver: HostDriver;
+  loadEggs: () => Promise<LoadedEgg[]>;
+  /** Kann dieser Rechner Speicher und CPU wirklich begrenzen? */
+  canEnforce: () => boolean;
+}
+
+export class NodeLimits {
+  /** Pruefen und Ausfuehren nacheinander: zwei gleichzeitige Auftraege duerfen das Budget nicht gemeinsam ueberziehen. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(private readonly o: LimitsOptions) {}
+
+  get(): ClusterLimits {
+    return this.o.registry.getSetting<ClusterLimits>(LIMITS_SETTING) ?? NOTHING;
+  }
+  set(limits: ClusterLimits): ClusterLimits {
+    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent };
+    this.o.registry.setSetting(LIMITS_SETTING, clean);
+    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent });
+    return clean;
+  }
+  /** Cluster verlassen: nichts ist mehr erlaubt, die angelegten Server gehoeren wieder allein dem Besitzer. */
+  clear(): void {
+    this.o.registry.deleteSetting(LIMITS_SETTING);
+    this.o.registry.deleteSetting(SERVERS_SETTING);
+  }
+
+  /** Darf der Master diesen Server sehen und steuern? */
+  visible(serverId: string): boolean {
+    return clusterServerIds(this.o.registry).includes(serverId) && this.o.registry.get(serverId) !== undefined;
+  }
+
+  private async running(): Promise<Set<string>> {
+    return new Set((await this.o.driver.listServers()).filter((s) => s.status !== 'offline' && s.status !== 'error').map((s) => s.id));
+  }
+  private sum(ids: string[]): { ramMb: number; cpuPercent: number } {
+    const configs = ids.map((id) => this.o.registry.get(id)).filter((c) => c !== undefined);
+    return { ramMb: configs.reduce((n, c) => n + (c.maxMemoryMb ?? 2048), 0), cpuPercent: configs.reduce((n, c) => n + (c.maxCpuPercent ?? 100), 0) };
+  }
+
+  /** Belegung durch die Server des Clusters (angelegt = reserviert). */
+  usage(): { ramMb: number; cpuPercent: number; servers: number } {
+    const ids = clusterServerIds(this.o.registry).filter((id) => this.o.registry.get(id) !== undefined);
+    return { ...this.sum(ids), servers: ids.length };
+  }
+
+  private allows(eggId: string): boolean {
+    const { eggs } = this.get();
+    return eggs === '*' || eggs.includes(eggId);
+  }
+
+  private exclusive<T>(run: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(run, run);
+    this.queue = next.catch(() => {});
+    return next;
+  }
+
+  /** Einziger Weg eines Auftrags aus dem Tunnel in den eigenen Core. Die Allowlist hat vorher schon geprueft. */
+  async handle(request: InjectRequest, inject: Inject): Promise<Response> {
+    const path = normalizeRequestPath(request.url);
+    const method = request.method.toUpperCase();
+
+    if (method === 'GET' && path === '/core/v1/info') return inject(request);
+    if (method === 'GET' && path === '/core/v1/servers') {
+      const res = await inject(request);
+      if (res.status !== 200) return res;
+      const body = JSON.parse(res.body) as { servers?: Array<{ id: string }> };
+      return json(200, { ...body, servers: (body.servers ?? []).filter((s) => this.visible(s.id)) });
+    }
+    if (method === 'POST' && path === '/core/v1/servers/from-egg') return this.exclusive(() => this.create(request, inject));
+
+    const match = /^\/core\/v1\/servers\/([^/]+)\/(start|stop|kill|stats|logs|command)$/.exec(path);
+    if (!match) return refuse('Dieser Aufruf ist über den Cluster nicht möglich.', 'tunnel_forbidden');
+    const [, id, action] = match as unknown as [string, string, string];
+    // Fremde Server gibt es fuer den Master nicht - dieselbe Antwort wie bei einer unbekannten ID
+    if (!this.visible(id)) return refuse('Server nicht gefunden', 'not_found', 404);
+    if (action !== 'start') return inject(request);
+    return this.exclusive(() => this.start(id, request, inject));
+  }
+
+  private async start(id: string, request: InjectRequest, inject: Inject): Promise<Response> {
+    const config = this.o.registry.get(id)!;
+    const limits = this.get();
+    if (!this.allows(config.game ?? '')) return refuse('Dieses Spiel ist auf diesem Rechner für den Cluster nicht mehr erlaubt.', 'egg_not_allowed');
+    if (!this.o.canEnforce()) return refuse('Dieser Rechner kann Speicher und CPU nicht begrenzen und startet deshalb keine Server für den Cluster.', 'limits_unavailable');
+    const running = await this.running();
+    const used = this.sum([...clusterServerIds(this.o.registry).filter((x) => x !== id && running.has(x)), id]);
+    if (used.ramMb > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (${limits.maxRamMb} MB).`, 'budget_ram');
+    if (used.cpuPercent > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (${limits.maxCpuPercent} %).`, 'budget_cpu');
+    return inject(request);
+  }
+
+  private async create(request: InjectRequest, inject: Inject): Promise<Response> {
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(request.body ?? '') as Record<string, unknown>;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('kein Objekt');
+    } catch {
+      return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    }
+    const { name, eggId, variables, imageKey } = body;
+    const ramMb = body.ramMb ?? 2048;
+    const cpuPercent = body.cpuPercent ?? 100;
+    if (typeof name !== 'string' || !SERVER_NAME.test(name) || typeof eggId !== 'string') return refuse('Name (Buchstaben, Ziffern, Leerzeichen, . _ -) und Spiel sind erforderlich.', 'invalid_request', 400);
+    if (!isInt(ramMb, 64) || !isInt(cpuPercent, 1)) return refuse('Arbeitsspeicher (ab 64 MB) und CPU (ab 1 %) müssen ganze Zahlen sein.', 'invalid_request', 400);
+    if (body.steamAccountId || body.importFile) return refuse('Steam-Konten und Dateien dieses Rechners stehen dem Cluster nicht zur Verfügung.', 'not_offered');
+
+    const egg = (await this.o.loadEggs()).find((e) => e.id === eggId);
+    if (!egg || !this.allows(eggId)) return refuse('Dieses Spiel ist auf diesem Rechner für den Cluster nicht erlaubt.', 'egg_not_allowed');
+    if (!this.o.canEnforce()) return refuse('Dieser Rechner kann Speicher und CPU nicht begrenzen und nimmt deshalb keine Server vom Cluster an.', 'limits_unavailable');
+
+    const limits = this.get();
+    const used = this.usage();
+    if (used.ramMb + ramMb > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (frei: ${Math.max(0, limits.maxRamMb - used.ramMb)} MB).`, 'budget_ram');
+    if (used.cpuPercent + cpuPercent > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (frei: ${Math.max(0, limits.maxCpuPercent - used.cpuPercent)} %).`, 'budget_cpu');
+
+    // Nur die Variablen, die das Spiel fuer Spieler vorsieht - wie bei einem Benutzer ohne Verwalterrechte
+    const defs = egg.raw.variables ?? [];
+    const open = new Set(defs.filter(isUserVariable).map((d) => d.env_variable));
+    const given = variables && typeof variables === 'object' && !Array.isArray(variables) ? Object.entries(variables as Record<string, unknown>) : [];
+    const picked = Object.fromEntries(given.filter(([k, v]) => open.has(k) && ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]) => [k, String(v)]));
+    const checked = validateVariables(defs, { ...Object.fromEntries(defs.map((d) => [d.env_variable, initialValue(d)])), ...picked });
+    if (checked.errors.length > 0) return refuse('Ungültige Werte für das Spiel.', 'invalid_variables', 400);
+
+    const res = await inject({
+      ...request,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name, eggId, ramMb, cpuPercent, variables: checked.values, ...(typeof imageKey === 'string' ? { imageKey } : {}) }),
+    });
+    if (res.status >= 200 && res.status < 300) {
+      const id = (JSON.parse(res.body) as { server?: { id?: string } }).server?.id;
+      if (id) this.o.registry.setSetting(SERVERS_SETTING, [...clusterServerIds(this.o.registry).filter((x) => x !== id), id]);
+    }
+    return res;
+  }
+}

@@ -1,0 +1,167 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+// T6: der Knoten setzt seine Grenzen selbst durch. Alle Auftraege gehen roh durch den Tunnel - so, wie ein boeswilliger Master sie schicken koennte.
+process.env.NEXUSCORE_TOKEN = 'master-token-0123456789abcdefghi';
+process.env.NEXUSCORE_MODE = 'test';
+process.env.NEXUSCORE_ROLE = 'standalone';
+
+const { MockDriver } = await import('../src/drivers/mock-driver.js');
+const { EventBus } = await import('../src/protocol/events.js');
+const { ServerRegistry } = await import('../src/store/registry.js');
+const { createCoreServer } = await import('../src/http/server.js');
+const { createMasterTunnel } = await import('../src/tunnel/access.js');
+const { isTunnelAllowed } = await import('../src/tunnel/allowlist.js');
+const { limitsPolicy } = await import('../src/tunnel/limits.js');
+const { loadEggs } = await import('../src/eggs/loader.js');
+const { isUserVariable } = await import('../src/eggs/rules.js');
+
+const ADMIN = { authorization: `Bearer ${process.env.NEXUSCORE_TOKEN}` };
+async function until(cond: () => boolean, ms = 6000): Promise<void> {
+  const t0 = Date.now();
+  while (!cond()) {
+    if (Date.now() - t0 > ms) throw new Error('Zeitueberschreitung');
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+let dir: string;
+let master: Awaited<ReturnType<typeof createCoreServer>>;
+let node: Awaited<ReturnType<typeof createCoreServer>>;
+let hub: ReturnType<typeof createMasterTunnel>['hub'];
+let masterRegistry: InstanceType<typeof ServerRegistry>;
+let nodeRegistry: InstanceType<typeof ServerRegistry>;
+let nodeId: string;
+let egg: string;
+let other: string;
+
+beforeAll(async () => {
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nx-limits-'));
+  const driver = new MockDriver();
+  await driver.initialize();
+  masterRegistry = await ServerRegistry.open(path.join(dir, 'm'));
+  const tunnel = createMasterTunnel(masterRegistry, { pingIntervalMs: 100, deadAfterMs: 2000 });
+  hub = tunnel.hub;
+  master = await createCoreServer(driver, new EventBus(), masterRegistry, { installs: null, scheduler: false, tunnel: hub, nodeAccess: tunnel.access });
+  await master.listen({ port: 0, host: '127.0.0.1' });
+  const address = `http://127.0.0.1:${(master.server.address() as { port: number }).port}`;
+
+  const nodeDriver = new MockDriver();
+  await nodeDriver.initialize();
+  nodeRegistry = await ServerRegistry.open(path.join(dir, 'n'));
+  node = await createCoreServer(nodeDriver, new EventBus(), nodeRegistry, { installs: null, scheduler: false });
+  await node.ready();
+  const eggs = await loadEggs();
+  [egg, other] = [eggs[0]!.id, eggs[1]!.id];
+
+  const code = tunnel.access.createInvite('knoten').code;
+  const joined = await node.inject({ method: 'POST', url: '/api/v1/admin/cluster/membership', headers: ADMIN, payload: { address, code, acceptTrust: true } });
+  expect(joined.statusCode, joined.body).toBe(200);
+  nodeId = joined.json().membership.nodeId;
+  await until(() => hub.isOnline(nodeId));
+});
+afterAll(async () => {
+  await node.close();
+  await master.close();
+  nodeRegistry.close();
+  masterRegistry.close();
+  await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+});
+
+const send = async (method: string, url: string, body?: unknown) => {
+  const res = await hub.request(nodeId, { method, url, ...(body !== undefined ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+  return { status: res.status, body: JSON.parse(res.body) as { code?: string; server?: { id: string }; servers?: Array<{ id: string }> } };
+};
+const create = (name: string, extra: Record<string, unknown> = {}) => send('POST', '/core/v1/servers/from-egg', { name, eggId: egg, ramMb: 1024, cpuPercent: 100, ...extra });
+const offer = async (limits: { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number }) => {
+  const r = await node.inject({ method: 'PUT', url: '/api/v1/admin/cluster/limits', headers: ADMIN, payload: limits });
+  expect(r.statusCode, r.body).toBe(200);
+};
+const marked = () => nodeRegistry.getSetting<string[]>('cluster.servers') ?? [];
+
+describe('Grenzen des Knotens', () => {
+  it('Ohne gesetzte Grenzen ist nichts erlaubt', async () => {
+    const r = await create('erster');
+    expect(r.body.code).toBe('egg_not_allowed');
+    await offer({ eggs: '*', maxRamMb: 0, maxCpuPercent: 0 });
+    expect((await create('erster')).body.code).toBe('budget_ram');
+    expect(nodeRegistry.list()).toEqual([]);
+  });
+
+  it('Verbotenes Spiel, unsinnige Werte, fremde Dateien und Konten werden abgelehnt', async () => {
+    await offer({ eggs: [egg], maxRamMb: 4096, maxCpuPercent: 400 });
+    expect((await create('x', { eggId: other })).body.code).toBe('egg_not_allowed');
+    expect((await create('x', { eggId: 'gibt-es-nicht' })).body.code).toBe('egg_not_allowed');
+    for (const bad of [{ ramMb: -4096 }, { ramMb: 0 }, { ramMb: '1024' }, { ramMb: 1.5 }, { cpuPercent: 0 }, { cpuPercent: -100 }]) {
+      expect((await create('x', bad)).body.code, JSON.stringify(bad)).toBe('invalid_request');
+    }
+    expect((await create('x"; rm -rf /', {})).body.code).toBe('invalid_request');
+    expect((await create('x', { steamAccountId: 'abc' })).body.code).toBe('not_offered');
+    expect((await create('x', { importFile: 'alles.zip' })).body.code).toBe('not_offered');
+    expect(nodeRegistry.list()).toEqual([]);
+  });
+
+  it('Fremde Variablen werden nicht uebernommen', async () => {
+    const hidden = (await loadEggs()).find((e) => e.id === egg)!.raw.variables?.find((v) => !isUserVariable(v))?.env_variable;
+    const r = await create('variablen', { variables: { PATH: '/boese', JAVA_TOOL_OPTIONS: '-javaagent:x', ...(hidden ? { [hidden]: 'boese' } : {}) } });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const stored = JSON.stringify(nodeRegistry.get(r.body.server!.id));
+    expect(stored).not.toContain('boese');
+    expect(stored).not.toContain('javaagent');
+    expect(marked()).toEqual([r.body.server!.id]);
+    await nodeRegistry.remove(r.body.server!.id);
+    expect(marked()).toEqual([]); // eine spaeter wieder vergebene ID erbt nichts
+  });
+
+  it('Das Budget gilt auch bei gleichzeitigen Auftraegen', async () => {
+    await offer({ eggs: [egg], maxRamMb: 2048, maxCpuPercent: 400 });
+    const results = await Promise.all(['a', 'b', 'c', 'd'].map((n) => create(`parallel-${n}`)));
+    expect(results.filter((r) => r.status === 201).length).toBe(2);
+    expect(results.filter((r) => r.body.code === 'budget_ram').length).toBe(2);
+    expect((await create('cpu', { ramMb: 64, cpuPercent: 400 })).body.code).toBe('budget_ram');
+  });
+
+  it('Start prueft erneut: Budget gesenkt oder Spiel nicht mehr erlaubt', async () => {
+    const [first, second] = marked() as [string, string];
+    await offer({ eggs: [egg], maxRamMb: 1500, maxCpuPercent: 400 });
+    expect((await send('POST', `/core/v1/servers/${first}/start`)).status).toBeLessThan(300);
+    expect((await send('POST', `/core/v1/servers/${second}/start`)).body.code).toBe('budget_ram');
+    await offer({ eggs: [], maxRamMb: 8192, maxCpuPercent: 800 });
+    expect((await send('POST', `/core/v1/servers/${second}/start`)).body.code).toBe('egg_not_allowed');
+    expect((await send('POST', `/core/v1/servers/${first}/stop`)).status).toBeLessThan(300); // Stoppen geht immer
+  });
+
+  it('Eigene Server des Besitzers gibt es fuer den Master nicht', async () => {
+    const own = await node.inject({ method: 'POST', url: '/api/v1/servers', headers: ADMIN, payload: { name: 'privat', eggId: egg } });
+    expect(own.statusCode, own.body).toBe(201);
+    const id = own.json().server.id as string;
+    const list = await send('GET', '/core/v1/servers');
+    expect(list.body.servers!.map((s) => s.id).sort()).toEqual([...marked()].sort());
+    for (const [method, action] of [['POST', 'start'], ['POST', 'stop'], ['POST', 'kill'], ['GET', 'logs'], ['GET', 'stats'], ['POST', 'command']] as const) {
+      const r = await send(method, `/core/v1/servers/${id}/${action}`, action === 'command' ? { command: 'op boese' } : undefined);
+      expect(r.status, action).toBe(404);
+    }
+    const reason = await new Promise<string>((resolve) => hub.openStream(nodeId, 'console', { serverId: id }, { onData: () => resolve('DATEN'), onClose: resolve }));
+    expect(reason).toBe('not_found');
+  });
+
+  it('Der Master kann die Grenzen nicht lesen oder aendern', () => {
+    for (const url of ['/core/v1/cluster/limits', '/api/v1/admin/cluster/limits']) for (const m of ['GET', 'PUT', 'POST']) expect(isTunnelAllowed(m, url), `${m} ${url}`).toBe(false);
+  });
+
+  it('Server des Clusters werden immer begrenzt, andere nur auf Wunsch', () => {
+    const policy = limitsPolicy(nodeRegistry);
+    expect(policy(marked()[0])).toBe(true);
+    expect(policy('privat')).toBe(false);
+    nodeRegistry.setSetting('limits.enforce', true);
+    expect(policy('privat')).toBe(true);
+  });
+
+  it('Beim Verlassen verfaellt alles', async () => {
+    await node.inject({ method: 'DELETE', url: '/api/v1/admin/cluster/membership', headers: ADMIN });
+    expect(marked()).toEqual([]);
+    expect(nodeRegistry.getSetting('cluster.limits')).toBeUndefined();
+  });
+});

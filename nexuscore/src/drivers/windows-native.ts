@@ -60,7 +60,7 @@ export class WindowsNativeDriver implements HostDriver {
   private readonly instances = new Map<string, ProcessEntry>();
   private logSink: LogSink = () => {};
   private readonly helper: string | null;
-  private limitsEnforced: () => boolean = () => false;
+  private limitsEnforced: (serverId?: string) => boolean = () => false;
 
   /**
    * @param options.helper Pfad zu nxjob.exe; ohne Angabe wird gesucht, `null` = bewusst ohne.
@@ -70,7 +70,7 @@ export class WindowsNativeDriver implements HostDriver {
   }
 
   /** Ob Speicher- und CPU-Grenzen durchgesetzt werden sollen - wird bei jedem Start gefragt. */
-  setLimitsPolicy(enforced: () => boolean): void {
+  setLimitsPolicy(enforced: (serverId?: string) => boolean): void {
     this.limitsEnforced = enforced;
   }
 
@@ -148,7 +148,7 @@ export class WindowsNativeDriver implements HostDriver {
     // Mit dem Hilfsprogramm laeuft das Spiel in einem Job Object: Es endet mit dem Core, und auf Wunsch
     // gelten harte Grenzen fuer Speicher und CPU.
     const limits = {
-      enforce: this.limitsEnforced(),
+      enforce: this.limitsEnforced(serverId),
       memoryMb: entry.config.maxMemoryMb,
       cpuPercent: entry.config.maxCpuPercent,
       cores: Math.max(1, os.cpus().length),

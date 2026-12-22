@@ -2,6 +2,18 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.43] – 2026-12-22 – Cluster: jeder Rechner setzt seine eigenen Grenzen (T6, erster Teil)
+
+### Neu
+- Beim Beitritt und danach unter Admin → Hosts legt der Rechner fest, welche Spiele er ausführt und wie viel Arbeitsspeicher und CPU er hergibt. Der Rechner prüft das selbst, beim Anlegen und bei jedem Start durch den Master.
+- Server des Clusters werden unter Windows immer begrenzt, auch wenn „Grenzen durchsetzen“ aus ist. Kann ein Rechner nicht begrenzen, nimmt er keine Server an.
+- Rechner ohne Oberfläche: `NEXUSCORE_CLUSTER_EGGS`, `NEXUSCORE_CLUSTER_MAX_RAM_MB`, `NEXUSCORE_CLUSTER_MAX_CPU` oder `PUT /core/v1/cluster/limits`.
+
+### Geändert
+- **Ohne gesetzte Grenzen ist nichts erlaubt** – auch bei bereits beigetretenen Rechnern.
+- Der Master sieht und steuert nur noch die Server, die er selbst angelegt hat, nicht mehr die eigenen des Besitzers.
+- Über den Cluster stehen Steam-Konten, Dateien und gesperrte Spielvariablen des Rechners nicht zur Verfügung.
+
 ## [0.3.42] – 2026-12-22 – Cluster: Nachbesserungen
 
 ### Behoben

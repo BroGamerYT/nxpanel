@@ -36,7 +36,8 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [ ] Spieler-Verkehr TCP über den Tunnel (Minecraft), mit Messung gegen direkte Verbindung
 - [ ] Spieler-Verkehr UDP über den Tunnel: Messung mit Spielverkehr, danach Entscheidung über den Weg
 - [x] Einladung per Code: eigenes, widerrufbares Zugangstoken je Knoten, Fehlversuche je Herkunft zählen (0.3.41)
-- [ ] Ressourcenbudget je Knoten (Obergrenze RAM/CPU) und Hinweis, was der Master auf dem Rechner ausführen darf
+- [x] Ressourcenbudget je Knoten (Obergrenze RAM/CPU) und Hinweis, was der Master auf dem Rechner ausführen darf (0.3.43)
+- [ ] Server auf einem Cluster-Rechner in der Oberfläche anlegen (Schnittstelle steht)
 - [ ] Lastverteilung: Server auf Wunsch oder automatisch auf dem Knoten mit der geringsten Last anlegen
 - [ ] Failover mit Pacht und Spielstand-Sicherung (erst nach eigener Spezifikation und Freigabe)
 

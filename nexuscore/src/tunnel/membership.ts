@@ -4,6 +4,7 @@ import type { SecretStore } from '../store/secrets.js';
 import { TunnelClient, type TunnelClientOptions, type TunnelClientState } from './client.js';
 import { NODE_ID } from './hub.js';
 import { AccessError } from './access.js';
+import type { ClusterLimits, NodeLimits } from './limits.js';
 
 /**
  * Knoten-Seite der Kopplung (Spezifikation 6.1): mit Einladungscode beitreten, Zugangstoken verschluesselt ablegen,
@@ -32,6 +33,8 @@ export interface ClusterOptions {
   secrets: SecretStore;
   coreVersion: string;
   inject: TunnelClientOptions['inject'];
+  /** Was dieser Rechner dem Cluster hergibt - `inject` laeuft bereits durch diese Schranke. */
+  limits: NodeLimits;
   streams?: TunnelClientOptions['streams'];
   /** Ohne eigenes Token kann der Core Anfragen aus dem Tunnel nicht anmelden. */
   canServe: () => boolean;
@@ -109,7 +112,7 @@ export class ClusterMembership {
     this.client = null;
   }
 
-  async join(input: { address: string; code: string; name?: string | undefined }): Promise<ClusterStatus> {
+  async join(input: { address: string; code: string; name?: string | undefined; limits?: ClusterLimits | undefined }): Promise<ClusterStatus> {
     if (this.busy) throw new AccessError('Es läuft schon ein Beitritt.', 409, 'busy');
     if (this.membership()) throw new AccessError('Dieser Core gehört schon zu einem Cluster. Bitte erst verlassen.', 409, 'already_joined');
     if (!this.o.canServe()) throw new AccessError('Dieser Core hat kein eigenes Zugriffstoken (NEXUSCORE_TOKEN) und kann deshalb keine Aufträge aus dem Tunnel annehmen.', 409, 'no_local_token');
@@ -134,6 +137,9 @@ export class ClusterMembership {
       if (!res.ok || typeof body?.nodeId !== 'string' || !NODE_ID.test(body.nodeId) || typeof body.token !== 'string' || body.token.length < 24) {
         throw new AccessError(`Der Master hat den Beitritt abgelehnt (HTTP ${res.status}).`, 502, 'join_rejected');
       }
+      // Erst die Grenzen, dann der Tunnel: ohne Angabe ist nichts erlaubt
+      this.o.limits.clear();
+      if (input.limits) this.o.limits.set(input.limits);
       this.o.secrets.set(SECRET, body.token);
       this.o.registry.setSetting(SETTING, { masterUrl, nodeId: body.nodeId, joinedAt: new Date().toISOString() } satisfies Membership);
       this.o.registry.audit('cluster.join', null, 'standalone', { master: masterUrl, nodeId: body.nodeId });
@@ -153,6 +159,7 @@ export class ClusterMembership {
     this.stop();
     this.o.secrets.delete(SECRET);
     this.o.registry.deleteSetting(SETTING);
+    this.o.limits.clear();
     this.state = this.detail = null;
     let masterInformed = false;
     if (token) {

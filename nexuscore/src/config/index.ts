@@ -54,6 +54,10 @@ const schema = z
     /** Knoten ohne Oberflaeche: Adresse des Masters und Einladungscode (einmalig, nur fuer den ersten Start). */
     NEXUSCORE_CLUSTER_URL: z.string().default(''),
     NEXUSCORE_CLUSTER_CODE: z.string().default(''),
+    /** Was so ein Rechner dem Cluster hergibt: Spiele (`*` oder IDs mit Komma), Arbeitsspeicher und CPU (100 = ein Kern). Ohne Angabe: nichts. */
+    NEXUSCORE_CLUSTER_EGGS: z.string().default(''),
+    NEXUSCORE_CLUSTER_MAX_RAM_MB: z.coerce.number().int().min(0).max(1_048_576).default(0),
+    NEXUSCORE_CLUSTER_MAX_CPU: z.coerce.number().int().min(0).max(102_400).default(0),
   })
   .superRefine((env, ctx) => {
     const [rangeFrom, rangeTo] = env.NEXUSCORE_PORT_RANGE.split('-').map(Number);
@@ -148,6 +152,11 @@ export const config = {
   secretKey: env.NEXUSCORE_SECRET_KEY.trim() || undefined,
   clusterUrl: env.NEXUSCORE_CLUSTER_URL.trim(),
   clusterCode: env.NEXUSCORE_CLUSTER_CODE.trim(),
+  clusterLimits: {
+    eggs: env.NEXUSCORE_CLUSTER_EGGS.trim() === '*' ? ('*' as const) : env.NEXUSCORE_CLUSTER_EGGS.split(',').map((e) => e.trim()).filter(Boolean),
+    maxRamMb: env.NEXUSCORE_CLUSTER_MAX_RAM_MB,
+    maxCpuPercent: env.NEXUSCORE_CLUSTER_MAX_CPU,
+  },
   /** SFTP-Zugang (Port 2022): standardmaessig aus. */
   sftpEnabled: env.NEXUSCORE_SFTP_ENABLED,
   sftpPort: env.NEXUSCORE_SFTP_PORT,

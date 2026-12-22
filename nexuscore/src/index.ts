@@ -9,6 +9,7 @@ import { createCoreServer } from './http/server.js';
 import { EventBus } from './protocol/events.js';
 import { currentPairingPin, tokenFingerprint } from './protocol/security.js';
 import { createMasterTunnel } from './tunnel/access.js';
+import { limitsPolicy } from './tunnel/limits.js';
 import { watchServiceStdin } from './system/service-mode.js';
 import { applyPendingRestore } from './backups/core-backup.js';
 import { ServerRegistry, RegistryCorruptError } from './store/registry.js';
@@ -93,7 +94,7 @@ async function main(): Promise<void> {
   const registry = await ServerRegistry.open(config.dataDir);
   if (restored) registry.audit('core.restored', null, 'core', { ...restored });
   // Grenzen fuer Speicher und CPU: nur auf Wunsch des Administrators (Admin -> Hosts), gilt ab dem naechsten Start
-  if (driver instanceof WindowsNativeDriver) driver.setLimitsPolicy(() => registry.getSetting<boolean>('limits.enforce') === true);
+  if (driver instanceof WindowsNativeDriver) driver.setLimitsPolicy(limitsPolicy(registry));
   const interrupted = registry.failInterruptedTasks();
   if (interrupted > 0) {
     logger.warn({ interrupted }, 'Aufgaben vom letzten Lauf als unterbrochen markiert');
@@ -150,7 +151,7 @@ async function main(): Promise<void> {
   // Rechner ohne Oberflaeche (Knoten-Modus): Beitritt ueber die Umgebung, nur solange er noch nicht Mitglied ist
   if (config.clusterUrl && config.clusterCode && !server.cluster.status().joined) {
     try {
-      await server.cluster.join({ address: config.clusterUrl, code: config.clusterCode });
+      await server.cluster.join({ address: config.clusterUrl, code: config.clusterCode, limits: config.clusterLimits });
       logger.info('Cluster beigetreten - NEXUSCORE_CLUSTER_CODE kann entfernt werden');
     } catch (err) {
       logger.error({ reason: err instanceof Error ? err.message : String(err) }, 'Beitritt zum Cluster fehlgeschlagen');

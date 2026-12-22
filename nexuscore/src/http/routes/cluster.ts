@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { AccessError, type NodeAccess } from '../../tunnel/access.js';
 import type { TunnelHub } from '../../tunnel/hub.js';
 import type { ClusterMembership } from '../../tunnel/membership.js';
+import type { NodeLimits } from '../../tunnel/limits.js';
 import { removeTunnelHost, tunnelHostIds } from '../../hosts/remote.js';
 import type { ServerRegistry } from '../../store/registry.js';
 import { isPrivateIp, normalizeIp } from '../client-ip.js';
@@ -15,7 +16,13 @@ import { isPrivateIp, normalizeIp } from '../client-ip.js';
 
 const inviteBody = z.object({ name: z.string().trim().max(64).optional() });
 const joinBody = z.object({ code: z.string().min(1).max(64), name: z.string().max(64).optional(), coreVersion: z.string().max(40).optional() });
+const limitsBody = z.object({
+  eggs: z.union([z.literal('*'), z.array(z.string().min(1).max(100)).max(500)]),
+  maxRamMb: z.number().int().min(0).max(1_048_576),
+  maxCpuPercent: z.number().int().min(0).max(102_400),
+});
 const membershipBody = z.object({
+  limits: limitsBody.optional(),
   address: z.string().trim().min(1).max(300),
   code: z.string().trim().min(1).max(64),
   /** Ausdrueckliche Bestaetigung: der Master kann auf diesem Rechner Programme starten. */
@@ -51,8 +58,8 @@ function rawOrigin(req: FastifyRequest): string {
   return peer;
 }
 
-export function registerClusterRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; membership: ClusterMembership; master?: { access: NodeAccess; hub: TunnelHub } | undefined }): void {
-  const { registry, membership, master } = deps;
+export function registerClusterRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; membership: ClusterMembership; limits: NodeLimits; canEnforce: () => boolean; master?: { access: NodeAccess; hub: TunnelHub } | undefined }): void {
+  const { registry, membership, limits, canEnforce, master } = deps;
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const guarded = async <T>(reply: FastifyReply, run: () => T | Promise<T>): Promise<T | FastifyReply> => {
     try {
@@ -73,9 +80,21 @@ export function registerClusterRoutes(server: FastifyInstance, deps: { registry:
     server.post<{ Body: unknown }>(path, async (req, reply) => {
       const body = membershipBody.safeParse(req.body ?? {});
       if (!body.success) return fail(reply, 400, 'Adresse, Code und die Bestätigung sind nötig.', 'invalid_request');
-      return guarded(reply, async () => ({ membership: await membership.join({ address: body.data.address, code: body.data.code }) }));
+      return guarded(reply, async () => ({ membership: await membership.join({ address: body.data.address, code: body.data.code, limits: body.data.limits }) }));
     });
     server.delete(path, async (_req, reply) => guarded(reply, () => membership.leave()));
+  }
+
+  // Was dieser Rechner hergibt. Wie oben doppelt registriert und nicht ueber den Tunnel erreichbar.
+  const view = () => ({ limits: limits.get(), usage: limits.usage(), canEnforce: canEnforce() });
+  for (const path of ['/api/v1/admin/cluster/limits', '/core/v1/cluster/limits']) {
+    server.get(path, async () => view());
+    server.put<{ Body: unknown }>(path, async (req, reply) => {
+      const body = limitsBody.safeParse(req.body ?? {});
+      if (!body.success) return fail(reply, 400, 'Spiele, Arbeitsspeicher und CPU angeben.', 'invalid_request');
+      limits.set(body.data);
+      return view();
+    });
   }
 
   // ------------------------------------------------------------------ Master-Seite

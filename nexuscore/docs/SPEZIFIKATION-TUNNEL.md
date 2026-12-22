@@ -251,6 +251,9 @@ Knoten-Seite mit Beitritt und Austritt (`src/tunnel/membership.ts`), öffentlich
 200 gesamt (sperrt nur neue Beitritte). Die Verbindung nutzt nur TLS (`https`, außer zum eigenen Rechner). Offen: Zertifikat-Fingerabdruck fest hinterlegen (optional, 6.2),
 erlaubte Spiele und RAM/CPU-Grenze je Knoten (T6).
 
+**Stand T6 (22.12.2026, erster Teil):** Grenzen je Knoten (`src/tunnel/limits.ts`): erlaubte Spiele, Arbeitsspeicher, CPU; der Master sieht nur selbst angelegte Server.
+Einstellen unter `/api/v1/admin/cluster/limits` bzw. `/core/v1/cluster/limits`, nicht über den Tunnel erreichbar. Offen: Lastverteilung.
+
 Reihenfolge fest: T0 bis T3 vor jeder Spieleranbindung. Ein Tunnel, der Spielverkehr trägt, bevor Zugang und
 Widerruf stimmen, ist ein offener Zugang zum Heimrechner anderer Leute.
 

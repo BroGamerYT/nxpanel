@@ -14,6 +14,10 @@ interface ClusterNode { nodeId: string; name: string; fingerprint: string; onlin
 interface Invite { id: string; name: string; expiresAt: string }
 interface Membership { joined: boolean; masterUrl: string | null; nodeId: string | null; state: string | null; detail: string | null }
 
+interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number }
+interface LimitsView { limits: Limits; usage: { ramMb: number; cpuPercent: number; servers: number }; canEnforce: boolean }
+const NOTHING: Limits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
+
 const card = 'space-y-4 rounded-lg border border-seam bg-rack p-5';
 const row = 'flex flex-wrap items-center gap-3 rounded-md border border-seam bg-rack-2/40 p-3';
 
@@ -142,6 +146,84 @@ export function ClusterNodesCard() {
   );
 }
 
+function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits) => void }) {
+  const eggs = useQuery({ queryKey: ['eggs'], queryFn: () => api<{ eggs: { id: string; name: string }[] }>('/eggs') });
+  const all = value.eggs === '*';
+  const picked = value.eggs === '*' ? [] : value.eggs;
+  const number = (raw: string) => Math.max(0, Math.floor(Number(raw) || 0));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-3">
+        <Field label={t('cluster.maxRam')} htmlFor="cluster-max-ram">
+          <Input id="cluster-max-ram" type="number" min={0} step={512} value={value.maxRamMb} onChange={(e) => onChange({ ...value, maxRamMb: number(e.target.value) })} />
+        </Field>
+        <Field label={t('cluster.maxCpu')} htmlFor="cluster-max-cpu" hint={t('cluster.maxCpuHint')}>
+          <Input id="cluster-max-cpu" type="number" min={0} step={50} value={value.maxCpuPercent} onChange={(e) => onChange({ ...value, maxCpuPercent: number(e.target.value) })} />
+        </Field>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t('cluster.games')}</legend>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={all} onChange={(e) => onChange({ ...value, eggs: e.target.checked ? '*' : [] })} />
+          {t('cluster.allGames')}
+        </label>
+        {!all && (
+          <div className="grid max-h-48 gap-1 overflow-y-auto rounded-md border border-seam bg-rack-2/40 p-2 sm:grid-cols-2">
+            {eggs.data?.eggs.map((egg) => (
+              <label key={egg.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(egg.id)}
+                  onChange={(e) => onChange({ ...value, eggs: e.target.checked ? [...picked, egg.id] : picked.filter((x) => x !== egg.id) })}
+                />
+                <span className="truncate">{egg.name}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </fieldset>
+    </div>
+  );
+}
+
+/** Grenzen eines beigetretenen Rechners ansehen und aendern. */
+function LimitsEditor() {
+  const qc = useQueryClient();
+  const data = useQuery({ queryKey: ['cluster-limits'], queryFn: () => api<LimitsView>('/admin/cluster/limits'), refetchInterval: 10_000, retry: false });
+  const [draft, setDraft] = useState<Limits | null>(null);
+  const save = useMutation({
+    mutationFn: (limits: Limits) => api('/admin/cluster/limits', { method: 'PUT', body: limits }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['cluster-limits'] });
+      setDraft(null);
+    },
+  });
+  if (!data.data) return null;
+  const { limits, usage, canEnforce } = data.data;
+  const value = draft ?? limits;
+  const nothing = limits.maxRamMb === 0 || limits.maxCpuPercent === 0 || (limits.eggs !== '*' && limits.eggs.length === 0);
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(value);
+      }}
+    >
+      <div>
+        <h3 className="text-sm font-medium">{t('cluster.limitsTitle')}</h3>
+        <p className="text-sm text-dim">{t('cluster.limitsIntro')}</p>
+        <p className="text-xs text-dim mt-1">{t('cluster.usage', { servers: usage.servers, ram: usage.ramMb, cpu: usage.cpuPercent })}</p>
+      </div>
+      {!canEnforce && <ErrorBox>{t('cluster.cannotEnforce')}</ErrorBox>}
+      {nothing && !draft && <p className="text-sm text-amber">{t('cluster.nothingOffered')}</p>}
+      <LimitsFields value={value} onChange={setDraft} />
+      <Button type="submit" variant="primary" busy={save.isPending} disabled={!draft}>{t('cluster.saveLimits')}</Button>
+      {save.error && <ErrorBox>{(save.error as Error).message}</ErrorBox>}
+    </form>
+  );
+}
+
 export function ClusterMembershipCard() {
   const qc = useQueryClient();
   const data = useQuery({
@@ -154,8 +236,9 @@ export function ClusterMembershipCard() {
   const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
   const [trust, setTrust] = useState(false);
+  const [offer, setOffer] = useState<Limits>(NOTHING);
   const join = useMutation({
-    mutationFn: () => api('/admin/cluster/membership', { method: 'POST', body: { address: address.trim(), code: code.trim(), acceptTrust: trust } }),
+    mutationFn: () => api('/admin/cluster/membership', { method: 'POST', body: { address: address.trim(), code: code.trim(), acceptTrust: trust, limits: offer } }),
     onSuccess: () => {
       setCode('');
       setTrust(false);
@@ -205,6 +288,7 @@ export function ClusterMembershipCard() {
           <Field label={t('cluster.code')} htmlFor="cluster-code">
             <Input id="cluster-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={64} autoComplete="off" required />
           </Field>
+          <LimitsFields value={offer} onChange={setOffer} />
           <label className="flex items-start gap-2 rounded-md border border-led-crash/40 bg-led-crash/10 p-3 text-sm">
             <input type="checkbox" className="mt-0.5" checked={trust} onChange={(e) => setTrust(e.target.checked)} />
             <span>{t('cluster.trust')}</span>
@@ -214,6 +298,7 @@ export function ClusterMembershipCard() {
           </Button>
         </form>
       )}
+      {m.joined && <LimitsEditor />}
       {join.error && <ErrorBox>{(join.error as Error).message}</ErrorBox>}
       {leave.error && <ErrorBox>{(leave.error as Error).message}</ErrorBox>}
     </section>

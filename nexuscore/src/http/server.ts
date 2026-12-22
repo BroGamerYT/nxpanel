@@ -35,6 +35,8 @@ import { registerTunnelRoutes } from './routes/tunnel.js';
 import type { TunnelHub } from '../tunnel/hub.js';
 import type { NodeAccess } from '../tunnel/access.js';
 import { ClusterMembership } from '../tunnel/membership.js';
+import { NodeLimits } from '../tunnel/limits.js';
+import { loadEggs } from '../eggs/loader.js';
 import { consoleOpeners } from '../tunnel/streams.js';
 import { registerClusterRoutes } from './routes/cluster.js';
 import { serverExists } from './routes/actions.js';
@@ -340,22 +342,26 @@ export async function createCoreServer(
   registerStatsRoutes(server, driver);
   registerLogRoutes(server, driver, bus);
   // Knoten-Seite: diesem oder keinem Cluster angehoeren. Den Tunnel baut erst `cluster.start()` auf (index.ts) bzw. der Beitritt.
+  // Wirklich begrenzen koennen nur Docker (Container) und Windows mit dem Hilfsprogramm; der Mock-Treiber startet nichts
+  const canEnforce = (): boolean => driver.name === 'docker' || driver.name === 'mock' || (driver.name === 'windows-native' && (driver as { hasJobHelper?: boolean }).hasJobHelper === true);
+  const limits = new NodeLimits({ registry, driver, loadEggs, canEnforce });
   const membership = new ClusterMembership({
+    limits,
     registry,
     secrets: new SecretStore(registry, { envKey: config.secretKey }),
     coreVersion: CORE_VERSION,
     canServe: () => config.token !== '' || config.allowInsecureAuth,
-    streams: consoleOpeners(bus, (id) => serverExists(driver, id)),
+    streams: consoleOpeners(bus, async (id) => limits.visible(id) && (await serverExists(driver, id))),
     // Dieselben Hooks wie jeder Aufruf: Host, Herkunft und Rechte prueft der eigene Core, die Anmeldung setzt er selbst
-    inject: async (r) => {
+    inject: (request) => limits.handle(request, async (r) => {
       const res = await server.inject({ method: r.method as 'GET' | 'POST', url: r.url, headers: { ...r.headers, host: 'localhost', authorization: `Bearer ${config.token}` }, ...(r.body !== null ? { payload: r.body } : {}) });
       return { status: res.statusCode, headers: { 'content-type': String(res.headers['content-type'] ?? 'application/json') }, body: res.body };
-    },
+    }),
     onState: (state, detail) => logger.info({ state, detail }, 'Tunnel'),
   });
   server.decorate('cluster', membership);
   server.addHook('onClose', async () => membership.stop());
-  registerClusterRoutes(server, { registry, membership, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
+  registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
   if (options.tunnel) {
     const hub = options.tunnel;
     registerTunnelRoutes(server, hub);
