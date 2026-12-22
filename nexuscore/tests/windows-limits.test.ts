@@ -177,6 +177,21 @@ describe.skipIf(!windows)('WindowsNativeDriver mit Hilfsprogramm', () => {
     driver.setLimitsPolicy(() => false);
   }, 60_000);
 
+  it('Grenzen je Server: der Server des Clusters wird begrenzt, der gleiche eigene laeuft weiter', async () => {
+    const script = "const b = Buffer.alloc(300 * 1024 * 1024, 1); console.log('ALLOK'); setInterval(() => b[0]++, 200)";
+    driver.setLimitsPolicy((id) => id === 'cluster-1');
+    await driver.registerServer(config('eigen-1', script, { maxMemoryMb: 100 }));
+    await driver.startServer('eigen-1');
+    expect(await waitFor(() => lines.includes('ALLOK'))).toBe(true);
+    await driver.killServer('eigen-1');
+    lines.length = 0;
+    await driver.registerServer(config('cluster-1', script, { maxMemoryMb: 100 }));
+    await driver.startServer('cluster-1');
+    expect(await waitFor(async () => (await driver.getServerState('cluster-1')).status === 'offline', 20_000)).toBe(true);
+    expect(lines).not.toContain('ALLOK');
+    driver.setLimitsPolicy(() => false);
+  }, 60_000);
+
   it('ein Programm, das es nicht gibt, ist ein Startfehler und kein stilles Ende', async () => {
     await driver.registerServer(config('fehlt', '', { executable: 'C:\\gibt\\es\\nicht.exe', args: [] }));
     await driver.startServer('fehlt');
