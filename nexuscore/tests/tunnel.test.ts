@@ -154,8 +154,8 @@ describe('Verbindung und Anfragen', () => {
     const client = makeClient(m.port, {}, states);
     client.start();
     try {
-      await until(() => hub.isOnline('freund-1'), 5000, 'Knoten online');
-      expect(client.state).toBe('online');
+      // Der Master meldet online schon beim Senden von HELLO_OK, der Knoten erst beim Empfang
+      await until(() => hub.isOnline('freund-1') && client.state === 'online', 5000, 'Knoten online');
       expect(hub.list()).toMatchObject([{ nodeId: 'freund-1', coreVersion: '9.9.9' }]);
       expect(hubEvents).toEqual(['connected:freund-1']);
 

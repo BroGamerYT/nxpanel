@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.40] – 2026-12-22 – Sicherheitsupdate der WebSocket-Bibliothek
+
+### Sicherheit
+
+- `ws` auf 8.23.4 aktualisiert (Speicherlücke in der WebSocket-Bibliothek hinter Konsole und Tunnel), dazu `glob` und `minimatch`.
+
 ## [0.3.39] – 2026-12-20 – Tunnel: Live-Konsole und Flusssteuerung (T2)
 
 ### Neu
