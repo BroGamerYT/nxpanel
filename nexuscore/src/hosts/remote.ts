@@ -100,6 +100,19 @@ export function normalizeAddress(address: string): string {
   return u.origin;
 }
 
+/** Knoten-IDs, die als Tunnel-Host eingetragen sind. */
+export function tunnelHostIds(registry: ServerRegistry): Set<string> {
+  const list = registry.getSetting<Rec[]>(SETTING) ?? [];
+  return new Set(list.filter((r) => r.kind === 'tunnel').map((r) => r.address.slice(TUNNEL_PREFIX.length)));
+}
+
+/** Widerrufener Knoten: sein Host-Eintrag waere nur noch tot. */
+export function removeTunnelHost(registry: ServerRegistry, nodeId: string): void {
+  const list = registry.getSetting<Rec[]>(SETTING) ?? [];
+  const next = list.filter((r) => !(r.kind === 'tunnel' && r.address === `${TUNNEL_PREFIX}${nodeId}`));
+  if (next.length !== list.length) registry.setSetting(SETTING, next);
+}
+
 export class RemoteHosts {
   private timer: NodeJS.Timeout | null = null;
 
@@ -239,7 +252,7 @@ export class RemoteHosts {
   /** Verbundenen Tunnel-Knoten als Host eintragen. Der Knoten muss gerade verbunden sein und antworten. */
   async createTunnel(input: { name: string; nodeId: string }): Promise<HostRowView> {
     if (!NODE_ID.test(input.nodeId)) throw new HostError('Ungültige Knoten-ID.', 400, 'invalid_node');
-    if (!this.io.tunnel) throw new HostError('Der Tunnel ist auf diesem Core nicht eingeschaltet (NEXUSCORE_TUNNEL_TOKEN).', 400, 'tunnel_off');
+    if (!this.io.tunnel) throw new HostError('Dieser Core nimmt keine Knoten an (Knoten-Modus).', 400, 'tunnel_off');
     const address = `${TUNNEL_PREFIX}${input.nodeId}`;
     const list = this.all();
     if (list.some((r) => r.name.toLowerCase() === input.name.toLowerCase())) throw new HostError('Ein Host mit diesem Namen gibt es schon.', 409, 'name_taken');

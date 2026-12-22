@@ -234,23 +234,22 @@ auf Windows, Container-Grenzen auf Linux). Auswahl: manuell oder „geringste La
 | Nr. | Inhalt | Abgenommen, wenn |
 | --- | --- | --- |
 | **T0** (umgesetzt 19.11.2026) | Vorarbeit ohne Tunnel: Tests für `NEXUSCORE_ROLE=node`; Anlegeweg unter `/core/v1`; `RemoteHosts` darauf umstellen | Im Knoten-Modus antworten `/api/v1` und `/api/panel` mit 403 (Test); ein Master legt auf einem Knoten im Knoten-Modus einen Server an und sieht ihn mit Namen und Spiel (Test mit zwei Cores) |
-| **T1** (Grundgerüst umgesetzt 19.11.2026, Rest offen: Anbindung in `RemoteHosts` und Oberfläche; Anmeldung mit gemeinsamem Übergangstoken bis T3) | Tunnelclient und -endpunkt, `HELLO`, `PING`, Wiederverbindung; Knoten in der Knotenliste; Status über `REQ` | Zwei Cores auf einem Rechner (eigene Ports und Datenordner) verbinden sich; Tunnel wird nach hartem Abbruch (Prozess beenden, Netzwerk trennen) in unter 10 s erkannt und danach selbst wiederhergestellt; Test deckt Backoff und Streuung ab; eine `REQ` an eine Route außerhalb der Allowlist wird abgewiesen (Test) |
+| **T1** (umgesetzt 20.12.2026) | Tunnelclient und -endpunkt, `HELLO`, `PING`, Wiederverbindung; Knoten in der Knotenliste; Status über `REQ` | Zwei Cores auf einem Rechner (eigene Ports und Datenordner) verbinden sich; Tunnel wird nach hartem Abbruch (Prozess beenden, Netzwerk trennen) in unter 10 s erkannt und danach selbst wiederhergestellt; Test deckt Backoff und Streuung ab; eine `REQ` an eine Route außerhalb der Allowlist wird abgewiesen (Test) |
 | **T2** | Konsole, Live-Strom, Start/Stopp über den Tunnel; Flusssteuerung | Ein langsamer Strom stoppt die anderen nicht (Test mit absichtlich blockiertem Leser) |
-| **T3** | Einladung, Zugangstoken je Knoten, Widerruf, Fehlversuche je Herkunft | Fremde Herkunft kann die Einladung eines anderen nicht sperren; widerrufenes Token wird abgewiesen; Klartext-Token nie im Log |
+| **T3** (umgesetzt 22.12.2026) | Einladung, Zugangstoken je Knoten, Widerruf, Fehlversuche je Herkunft | Fremde Herkunft kann die Einladung eines anderen nicht sperren; widerrufenes Token wird abgewiesen; Klartext-Token nie im Log |
 | **T4** | TCP-Spielverkehr (Minecraft) | Spieler verbindet sich über den Master; Zusatzlatenz und Durchsatz gemessen und notiert |
 | **T5** | UDP-Messung (kein Ausbau) | Messwerte mit 0 %, 1 %, 3 % Paketverlust gegen direkte Verbindung liegen vor; Besitzer entscheidet über den Weg |
 | **T6** | Budget und erlaubte Spiele je Knoten, Lastverteilung | Knoten lehnt Server über seinem Budget ab, auch wenn der Master es verlangt |
 | **T7** | Spezifikation Failover | Besitzer hat sie gelesen und freigegeben |
 
-**Stand T1 (19.11.2026):** `src/tunnel/` (Rahmen, Allowlist, Hub am Master, Client am Knoten), Route `GET /core/v1/tunnel` (Verbindung, eigene Anmeldung)
-und `GET /core/v1/tunnel/nodes` (Admin). Einschalten: Master `NEXUSCORE_TUNNEL_TOKEN` (mind. 24 Zeichen); Knoten `NEXUSCORE_TUNNEL_URL`
-(`wss://…/core/v1/tunnel`), `NEXUSCORE_TUNNEL_TOKEN`, `NEXUSCORE_NODE_ID`. Ohne diese Werte ist nichts offen und die Route gibt es nicht.
+**Stand T1 (20.12.2026):** `src/tunnel/` (Rahmen, Allowlist, Hub am Master, Client am Knoten), Route `GET /core/v1/tunnel` (Verbindung, eigene Anmeldung)
+und `GET /core/v1/tunnel/nodes` (Admin). Lebenszeichen alle 2 s, Ausfall nach 5 s. `RemoteHosts` kennt Tunnel-Knoten (Adresse `tunnel://<id>`):
+Auflisten, Anlegen, Start/Stopp und Status laufen als REQ durch den Tunnel.
 **Stand T2 (20.12.2026):** Ströme (`OPEN`/`DATA`/`CLOSE`/`WINDOW`) mit Fenster 64 KiB, Warteschlange 256 KiB, höchstens 16 Ströme je Knoten (`src/tunnel/streams.ts`). Quelle `console` am Knoten; Master-Route `GET /api/v1/admin/hosts/:id/servers/:serverId/console` (WebSocket). Offen: Anzeige in der Oberfläche, Live-Werte (Stats) als zweite Quelle.
-**Übergang:** Bis T3 gilt EIN gemeinsames Token für alle Knoten, die Knoten-ID nennt der Knoten selbst. Das ist bewusst nur für Tests im eigenen
-Netz gedacht - kein Freund bekommt es, bevor die Einladung je Knoten (T3) steht. Einstellbar: Lebenszeichen alle 2 s, Ausfall nach 5 s (Frage 1).
-`RemoteHosts` kennt jetzt Tunnel-Knoten (Adresse `tunnel://<id>`, Typ `tunnel`, kein Token): `POST /api/v1/admin/hosts/tunnel` {name, nodeId} trägt einen
-verbundenen Knoten ein, `GET /api/v1/admin/hosts/tunnel-nodes` zeigt die verbundenen. Auflisten, Anlegen, Start/Stopp und Status laufen als REQ durch den Tunnel.
-Noch nicht gebaut: Anzeige in der Oberfläche (die Liste meldet Typ `tunnel`).
+**Stand T3 (22.12.2026):** Einladung (12 Zeichen, 15 Minuten, einmalig, nur im Speicher) und Knoten mit eigenem Token, gespeichert als SHA-256 (`src/tunnel/access.ts`);
+Knoten-Seite mit Beitritt und Austritt (`src/tunnel/membership.ts`), öffentlich nur `POST /core/v1/join` und `/core/v1/leave`. Fehlversuche: 5 je Herkunft in 10 Minuten,
+200 gesamt (sperrt nur neue Beitritte). Die Verbindung nutzt nur TLS (`https`, außer zum eigenen Rechner). Offen: Zertifikat-Fingerabdruck fest hinterlegen (optional, 6.2),
+erlaubte Spiele und RAM/CPU-Grenze je Knoten (T6).
 
 Reihenfolge fest: T0 bis T3 vor jeder Spieleranbindung. Ein Tunnel, der Spielverkehr trägt, bevor Zugang und
 Widerruf stimmen, ist ein offener Zugang zum Heimrechner anderer Leute.

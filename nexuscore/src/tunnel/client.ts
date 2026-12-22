@@ -164,7 +164,11 @@ export class TunnelClient {
         this.ws = null;
         this.set('revoked', `Der Master antwortet mit ${res.statusCode}`);
         ws.terminate();
+        return;
       }
+      // Sonstige Antworten (z. B. 502, waehrend der Master neu startet): mit eigenem Listener bricht ws den
+      // Verbindungsaufbau nicht selbst ab - abbrechen, dann folgt 'close' und damit der naechste Versuch
+      ws.terminate();
     });
   }
 

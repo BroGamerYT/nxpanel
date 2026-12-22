@@ -2,6 +2,24 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.41] – 2026-12-22 – Cluster: Einladung per Code und eigenes Zugangstoken je Rechner (T3)
+
+### Neu
+- **Einladen:** Unter Admin → Hosts erzeugt ein Administrator einen einmaligen Code (15 Minuten gültig, zurückziehbar).
+- **Beitreten:** Am anderen Rechner unter Admin → Hosts Adresse und Code eintragen. Vorher muss bestätigt werden, dass der Master dort Programme starten darf. Rechner ohne Oberfläche (Knoten-Modus) treten beim Start über `NEXUSCORE_CLUSTER_URL` und `NEXUSCORE_CLUSTER_CODE` bei.
+- **Ein Token je Rechner:** Der Master speichert nur dessen Hash, der Rechner legt es verschlüsselt ab. Die Kennung vergibt der Master.
+- **Widerrufen und verlassen:** Der Master trennt einen Rechner sofort; der Rechner kann den Cluster selbst verlassen.
+- **Schutz gegen Raten:** Fehlversuche zählen je Herkunft. Eine fremde Herkunft sperrt nur sich selbst.
+
+### Geändert
+- Das gemeinsame Übergangstoken entfällt (`NEXUSCORE_TUNNEL_TOKEN`, `NEXUSCORE_TUNNEL_URL`, `NEXUSCORE_NODE_ID`).
+
+### Behoben
+- Antwortete der Master beim Verbinden mit einem Fehler (z. B. 502 während eines Neustarts), versuchte der Rechner es nicht erneut.
+
+### Noch nicht
+- Ein beigetretener Rechner kann noch nicht festlegen, welche Spiele und wie viel RAM/CPU er hergibt.
+
 ## [0.3.40] – 2026-12-22 – Sicherheitsupdate der WebSocket-Bibliothek
 
 ### Sicherheit

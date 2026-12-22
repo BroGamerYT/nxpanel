@@ -51,12 +51,9 @@ const schema = z
     NEXUSCORE_SFTP_PORT: z.coerce.number().int().min(1).max(65535).default(2022),
     NEXUSCORE_SFTP_HOST: z.string().default(''),
     NEXUSCORE_SECRET_KEY: z.string().default(''),
-    /** Tunnel (Uebergang bis zur Einladung je Knoten): Master = angenommenes Token, Knoten = Token fuer den Master. */
-    NEXUSCORE_TUNNEL_TOKEN: z.string().default(''),
-    /** Knoten: wss://master/core/v1/tunnel. Gesetzt = dieser Core verbindet sich ausgehend mit dem Master. */
-    NEXUSCORE_TUNNEL_URL: z.string().default(''),
-    /** Knoten: Name, unter dem er beim Master erscheint (A-Z, a-z, 0-9, _ und -, bis 64 Zeichen). */
-    NEXUSCORE_NODE_ID: z.string().default(''),
+    /** Knoten ohne Oberflaeche: Adresse des Masters und Einladungscode (einmalig, nur fuer den ersten Start). */
+    NEXUSCORE_CLUSTER_URL: z.string().default(''),
+    NEXUSCORE_CLUSTER_CODE: z.string().default(''),
   })
   .superRefine((env, ctx) => {
     const [rangeFrom, rangeTo] = env.NEXUSCORE_PORT_RANGE.split('-').map(Number);
@@ -73,13 +70,6 @@ const schema = z
         path: ['NEXUSCORE_ADMIN_PASSWORD'],
         message: 'NEXUSCORE_ADMIN_PASSWORD braucht mindestens 10 Zeichen',
       });
-    }
-    if (env.NEXUSCORE_TUNNEL_TOKEN !== '' && env.NEXUSCORE_TUNNEL_TOKEN.length < 24) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['NEXUSCORE_TUNNEL_TOKEN'], message: 'NEXUSCORE_TUNNEL_TOKEN braucht mindestens 24 Zeichen' });
-    }
-    if (env.NEXUSCORE_TUNNEL_URL !== '') {
-      if (env.NEXUSCORE_TUNNEL_TOKEN === '') ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['NEXUSCORE_TUNNEL_TOKEN'], message: 'NEXUSCORE_TUNNEL_URL braucht NEXUSCORE_TUNNEL_TOKEN' });
-      if (!/^[A-Za-z0-9_-]{1,64}$/.test(env.NEXUSCORE_NODE_ID)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['NEXUSCORE_NODE_ID'], message: 'NEXUSCORE_NODE_ID: nur A-Z, a-z, 0-9, _ und -, 1 bis 64 Zeichen' });
     }
     if (env.NEXUSCORE_MODE !== 'production') return;
     if (env.NEXUSCORE_TOKEN.length < 24) {
@@ -156,9 +146,8 @@ export const config = {
   firewallAuto: env.NEXUSCORE_FIREWALL_AUTO,
   /** Hauptschluessel fuer gespeicherte Zugangsdaten (leer = Datei `secret.key` im Datenordner). */
   secretKey: env.NEXUSCORE_SECRET_KEY.trim() || undefined,
-  tunnelToken: env.NEXUSCORE_TUNNEL_TOKEN,
-  tunnelUrl: env.NEXUSCORE_TUNNEL_URL.trim(),
-  nodeId: env.NEXUSCORE_NODE_ID,
+  clusterUrl: env.NEXUSCORE_CLUSTER_URL.trim(),
+  clusterCode: env.NEXUSCORE_CLUSTER_CODE.trim(),
   /** SFTP-Zugang (Port 2022): standardmaessig aus. */
   sftpEnabled: env.NEXUSCORE_SFTP_ENABLED,
   sftpPort: env.NEXUSCORE_SFTP_PORT,

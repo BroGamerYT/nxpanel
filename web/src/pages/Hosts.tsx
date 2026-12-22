@@ -7,6 +7,7 @@ import { Button, ErrorBox, Field, Input, Spinner } from '../components/ui';
 import { t } from '../lib/i18n';
 import type { HostRow } from '../lib/types';
 import { useFeatures } from '../lib/features';
+import { ClusterMembershipCard, ClusterNodesCard } from '../components/ClusterCards';
 
 /**
  * Hosts (nur Admins): der lokale Rechner und die gekoppelten NexusCores.
@@ -72,7 +73,8 @@ export function Hosts() {
         {remove.error && <ErrorBox>{(remove.error as Error).message}</ErrorBox>}
       </section>
 
-      <TunnelNodesCard />
+      <ClusterNodesCard />
+      <ClusterMembershipCard />
 
       {has('gaming') && <GamingModeCard />}
       {has('limits') && <LimitsCard />}
@@ -160,65 +162,6 @@ function HostCard({
         </p>
       )}
     </div>
-  );
-}
-
-interface TunnelNode { nodeId: string; coreVersion: string; connectedAt: string; rttMs: number | null; linked: boolean }
-
-/** Knoten, die sich per Tunnel selbst eingewaehlt haben (nur sichtbar, wenn es welche gibt). */
-function TunnelNodesCard() {
-  const qc = useQueryClient();
-  const nodes = useQuery({
-    queryKey: ['tunnel-nodes'],
-    queryFn: () => api<{ nodes: TunnelNode[] }>('/admin/hosts/tunnel-nodes'),
-    refetchInterval: 5_000,
-  });
-  const [names, setNames] = useState<Record<string, string>>({});
-  const link = useMutation({
-    mutationFn: (n: TunnelNode) => api('/admin/hosts/tunnel', { method: 'POST', body: { name: (names[n.nodeId] ?? n.nodeId).trim(), nodeId: n.nodeId } }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['hosts'] });
-      void qc.invalidateQueries({ queryKey: ['tunnel-nodes'] });
-    },
-  });
-  const list = nodes.data?.nodes ?? [];
-  if (list.length === 0) return null;
-  return (
-    <section className="space-y-3 rounded-lg border border-seam bg-rack p-5">
-      <div>
-        <h2 className="font-medium">{t('hosts.tunnelTitle')}</h2>
-        <p className="text-sm text-dim mt-0.5">{t('hosts.tunnelIntro')}</p>
-      </div>
-      {list.map((n) => (
-        <div key={n.nodeId} className="flex flex-wrap items-center gap-3 rounded-md border border-seam bg-rack-2/40 p-3">
-          <span className="size-2.5 rounded-full shrink-0 bg-led-run" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <div className="font-mono text-sm">{n.nodeId}</div>
-            <div className="text-xs text-dim">
-              v{n.coreVersion} · {t('hosts.tunnelConnected', { time: new Date(n.connectedAt).toLocaleString() })}
-              {n.rttMs != null && ` · ${Math.round(n.rttMs)} ms`}
-            </div>
-          </div>
-          {n.linked ? (
-            <span className="text-xs text-dim">{t('hosts.tunnelLinked')}</span>
-          ) : (
-            <>
-              <Input
-                aria-label={t('hosts.tunnelName')}
-                className="max-w-48"
-                value={names[n.nodeId] ?? n.nodeId}
-                onChange={(e) => setNames((cur) => ({ ...cur, [n.nodeId]: e.target.value }))}
-                maxLength={64}
-              />
-              <Button variant="primary" busy={link.isPending && link.variables?.nodeId === n.nodeId} onClick={() => link.mutate(n)}>
-                {t('hosts.tunnelLink')}
-              </Button>
-            </>
-          )}
-        </div>
-      ))}
-      {link.error && <ErrorBox>{(link.error as Error).message}</ErrorBox>}
-    </section>
   );
 }
 

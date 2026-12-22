@@ -32,10 +32,10 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [ ] Spezifikation Tunnel prüfen und freigeben (Besitzer)
 - [x] Vorarbeit: Tests für den Knoten-Modus, Anlegeweg unter /core/v1 (Master kann heute auf einem Knoten keine Server anlegen)
 - [x] Knoten verbindet sich ausgehend mit dem Master (WSS), Master zeigt ihn an und fragt Status über den Tunnel ab (T1: Grundgerüst, RemoteHosts, Tests und Hosts-Seite stehen)
-- [ ] Start, Stopp, Konsole und Live-Strom eines Knotens über den Tunnel
+- [ ] Start, Stopp, Konsole und Live-Strom eines Knotens über den Tunnel (Start/Stopp und Konsolen-Schnittstelle stehen; Konsolenansicht und Live-Werte fehlen)
 - [ ] Spieler-Verkehr TCP über den Tunnel (Minecraft), mit Messung gegen direkte Verbindung
 - [ ] Spieler-Verkehr UDP über den Tunnel: Messung mit Spielverkehr, danach Entscheidung über den Weg
-- [ ] Einladung per Code: eigenes, widerrufbares Zugangstoken je Knoten, Fehlversuche je Herkunft zählen
+- [x] Einladung per Code: eigenes, widerrufbares Zugangstoken je Knoten, Fehlversuche je Herkunft zählen (0.3.41)
 - [ ] Ressourcenbudget je Knoten (Obergrenze RAM/CPU) und Hinweis, was der Master auf dem Rechner ausführen darf
 - [ ] Lastverteilung: Server auf Wunsch oder automatisch auf dem Knoten mit der geringsten Last anlegen
 - [ ] Failover mit Pacht und Spielstand-Sicherung (erst nach eigener Spezifikation und Freigabe)

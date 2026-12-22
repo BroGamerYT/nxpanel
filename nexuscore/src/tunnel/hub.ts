@@ -57,10 +57,12 @@ export class TunnelError extends Error {
 export interface HubOptions {
   /**
    * Prueft das Zugangstoken. Liefert die Knoten-ID, unter der der Knoten gilt, oder null (abgewiesen).
-   * `claimed` ist die ID, die der Knoten in HELLO nennt. Heute: ein gemeinsames Token (Uebergang bis T3);
-   * spaeter: ein Token je Knoten, das die ID selbst festlegt.
+   * `claimed` ist die ID, die der Knoten in HELLO nennt. Jeder Knoten hat sein eigenes Token,
+   * das die ID festlegt (`access.ts`).
    */
   authenticate: (token: string, claimed: string) => string | null;
+  /** Optional: schon beim Verbinden (vor HELLO) abweisen, damit Fremde gar nicht erst eine offene Verbindung bekommen. */
+  precheck?: (token: string) => boolean;
   pingIntervalMs?: number;
   /** Ohne irgendein Lebenszeichen so lange gilt die Verbindung als tot (Vorschlag der Spezifikation: ca. 5 s). */
   deadAfterMs?: number;
@@ -93,7 +95,7 @@ interface Session {
 
 export class TunnelHub {
   private readonly sessions = new Map<string, Session>();
-  private readonly o: Required<Omit<HubOptions, 'authenticate' | 'onChange'>> & Pick<HubOptions, 'authenticate' | 'onChange'>;
+  private readonly o: Required<Omit<HubOptions, 'authenticate' | 'onChange' | 'precheck'>> & Pick<HubOptions, 'authenticate' | 'onChange' | 'precheck'>;
 
   constructor(options: HubOptions) {
     this.o = {
@@ -110,6 +112,11 @@ export class TunnelHub {
   /** Eine neue Verbindung eines Knotens: Zugangstoken kommt aus dem Authorization-Header des Upgrades. */
   accept(socket: WebSocket, authorization: string | undefined): void {
     const token = /^Bearer (.+)$/i.exec(authorization ?? '')?.[1] ?? '';
+    if (this.o.precheck && !this.o.precheck(token)) {
+      socket.on('error', () => {});
+      socket.close(CloseCode.UNAUTHORIZED, 'Zugang abgelehnt');
+      return;
+    }
     let session: Session | null = null;
     const helloTimer = setTimeout(() => {
       if (!session) socket.close(CloseCode.PROTOCOL, 'HELLO fehlt');
@@ -255,6 +262,14 @@ export class TunnelHub {
     s.pending.clear();
     for (const id of [...s.streams.keys()]) this.endStream(s, id, 'tunnel_closed', false);
     this.o.onChange?.({ type: 'disconnected', nodeId: s.nodeId });
+  }
+
+  /** Widerruf: die laufende Verbindung sofort trennen; der Knoten versucht es danach nicht erneut. */
+  disconnect(nodeId: string): void {
+    const s = this.sessions.get(nodeId);
+    if (!s) return;
+    this.drop(s, 'Zugang widerrufen');
+    s.socket.close(CloseCode.UNAUTHORIZED, 'Zugang widerrufen');
   }
 
   isOnline(nodeId: string): boolean {

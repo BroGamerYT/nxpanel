@@ -203,6 +203,8 @@ export function isPublicRoute(method: string, normalizedPath: string): boolean {
   if (m === 'POST' && p === '/core/v1/pair') return true;
   // Tunnel der Knoten: eigene Anmeldung mit dem Zugangstoken des Knotens (nicht das Administrator-Token)
   if (m === 'GET' && p === '/core/v1/tunnel') return true;
+  // Beitritt mit Einladungscode bzw. Austritt mit dem Knoten-Token: beides prueft die Route selbst
+  if (m === 'POST' && (p === '/core/v1/join' || p === '/core/v1/leave')) return true;
   if (m === 'POST' && p === '/api/v1/auth/login') return true;
   if (m === 'POST' && p === '/api/v1/auth/refresh') return true;
   // Anmeldung mit Passkey: die Challenge vor und die Pruefung nach der Anmeldung

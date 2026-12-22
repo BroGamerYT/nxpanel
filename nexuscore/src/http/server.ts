@@ -33,6 +33,13 @@ import type { SlpResult } from '../games/minecraft.js';
 import { registerWebRoutes } from './routes/web.js';
 import { registerTunnelRoutes } from './routes/tunnel.js';
 import type { TunnelHub } from '../tunnel/hub.js';
+import type { NodeAccess } from '../tunnel/access.js';
+import { ClusterMembership } from '../tunnel/membership.js';
+import { consoleOpeners } from '../tunnel/streams.js';
+import { registerClusterRoutes } from './routes/cluster.js';
+import { serverExists } from './routes/actions.js';
+import { SecretStore } from '../store/secrets.js';
+import { CORE_VERSION } from '../version.js';
 import { LocalAccount } from '../store/account.js';
 import { startSftp } from '../sftp/server.js';
 import type { FirewallManager } from '../system/firewall.js';
@@ -41,6 +48,13 @@ import { setIdentity } from '../store/identity.js';
 import { findInstance } from '../store/find.js';
 import { InstallManager, runtimesDirFor } from '../install/manager.js';
 import type { Fetcher } from './covers.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Mitgliedschaft dieses Cores in einem Cluster (Knoten-Seite). */
+    cluster: ClusterMembership;
+  }
+}
 
 export async function createCoreServer(
   driver: HostDriver,
@@ -57,6 +71,8 @@ export async function createCoreServer(
     hosts?: ApiOptions['hosts'];
     /** Master: nimmt Tunnelverbindungen der Knoten an. Ohne Angabe gibt es die Route nicht. */
     tunnel?: TunnelHub;
+    /** Master: Einladungen und Knoten-Zugaenge (gehoert zu `tunnel`). */
+    nodeAccess?: NodeAccess;
   } = {},
 ): Promise<FastifyInstance> {
   // Fastify loggt nicht selbst: der Core bringt seinen eigenen pino-Logger
@@ -323,6 +339,23 @@ export async function createCoreServer(
   registerActionRoutes(server, driver, registry);
   registerStatsRoutes(server, driver);
   registerLogRoutes(server, driver, bus);
+  // Knoten-Seite: diesem oder keinem Cluster angehoeren. Den Tunnel baut erst `cluster.start()` auf (index.ts) bzw. der Beitritt.
+  const membership = new ClusterMembership({
+    registry,
+    secrets: new SecretStore(registry, { envKey: config.secretKey }),
+    coreVersion: CORE_VERSION,
+    canServe: () => config.token !== '' || config.allowInsecureAuth,
+    streams: consoleOpeners(bus, (id) => serverExists(driver, id)),
+    // Dieselben Hooks wie jeder Aufruf: Host, Herkunft und Rechte prueft der eigene Core, die Anmeldung setzt er selbst
+    inject: async (r) => {
+      const res = await server.inject({ method: r.method as 'GET' | 'POST', url: r.url, headers: { ...r.headers, host: 'localhost', authorization: `Bearer ${config.token}` }, ...(r.body !== null ? { payload: r.body } : {}) });
+      return { status: res.statusCode, headers: { 'content-type': String(res.headers['content-type'] ?? 'application/json') }, body: res.body };
+    },
+    onState: (state, detail) => logger.info({ state, detail }, 'Tunnel'),
+  });
+  server.decorate('cluster', membership);
+  server.addHook('onClose', async () => membership.stop());
+  registerClusterRoutes(server, { registry, membership, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
   if (options.tunnel) {
     const hub = options.tunnel;
     registerTunnelRoutes(server, hub);
