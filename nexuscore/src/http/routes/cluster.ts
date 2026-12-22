@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AccessError, type NodeAccess } from '../../tunnel/access.js';
@@ -25,14 +26,29 @@ const membershipBody = z.object({
  * Herkunft fuer die Zaehlung der Fehlversuche. Anders als `clientIp` zaehlt hinter einem Proxy der LETZTE Eintrag
  * (den der Proxy selbst angehaengt hat): alles davor kann der Aufrufer frei erfinden.
  */
-function rateOrigin(req: FastifyRequest): string {
+export function rateOrigin(req: FastifyRequest): string {
+  return originKey(rawOrigin(req));
+}
+
+/** IPv6 zaehlt je /64: ein einzelner Anschluss hat so ein ganzes Netz und koennte sonst beliebig oft neu anfangen. */
+export function originKey(ip: string): string {
+  const plain = normalizeIp(ip).toLowerCase().split('%')[0]!;
+  if (isIP(plain) !== 6) return plain.slice(0, 64);
+  const [head = '', tail] = plain.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => parseInt(g || '0', 16).toString(16)).join(':')}::/64`;
+}
+
+function rawOrigin(req: FastifyRequest): string {
   const peer = req.socket?.remoteAddress ?? '';
   const xff = req.headers['x-forwarded-for'];
   if (isPrivateIp(peer) && typeof xff === 'string') {
     const last = xff.split(',').pop()?.trim();
-    if (last) return normalizeIp(last).slice(0, 64);
+    if (last) return last;
   }
-  return normalizeIp(peer);
+  return peer;
 }
 
 export function registerClusterRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; membership: ClusterMembership; master?: { access: NodeAccess; hub: TunnelHub } | undefined }): void {
@@ -50,13 +66,17 @@ export function registerClusterRoutes(server: FastifyInstance, deps: { registry:
 
   // ------------------------------------------------------------------ Knoten-Seite
 
-  server.get('/api/v1/admin/cluster/membership', async () => ({ membership: membership.status() }));
-  server.post<{ Body: unknown }>('/api/v1/admin/cluster/membership', async (req, reply) => {
-    const body = membershipBody.safeParse(req.body ?? {});
-    if (!body.success) return fail(reply, 400, 'Adresse, Code und die Bestätigung sind nötig.', 'invalid_request');
-    return guarded(reply, async () => ({ membership: await membership.join({ address: body.data.address, code: body.data.code }) }));
-  });
-  server.delete('/api/v1/admin/cluster/membership', async (_req, reply) => guarded(reply, () => membership.leave()));
+  // Zweimal registriert: `/api/v1` ist im Knoten-Modus gesperrt, dort geht es ueber `/core/v1` (Administrator-Token).
+  // Beides steht NICHT in der Tunnel-Allowlist - der Master kann die Mitgliedschaft nicht steuern.
+  for (const path of ['/api/v1/admin/cluster/membership', '/core/v1/cluster/membership']) {
+    server.get(path, async () => ({ membership: membership.status() }));
+    server.post<{ Body: unknown }>(path, async (req, reply) => {
+      const body = membershipBody.safeParse(req.body ?? {});
+      if (!body.success) return fail(reply, 400, 'Adresse, Code und die Bestätigung sind nötig.', 'invalid_request');
+      return guarded(reply, async () => ({ membership: await membership.join({ address: body.data.address, code: body.data.code }) }));
+    });
+    server.delete(path, async (_req, reply) => guarded(reply, () => membership.leave()));
+  }
 
   // ------------------------------------------------------------------ Master-Seite
 

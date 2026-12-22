@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.42] – 2026-12-22 – Cluster: Nachbesserungen
+
+### Behoben
+- Ein Rechner im Knoten-Modus konnte den Cluster nicht verlassen (und nach einem Widerruf nicht neu beitreten). Die Mitgliedschaft ist jetzt auch unter `/core/v1/cluster/membership` mit dem Administrator-Token erreichbar.
+- Beim Schutz gegen Raten zählt IPv6 je /64-Netz, damit ein einzelner Anschluss andere Einladungen nicht sperren kann.
+
 ## [0.3.41] – 2026-12-22 – Cluster: Einladung per Code und eigenes Zugangstoken je Rechner (T3)
 
 ### Neu

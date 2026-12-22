@@ -17,6 +17,7 @@ const { createMasterTunnel, NodeAccess, INVITE_TTL_MS } = await import('../src/t
 const { TunnelClient } = await import('../src/tunnel/client.js');
 const { normalizeMasterUrl } = await import('../src/tunnel/membership.js');
 const { SecretStore } = await import('../src/store/secrets.js');
+const { originKey } = await import('../src/http/routes/cluster.js');
 const { classify } = await import('../src/http/authz.js');
 const { logger } = await import('../src/logger.js');
 
@@ -203,6 +204,15 @@ describe('Fehlversuche je Herkunft', () => {
     expect(codes).toEqual([400, 400, 400, 400, 400, 429, 429, 429]);
   });
 
+  it('Viele IPv6-Adressen aus demselben /64 zaehlen als eine Herkunft', async () => {
+    const codes: number[] = [];
+    for (let n = 1; n <= 8; n++) codes.push((await publicJoin('ZZZZ', `2001:db8:1:2::${n.toString(16)}`)).statusCode);
+    expect(codes).toEqual([400, 400, 400, 400, 400, 429, 429, 429]);
+    expect((await publicJoin('ZZZZ', '2001:db8:1:3::1')).statusCode).toBe(400);
+    expect(originKey('2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd')).toBe(originKey('2001:db8:1:2::1'));
+    expect(originKey('::ffff:192.0.2.1')).toBe('192.0.2.1');
+  });
+
   it('Globale Grenze gegen verteiltes Raten sperrt neue Beitritte, nie bestehende Knoten; Sperre und Code laufen ab', () => {
     let now = 1_000_000;
     const a = new NodeAccess(masterRegistry, () => now);
@@ -257,6 +267,7 @@ describe('Geheimnisse', () => {
     expect(secrets.length).toBeGreaterThan(3);
     const text = audits.join('\n') + logged.join('\n');
     expect(audits.length).toBeGreaterThan(3);
+    expect(logged.length).toBeGreaterThan(0);
     for (const s of secrets) {
       expect(text.includes(s), 'Geheimnis im Log').toBe(false);
       expect(text.includes(s.replace(/-/g, '')), 'Geheimnis im Log').toBe(false);
