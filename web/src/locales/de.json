@@ -834,6 +834,8 @@
     "stateRevoked": "Zugang widerrufen"
   },
   "hostServers": {
+    "installing": "Wird installiert",
+    "installFailed": "Installation fehlgeschlagen",
     "none": "Noch keine Server auf diesem Rechner.",
     "start": "Starten",
     "stop": "Stoppen",

@@ -17,6 +17,8 @@ export interface CheckResult {
   detail: string;
   /** Was zu tun ist, wenn es nicht in Ordnung ist. */
   fix?: string;
+  /** Nur ein Hinweis: wird angezeigt, aber nicht gemeldet. */
+  hint?: boolean;
 }
 
 export interface SelfCheckReport {
@@ -74,7 +76,7 @@ export class SelfCheck {
   /** Lauf im Hintergrund: meldet nur, was beim letzten Mal noch nicht schief war. */
   async runAndReport(): Promise<SelfCheckReport> {
     const report = await this.run();
-    const problems = report.checks.filter((c) => !c.ok);
+    const problems = report.checks.filter((c) => !c.ok && !c.hint);
     const known = new Set(this.o.registry.getSetting<string[]>(LAST) ?? []);
     const fresh = problems.filter((c) => !known.has(c.name));
     this.o.registry.setSetting(LAST, problems.map((c) => c.name));

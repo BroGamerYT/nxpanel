@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.47] – 2026-12-24
+
+### Behoben
+- Admin → Hosts: Ein Server, dessen Installation auf dem anderen Rechner fehlschlug, ließ sich dort nicht löschen (Knopf gesperrt). Installierende Server werden als solche angezeigt.
+- Selbstprüfung: „Noch keine Sicherung“ wird angezeigt, aber nicht mehr als Problem gemeldet.
+
 ## [0.3.46] – 2026-12-24 – Anleitung für Cluster und Fehlersuche
 
 ### Neu

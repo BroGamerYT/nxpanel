@@ -15,6 +15,7 @@ const { createCoreServer } = await import('../src/http/server.js');
 const { createMasterTunnel } = await import('../src/tunnel/access.js');
 const { isTunnelAllowed } = await import('../src/tunnel/allowlist.js');
 const { limitsPolicy } = await import('../src/tunnel/limits.js');
+const { classify } = await import('../src/http/authz.js');
 const { loadEggs } = await import('../src/eggs/loader.js');
 const { isUserVariable } = await import('../src/eggs/rules.js');
 
@@ -147,6 +148,32 @@ describe('Grenzen des Knotens', () => {
     expect(reason).toBe('not_found');
   });
 
+  it('Installierende und fehlgeschlagene Server sieht der Master; fehlgeschlagene kann er loeschen', async () => {
+    // Beim echten Treiber kennt nur die Registry den Server, solange die Installation laeuft oder gescheitert ist
+    await offer({ eggs: [egg], maxRamMb: 100_000, maxCpuPercent: 10_000 });
+    const before = marked();
+    const add = async (id: string, state: 'installing' | 'failed') =>
+      nodeRegistry.add({ id, name: id, game: egg, executable: '', args: [], workingDir: path.join(dir, 'n', 'servers', id), ports: [], maxMemoryMb: 1024, maxCpuPercent: 100, install: { state, kind: 'download' } });
+    await add('laedt', 'installing');
+    await add('kaputt', 'failed');
+    nodeRegistry.setSetting('cluster.servers', [...before, 'laedt', 'kaputt']);
+
+    const listed = (await send('GET', '/core/v1/servers')).body.servers as Array<{ id: string; status?: string }>;
+    expect(listed.find((s) => s.id === 'laedt')?.status).toBe('installing');
+    expect(listed.find((s) => s.id === 'kaputt')?.status).toBe('install_failed');
+    expect((await send('DELETE', '/core/v1/servers/laedt')).status).toBe(409);
+    expect((await send('DELETE', '/core/v1/servers/kaputt')).status).toBe(200);
+    expect(marked()).not.toContain('kaputt');
+    await nodeRegistry.remove('laedt');
+  });
+
+  it('Loeschen und Selbstpruefung ueber das Kernprotokoll sind Verwaltern vorbehalten', () => {
+    for (const [method, route] of [['DELETE', '/core/v1/servers/:id'], ['GET', '/core/v1/self-check'], ['DELETE', '/api/v1/admin/hosts/:id/servers/:serverId']] as const) {
+      // Die Host-Routen haengen am Verwalterrecht "Knoten", alles andere ist reiner Verwalter
+      expect(classify(method, route).need, route).toEqual(route.includes('/admin/hosts/') ? { kind: 'perm', perm: 'admin.nodes' } : { kind: 'admin' });
+    }
+  });
+
   it('Der Master kann die Grenzen nicht lesen oder aendern', () => {
     for (const url of ['/core/v1/cluster/limits', '/api/v1/admin/cluster/limits']) for (const m of ['GET', 'PUT', 'POST']) expect(isTunnelAllowed(m, url), `${m} ${url}`).toBe(false);
   });
@@ -176,9 +203,12 @@ describe('Grenzen des Knotens', () => {
     expect(marked()).toContain(made);
 
     await send('POST', `/core/v1/servers/${made}/start`);
+    // Der Mock braucht zum Hochfahren einen Moment; vorher stoppen wuerde vom Start-Timer ueberholt
+    const status = async () => ((await send('GET', '/core/v1/servers')).body.servers as Array<{ id: string; status?: string }>).find((x) => x.id === made)?.status;
+    for (let i = 0; i < 100 && (await status()) !== 'running'; i++) await new Promise((r) => setTimeout(r, 50));
     expect((await send('DELETE', `/core/v1/servers/${made}`)).status).toBe(409);
     await send('POST', `/core/v1/servers/${made}/stop`);
-    for (let i = 0; i < 100 && (await send('GET', '/core/v1/servers')).body.servers?.some((x) => (x as { status?: string }).status === 'stopping'); i++) await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 100 && (await status()) !== 'offline'; i++) await new Promise((r) => setTimeout(r, 50));
     const gone = await send('DELETE', `/core/v1/servers/${made}?force=true`);
     expect(gone.status, JSON.stringify(gone.body)).toBe(200);
     expect(nodeRegistry.get(made)).toBeUndefined();

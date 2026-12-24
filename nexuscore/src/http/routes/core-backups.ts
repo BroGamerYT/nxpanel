@@ -60,7 +60,7 @@ export async function runChecks(registry: ServerRegistry, backups: CoreBackups, 
   out.push(
     list.length > 0
       ? { name: 'Sicherungen', ok: true, detail: `${list.length} vorhanden, neueste vom ${list[0]!.createdAt.slice(0, 16).replace('T', ' ')} UTC.` }
-      : { name: 'Sicherungen', ok: false, detail: 'Es gibt noch keine Sicherung des Cores.', fix: '„Jetzt sichern“ wählen.' },
+      : { name: 'Sicherungen', ok: false, detail: 'Es gibt noch keine Sicherung des Cores.', hint: true, fix: '„Jetzt sichern“ wählen.' },
   );
   if (pendingRestore) out.push({ name: 'Wiederherstellung', ok: false, detail: 'Eine Wiederherstellung ist vorgemerkt und wird beim nächsten Start eingespielt.' });
   return out;

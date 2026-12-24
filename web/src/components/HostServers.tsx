@@ -30,15 +30,16 @@ export function HostServers({ host }: { host: HostRow }) {
       {list.isLoading && <Spinner />}
       {list.data && list.data.servers.length === 0 && <p className="text-sm text-dim">{t('hostServers.none')}</p>}
       {list.data?.servers.map((s) => {
-        const stopped = s.status === 'offline' || s.status === 'error';
+        const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
+        const installing = s.status === 'installing';
         return (
           <div key={s.id} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="flex-1 min-w-40">
-                {s.name} <span className="text-dim text-xs">{s.game} · {s.status}</span>
+                {s.name} <span className="text-dim text-xs">{s.game} · {installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : s.status}</span>
               </span>
-              <Button variant="quiet" busy={busy} onClick={() => power.mutate({ id: s.id, action: stopped ? 'start' : 'stop' })}>
-                {stopped ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped ? t('hostServers.start') : t('hostServers.stop')}
+              <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate({ id: s.id, action: stopped ? 'start' : 'stop' })}>
+                {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
               </Button>
               {host.type === 'tunnel' && (
                 <Button variant="quiet" onClick={() => setConsoleOf(consoleOf === s.id ? null : s.id)}>

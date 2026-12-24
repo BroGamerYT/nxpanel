@@ -834,6 +834,8 @@
     "stateRevoked": "access revoked"
   },
   "hostServers": {
+    "installing": "Installing",
+    "installFailed": "Installation failed",
     "none": "No servers on this machine yet.",
     "start": "Start",
     "stop": "Stop",

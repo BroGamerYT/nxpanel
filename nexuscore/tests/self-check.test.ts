@@ -50,6 +50,13 @@ describe('Selbstpruefung', () => {
     expect(registry.queryAudit({ limit: 50, actionPrefix: 'core.selfcheck' })).toHaveLength(2);
   });
 
+  it('Hinweise werden angezeigt, aber nicht gemeldet', async () => {
+    const sent: CheckResult[][] = [];
+    const check = new SelfCheck({ registry, probes: [{ name: 'H', run: async () => ({ name: 'H', ok: false, hint: true, detail: 'd' }) }], notify: async (p) => void sent.push(p) });
+    expect((await check.runAndReport()).checks).toHaveLength(1);
+    expect(sent).toEqual([]);
+  });
+
   it('Speicherplatz und Treiber', async () => {
     const disk = (free: number) => diskProbe(dir, async () => ({ bavail: free, blocks: 500, bsize: 1024 ** 3 })).run();
     expect(await disk(100)).toMatchObject({ ok: true });
