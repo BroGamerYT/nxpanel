@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ServerRegistry } from '../src/store/registry.js';
 import { SelfCheck, clusterProbe, diskProbe, driverProbe, secretsProbe, serversProbe, storageProbe, type CheckResult } from '../src/system/self-check.js';
+import type { ClusterStatus } from '../src/tunnel/membership.js';
 import type { ServerInstanceConfig } from '../src/types.js';
 
 describe('Selbstpruefung', () => {
@@ -86,11 +87,11 @@ describe('Selbstpruefung', () => {
   });
 
   it('Cluster: ohne Beitritt nichts, sonst Verbindung, Freigaben und Knoten', async () => {
-    const run = async (joined: boolean, state: string, eggs: '*' | string[], nodes?: Array<{ name: string; online: boolean }>) =>
-      ((await clusterProbe({ status: () => ({ joined, state, detail: null }), limits: () => ({ eggs, maxRamMb: 1000, maxCpuPercent: 100 }), canEnforce: () => true, nodes: nodes ? () => nodes : undefined }).run()) as CheckResult[]).map((c) => c.ok);
-    expect(await run(false, 'connected', [])).toEqual([]);
-    expect(await run(true, 'connected', '*')).toEqual([true]);
+    const run = async (joined: boolean, state: ClusterStatus['state'], eggs: '*' | string[], nodes?: Array<{ name: string; online: boolean }>) =>
+      ((await clusterProbe({ status: () => ({ joined, state, detail: null, masterUrl: null, nodeId: null, joinedAt: null }), limits: () => ({ eggs, maxRamMb: 1000, maxCpuPercent: 100 }), canEnforce: () => true, nodes: nodes ? () => nodes : undefined }).run()) as CheckResult[]).map((c) => c.ok);
+    expect(await run(false, 'online', [])).toEqual([]);
+    expect(await run(true, 'online', '*')).toEqual([true]);
     expect(await run(true, 'revoked', [])).toEqual([false, false]);
-    expect(await run(false, '', '*', [{ name: 'a', online: false }, { name: 'b', online: true }])).toEqual([false, true]);
+    expect(await run(false, null, '*', [{ name: 'a', online: false }, { name: 'b', online: true }])).toEqual([false, true]);
   });
 });

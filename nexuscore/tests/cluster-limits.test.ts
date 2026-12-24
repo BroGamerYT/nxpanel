@@ -159,9 +159,37 @@ describe('Grenzen des Knotens', () => {
     expect(policy('privat')).toBe(true);
   });
 
+  it('Loeschen: nur eigene Server des Clusters, gibt das Budget frei, alte Dateien werden nie uebernommen', async () => {
+    await offer({ eggs: [egg], maxRamMb: 4096, maxCpuPercent: 400 });
+    // Ein eigener Server des Besitzers bleibt unerreichbar
+    await node.inject({ method: 'POST', url: '/api/v1/servers', headers: ADMIN, payload: { name: 'privat', eggId: egg } });
+    const own = nodeRegistry.list().find((c) => c.name === 'privat')!;
+    expect((await send('DELETE', `/core/v1/servers/${own.id}`)).status).toBe(404);
+    expect(nodeRegistry.get(own.id)).toBeDefined();
+
+    // Liegen unter dem Namen schon Dateien, bekommt der Cluster-Server einen anderen Ordner
+    const left = path.join(dir, 'n', 'servers', 'reste');
+    await fs.mkdir(left, { recursive: true });
+    await fs.writeFile(path.join(left, 'geheim.txt'), 'x');
+    const made = (await create('reste')).body.server!.id;
+    expect(made).not.toBe('reste');
+    expect(marked()).toContain(made);
+
+    await send('POST', `/core/v1/servers/${made}/start`);
+    expect((await send('DELETE', `/core/v1/servers/${made}`)).status).toBe(409);
+    await send('POST', `/core/v1/servers/${made}/stop`);
+    for (let i = 0; i < 100 && (await send('GET', '/core/v1/servers')).body.servers?.some((x) => (x as { status?: string }).status === 'stopping'); i++) await new Promise((r) => setTimeout(r, 50));
+    const gone = await send('DELETE', `/core/v1/servers/${made}?force=true`);
+    expect(gone.status, JSON.stringify(gone.body)).toBe(200);
+    expect(nodeRegistry.get(made)).toBeUndefined();
+    expect(marked()).not.toContain(made);
+    expect(await fs.readFile(path.join(left, 'geheim.txt'), 'utf8')).toBe('x');
+  });
+
   it('Beim Verlassen verfaellt alles', async () => {
     await node.inject({ method: 'DELETE', url: '/api/v1/admin/cluster/membership', headers: ADMIN });
     expect(marked()).toEqual([]);
     expect(nodeRegistry.getSetting('cluster.limits')).toBeUndefined();
   });
+
 });

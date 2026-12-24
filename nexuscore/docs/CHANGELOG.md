@@ -2,6 +2,18 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.45] – 2026-12-24 – Cluster: Server auf anderen Rechnern verwalten, Systemtest
+
+### Neu
+- Admin → Hosts: auf einem gekoppelten Core oder Cluster-Rechner Server anlegen, starten, stoppen, löschen und (im Tunnel) die Konsole bedienen.
+- Der Master kann seine Server wieder löschen, damit wird das Budget des Rechners frei. Laufende vorher stoppen.
+- `npm run systemtest`: zwei echte Cores mit TLS dazwischen vom Beitritt bis zum Widerruf. Läuft auch in der CI.
+
+### Behoben
+- Die Selbstprüfung aus 0.3.44 meldete auf verbundenen Cluster-Rechnern fälschlich „Nicht verbunden“.
+- Über den Cluster angelegte Server übernehmen keine vorhandenen Dateien mehr, die unter demselben Namen liegen.
+- Scheitert das Anlegen mittendrin, zählt der Rest zum Cluster und lässt sich von dort löschen.
+
 ## [0.3.44] – 2026-12-24 – Selbstprüfung
 
 ### Neu

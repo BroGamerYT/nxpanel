@@ -70,7 +70,12 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || `server-${Date.now().toString(36)}`;
 
-    const id = registry.get(cleanId) ? `${cleanId}-${Date.now().toString(36).slice(-4)}` : cleanId;
+    let id = registry.get(cleanId) ? `${cleanId}-${Date.now().toString(36).slice(-4)}` : cleanId;
+    // Auftrag eines anderen Cores: liegen schon Dateien unter diesem Namen, bekommt der neue Server einen eigenen Ordner
+    if (req.url.startsWith('/core/v1/')) {
+      const left = await fs.readdir(path.join(serverRootFor(registry.dir), id)).catch(() => []);
+      if (left.length > 0) id = `${cleanId}-${Date.now().toString(36).slice(-6)}`;
+    }
     let serverDir: string;
     try {
       serverDir = await resolveInsideRoot(serverRootFor(registry.dir), id, 'id');

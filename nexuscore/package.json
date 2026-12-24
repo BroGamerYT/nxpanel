@@ -1,6 +1,6 @@
 {
   "name": "nexuscore",
-  "version": "0.3.44",
+  "version": "0.3.45",
   "description": "NexusCore - Dezentraler Host Daemon fuer Gameserver (Windows & Linux)",
   "type": "module",
   "main": "dist/index.js",
@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "import:panel": "node dist/cli/import-panel.js",
     "test": "vitest run",
+    "systemtest": "node scripts/systemtest.mjs",
     "test:watch": "vitest",
     "build:helper": "cargo build --release --manifest-path helper/nxjob/Cargo.toml",
     "build:service": "cargo build --release --manifest-path helper/nxsvc/Cargo.toml"

@@ -11,6 +11,7 @@ const RULES: Array<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/core\/v1\/servers$/ },
   { method: 'POST', path: /^\/core\/v1\/servers\/from-egg$/ },
   { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/(start|stop|kill)$`) },
+  { method: 'DELETE', path: new RegExp(`^/core/v1/servers/${ID}$`) },
   { method: 'GET', path: new RegExp(`^/core/v1/servers/${ID}/stats$`) },
   { method: 'GET', path: new RegExp(`^/core/v1/servers/${ID}/logs$`) },
   { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/command$`) },

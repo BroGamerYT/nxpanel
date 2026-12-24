@@ -336,6 +336,11 @@ export class RemoteHosts {
     await this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/${action}`, { method: 'POST' });
   }
 
+  async deleteServer(id: string, serverId: string): Promise<void> {
+    const rec = this.require(id);
+    await this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}`, { method: 'DELETE' });
+  }
+
   /**
    * Live-Konsole eines Servers auf einem Tunnel-Knoten. Nur Tunnel-Hosts: bei direkt gekoppelten Cores bleibt die Konsole
    * auf deren eigener Oberflaeche. Liefert eine Funktion zum Schliessen.

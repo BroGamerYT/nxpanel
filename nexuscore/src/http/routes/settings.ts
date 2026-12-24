@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { rm } from 'node:fs/promises';
 import { z } from 'zod';
 import type { HostDriver } from '../../drivers/interface.js';
@@ -205,7 +205,7 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
     return { ok: true };
   });
 
-  server.delete<{ Params: { id: string }; Querystring: { force?: string } }>(base, async (req, reply) => {
+  const deleteServer = async (req: FastifyRequest<{ Params: { id: string }; Querystring: { force?: string } }>, reply: FastifyReply) => {
     const c = need(req.params.id, reply);
     if (!c) return reply;
     const force = req.query?.force === 'true';
@@ -242,7 +242,10 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
     registry.deleteSetting(`server.${c.id}.backup_schedule`);
     await deps.onServerDeleted?.(c.id).catch(() => {});
     return { ok: true, filesDeleted: dir !== null };
-  });
+  };
+  server.delete(base, deleteServer);
+  // Kernprotokoll fuer den Master (auch im Knoten-Modus, dort ist /api/v1 gesperrt)
+  server.delete('/core/v1/servers/:id', deleteServer);
 
   // ---------------------------------------------------------------- Ressourcen
 

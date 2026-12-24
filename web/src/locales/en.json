@@ -833,6 +833,26 @@
     "stateOffline": "not connected, retrying",
     "stateRevoked": "access revoked"
   },
+  "hostServers": {
+    "none": "No servers on this machine yet.",
+    "start": "Start",
+    "stop": "Stop",
+    "console": "Console",
+    "remove": "Delete",
+    "stopFirst": "Stop it first",
+    "removeConfirm": "Delete server “{name}” including its files and backups on the other machine?",
+    "add": "Create server",
+    "name": "Name",
+    "game": "Game",
+    "pickGame": "Choose a game …",
+    "ram": "Memory (MB)",
+    "cpu": "CPU (%)",
+    "create": "Create",
+    "cancel": "Cancel",
+    "command": "Command",
+    "send": "Send",
+    "consoleClosed": "— connection closed —"
+  },
   "hosts": {
     "title": "Hosts",
     "intro": "Machines that run game servers: the local Docker host and connected NexusCores.",

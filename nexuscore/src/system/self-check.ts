@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { logger } from '../logger.js';
 import { resolveInstanceDir } from '../files/instance-dir.js';
 import type { ServerRegistry } from '../store/registry.js';
+import type { ClusterStatus } from '../tunnel/membership.js';
 
 /**
  * Selbstpruefung des Cores: laeuft nach dem Start, einmal am Tag und auf Knopfdruck. Sie liest nur - sie startet,
@@ -199,7 +200,7 @@ export function storageProbe(targets: { list(serverId: null): Array<{ id: string
 }
 
 export function clusterProbe(deps: {
-  status(): { joined: boolean; state: string | null; detail: string | null };
+  status(): ClusterStatus;
   limits(): { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number };
   canEnforce(): boolean;
   nodes?: (() => Array<{ name: string; online: boolean }>) | undefined;
@@ -211,7 +212,7 @@ export function clusterProbe(deps: {
       const s = deps.status();
       if (s.joined) {
         out.push(
-          s.state === 'connected'
+          s.state === 'online'
             ? { name: 'Cluster-Verbindung', ok: true, detail: 'Mit dem Hauptsystem verbunden.' }
             : { name: 'Cluster-Verbindung', ok: false, detail: `Nicht verbunden${s.detail ? `: ${s.detail}` : ''}.`, fix: 'Internetverbindung und Adresse des Hauptsystems prüfen; wurde der Zugang widerrufen, neu einladen lassen.' },
         );

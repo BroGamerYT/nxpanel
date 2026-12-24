@@ -37,8 +37,9 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [ ] Spieler-Verkehr UDP über den Tunnel: Messung mit Spielverkehr, danach Entscheidung über den Weg
 - [x] Einladung per Code: eigenes, widerrufbares Zugangstoken je Knoten, Fehlversuche je Herkunft zählen (0.3.41)
 - [x] Ressourcenbudget je Knoten (Obergrenze RAM/CPU) und Hinweis, was der Master auf dem Rechner ausführen darf (0.3.43)
-- [ ] Server auf einem Cluster-Rechner in der Oberfläche anlegen (Schnittstelle steht)
-- [ ] Cluster: der Master kann seine Server nicht löschen; fehlgeschlagene Installationen belegen weiter das Budget
+- [x] Server auf einem Cluster-Rechner in der Oberfläche anlegen, steuern, löschen (0.3.45)
+- [x] Cluster: der Master kann seine Server löschen und damit das Budget freigeben (0.3.45)
+- [ ] Cluster: beim Anlegen vom Master aus die Variablen des Spiels eingeben (bisher nur Vorgaben)
 - [ ] Cluster: Speicherplatz je Rechner begrenzen
 - [ ] Windows-Test zur Speicher-Statistik schlägt zeitweise fehl (misst dann nur das Hilfsprogramm, 4 MB)
 - [ ] Lastverteilung: Server auf Wunsch oder automatisch auf dem Knoten mit der geringsten Last anlegen

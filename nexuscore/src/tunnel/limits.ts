@@ -116,6 +116,13 @@ export class NodeLimits {
     }
     if (method === 'POST' && path === '/core/v1/servers/from-egg') return this.exclusive(() => this.create(request, inject));
 
+    // Loeschen: nur eigene Server des Clusters, und nie mit ?force=true (laufende erst stoppen)
+    const gone = method === 'DELETE' ? /^\/core\/v1\/servers\/([^/]+)$/.exec(path) : null;
+    if (gone) {
+      if (!this.visible(gone[1]!)) return refuse('Server nicht gefunden', 'not_found', 404);
+      return this.exclusive(() => inject({ ...request, url: path }));
+    }
+
     const match = /^\/core\/v1\/servers\/([^/]+)\/(start|stop|kill|stats|logs|command)$/.exec(path);
     if (!match) return refuse('Dieser Aufruf ist über den Cluster nicht möglich.', 'tunnel_forbidden');
     const [, id, action] = match as unknown as [string, string, string];
@@ -169,15 +176,18 @@ export class NodeLimits {
     const checked = validateVariables(defs, { ...Object.fromEntries(defs.map((d) => [d.env_variable, initialValue(d)])), ...picked });
     if (checked.errors.length > 0) return refuse('Ungültige Werte für das Spiel.', 'invalid_variables', 400);
 
+    const before = new Set(this.o.registry.list().map((c) => c.id));
     const res = await inject({
       ...request,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name, eggId, ramMb, cpuPercent, variables: checked.values, ...(typeof imageKey === 'string' ? { imageKey } : {}) }),
     });
-    if (res.status >= 200 && res.status < 300) {
-      const id = (JSON.parse(res.body) as { server?: { id?: string } }).server?.id;
-      if (id) this.o.registry.setSetting(SERVERS_SETTING, [...clusterServerIds(this.o.registry).filter((x) => x !== id), id]);
-    }
+    // Auch wenn das Anlegen mittendrin scheitert: ein dabei entstandener Server zaehlt zum Cluster (Budget, loeschbar)
+    const created =
+      res.status >= 200 && res.status < 300
+        ? [(JSON.parse(res.body) as { server?: { id?: string } }).server?.id].filter((x): x is string => Boolean(x))
+        : this.o.registry.list().filter((c) => !before.has(c.id) && c.name === name).map((c) => c.id);
+    if (created.length > 0) this.o.registry.setSetting(SERVERS_SETTING, [...clusterServerIds(this.o.registry).filter((x) => !created.includes(x)), ...created]);
     return res;
   }
 }

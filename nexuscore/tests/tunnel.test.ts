@@ -62,7 +62,7 @@ describe('Allowlist', () => {
   it('weist alles andere ab, auch getarnte Pfade', () => {
     for (const [m, u] of [
       ['GET', '/api/v1/servers'], ['GET', '/api/panel/servers'], ['GET', '/core/v1/tunnel'], ['GET', '/core/v1/tunnel/nodes'], ['POST', '/core/v1/pair'],
-      ['POST', '/core/v1/servers'], ['DELETE', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc/command'],
+      ['POST', '/core/v1/servers'], ['DELETE', '/core/v1/servers'], ['DELETE', '/core/v1/servers/from-egg/x'], ['GET', '/core/v1/servers/abc'], ['GET', '/core/v1/servers/abc/command'],
       ['POST', '/core/v1/servers/abc/logs'], ['GET', '/core/v1/stream'], ['GET', '/core/v1/servers/abc/files'], ['POST', '/core/v1/info'], ['PUT', '/core/v1/servers/from-egg'],
       ['GET', '/core/v1/servers/../../api/v1/servers'], ['POST', '/core/v1/servers/../servers/x/start'], ['GET', '/core/v1/%2e%2e/api/v1/servers'], ['GET', '/core/v1/%252e%252e/api/v1/x'],
       ['GET', '//core/v1/servers'], ['GET', '/core//v1/servers'], ['GET', '/core\\v1\\servers'], ['GET', '/CORE/V1/SERVERS'], ['GET', 'core/v1/servers'], ['GET', 'http://x/core/v1/servers'],

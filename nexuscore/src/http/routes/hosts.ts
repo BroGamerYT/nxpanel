@@ -190,6 +190,16 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     socket.on('close', () => close());
   });
 
+  server.delete<{ Params: { id: string; serverId: string } }>('/api/v1/admin/hosts/:id/servers/:serverId', async (req, reply) => {
+    if (isLocal(req.params.id)) return localOnly(reply);
+    if (!remote.has(req.params.id)) return notFound(reply);
+    return guarded(reply, async () => {
+      await remote.deleteServer(req.params.id, req.params.serverId);
+      registry.audit('host.server_delete', null, 'standalone', { hostId: req.params.id, serverId: req.params.serverId });
+      return { ok: true };
+    });
+  });
+
   server.post<{ Params: { id: string; serverId: string }; Body: unknown }>('/api/v1/admin/hosts/:id/servers/:serverId/power', async (req, reply) => {
     if (isLocal(req.params.id)) return localOnly(reply);
     if (!remote.has(req.params.id)) return notFound(reply);

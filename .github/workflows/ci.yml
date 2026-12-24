@@ -127,6 +127,12 @@ jobs:
       - name: Tests
         run: npm test
 
+      # Zwei echte Core-Prozesse mit TLS dazwischen: beitreten, Server steuern, Ausfall, Widerruf
+      - name: Systemtest
+        run: |
+          npm run build
+          npm run systemtest
+
       # Neue kritische Luecken in den Laufzeit-Abhaengigkeiten brechen ab (bekannt und beobachtet: zod 3.x "hoch", dockerode/uuid "mittel")
       - name: Sicherheitspruefung der Abhaengigkeiten
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22

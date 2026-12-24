@@ -8,6 +8,7 @@ import { t } from '../lib/i18n';
 import type { HostRow } from '../lib/types';
 import { useFeatures } from '../lib/features';
 import { ClusterMembershipCard, ClusterNodesCard } from '../components/ClusterCards';
+import { HostServers } from '../components/HostServers';
 
 /**
  * Hosts (nur Admins): der lokale Rechner und die gekoppelten NexusCores.
@@ -94,6 +95,7 @@ function HostCard({
   onCheck: () => void;
   onRemove: () => void;
 }) {
+  const { has } = useFeatures();
   const statusColor =
     host.status === 'online'
       ? 'bg-led-run'
@@ -161,6 +163,8 @@ function HostCard({
           <HardDrive className="size-3" /> {t('hosts.lastSeen')}: {new Date(host.lastSeenAt).toLocaleString()}
         </p>
       )}
+
+      {host.type !== 'local' && has('hosts-add') && <HostServers host={host} />}
     </div>
   );
 }
