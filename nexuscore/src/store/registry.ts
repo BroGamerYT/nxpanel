@@ -437,6 +437,11 @@ export class ServerRegistry {
       .run(key, JSON.stringify(value), new Date().toISOString());
   }
 
+  /** Alle Schluessel der Einstellungen mit diesem Anfang. */
+  settingKeys(prefix: string): string[] {
+    return (this.db.prepare('SELECT key FROM settings WHERE substr(key, 1, ?) = ? ORDER BY key').all(prefix.length, prefix) as Array<{ key: string }>).map((r) => r.key);
+  }
+
   deleteSetting(key: string): void {
     this.db.prepare('DELETE FROM settings WHERE key = ?').run(key);
   }

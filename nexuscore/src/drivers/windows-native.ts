@@ -399,7 +399,9 @@ export class WindowsNativeDriver implements HostDriver {
   /** Alle Prozesse unter `pid` (einschliesslich) - fuer Prioritaet und Statistik. */
   private async processTree(pid: number): Promise<number[]> {
     const script =
+      `$ErrorActionPreference = 'Stop'; ` +
       `$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId; ` +
+      `if (-not $all) { exit 1 }; ` +
       `$ids = New-Object System.Collections.Generic.List[int]; $ids.Add(${pid}); ` +
       `for ($i = 0; $i -lt $ids.Count; $i++) { foreach ($c in $all) { if ($c.ParentProcessId -eq $ids[$i] -and -not $ids.Contains([int]$c.ProcessId)) { $ids.Add([int]$c.ProcessId) } } }; ` +
       `$ids -join ','`;
@@ -451,7 +453,9 @@ export class WindowsNativeDriver implements HostDriver {
   ): Promise<{ workingSetBytes: number; totalSeconds: number } | null> {
     // Der ganze Prozessbaum: das Hilfsprogramm und viele Spiele starten das eigentliche Programm als Kind
     const script =
+      `$ErrorActionPreference = 'Stop'; ` +
       `$all = Get-CimInstance Win32_Process | Select-Object ProcessId, ParentProcessId; ` +
+      `if (-not $all) { exit 1 }; ` +
       `$ids = New-Object System.Collections.Generic.List[int]; $ids.Add(${pid}); ` +
       `for ($i = 0; $i -lt $ids.Count; $i++) { foreach ($c in $all) { if ($c.ParentProcessId -eq $ids[$i] -and -not $ids.Contains([int]$c.ProcessId)) { $ids.Add([int]$c.ProcessId) } } }; ` +
       `$ps = Get-Process -Id $ids -ErrorAction SilentlyContinue; ` +

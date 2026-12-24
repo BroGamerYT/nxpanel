@@ -2,6 +2,17 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.44] – 2026-12-24 – Selbstprüfung
+
+### Neu
+- Der Core prüft sich selbst: kurz nach dem Start, einmal am Tag und über Admin → Core-Sicherung → „Prüfen“.
+- Geprüft werden Datenbank, Datenordner, Speicherplatz, Treiber, gespeicherte Passwörter, Server-Ordner, Installationen, Backups, externe Kopien, globale Speicherziele und der Cluster.
+- Neue Probleme stehen unter Aktivitäten und gehen an den Discord-Webhook, jedes nur einmal.
+- Auf Rechnern ohne Oberfläche: `GET /core/v1/self-check`.
+
+### Behoben
+- Windows: Schlug die Prozessabfrage fehl, zeigte die Statistik nur den Speicher des Hilfsprogramms (wenige MB). Jetzt gibt es dann keinen Messwert.
+
 ## [0.3.43] – 2026-12-22 – Cluster: jeder Rechner setzt seine eigenen Grenzen (T6, erster Teil)
 
 ### Neu

@@ -6,20 +6,13 @@ import { z } from 'zod';
 import { BackupError, type CoreBackups } from '../../backups/core-backup.js';
 import { resolveEggsDir } from '../../eggs/loader.js';
 import type { ServerRegistry } from '../../store/registry.js';
+import type { CheckResult } from '../../system/self-check.js';
 import { resolveWebDir } from './web.js';
 
 /**
  * Sicherung und Pruefung des Cores selbst (nur Administratoren): Sicherungen anlegen, auflisten, loeschen und zurueckspielen,
  * dazu eine Pruefung ("Reparatur-Modus": zeigt, was nicht stimmt, und woran man es beheben kann).
  */
-
-export interface CheckResult {
-  name: string;
-  ok: boolean;
-  detail: string;
-  /** Was zu tun ist, wenn es nicht in Ordnung ist. */
-  fix?: string;
-}
 
 export async function runChecks(registry: ServerRegistry, backups: CoreBackups, pendingRestore: boolean): Promise<CheckResult[]> {
   const out: CheckResult[] = [];
@@ -123,10 +116,5 @@ export function registerCoreBackupRoutes(
       registry.audit('core.restore_failed', null, 'standalone', { id: req.params.id, error: (err instanceof Error ? err.message : String(err)).slice(0, 400) });
       return fail(reply, err);
     }
-  });
-
-  server.get('/api/v1/admin/core-check', async () => {
-    const checks = await runChecks(registry, backups, pending());
-    return { ok: checks.every((c) => c.ok), checks };
   });
 }

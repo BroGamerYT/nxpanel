@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import type { ApiOptions } from './routes/api-context.js';
 import Fastify, { type FastifyInstance } from 'fastify';
 import websocket from '@fastify/websocket';
@@ -36,6 +38,11 @@ import type { TunnelHub } from '../tunnel/hub.js';
 import type { NodeAccess } from '../tunnel/access.js';
 import { ClusterMembership } from '../tunnel/membership.js';
 import { NodeLimits } from '../tunnel/limits.js';
+import { SelfCheck, clusterProbe, diskProbe, driverProbe, registerSelfCheckRoutes, secretsProbe, serversProbe, storageProbe } from '../system/self-check.js';
+import { runChecks } from './routes/core-backups.js';
+import { CoreBackups } from '../backups/core-backup.js';
+import { StorageTargets } from '../store/storage-targets.js';
+import { DiscordNotifier } from '../notifications/discord.js';
 import { loadEggs } from '../eggs/loader.js';
 import { consoleOpeners } from '../tunnel/streams.js';
 import { registerClusterRoutes } from './routes/cluster.js';
@@ -345,10 +352,11 @@ export async function createCoreServer(
   // Wirklich begrenzen koennen nur Docker (Container) und Windows mit dem Hilfsprogramm; der Mock-Treiber startet nichts
   const canEnforce = (): boolean => driver.name === 'docker' || driver.name === 'mock' || (driver.name === 'windows-native' && (driver as { hasJobHelper?: boolean }).hasJobHelper === true);
   const limits = new NodeLimits({ registry, driver, loadEggs, canEnforce });
+  const secretStore = new SecretStore(registry, { envKey: config.secretKey });
   const membership = new ClusterMembership({
     limits,
     registry,
-    secrets: new SecretStore(registry, { envKey: config.secretKey }),
+    secrets: secretStore,
     coreVersion: CORE_VERSION,
     canServe: () => config.token !== '' || config.allowInsecureAuth,
     streams: consoleOpeners(bus, async (id) => limits.visible(id) && (await serverExists(driver, id))),
@@ -362,6 +370,31 @@ export async function createCoreServer(
   server.decorate('cluster', membership);
   server.addHook('onClose', async () => membership.stop());
   registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
+  // Selbstpruefung: nach dem Start, taeglich und auf Knopfdruck
+  const coreBackups = new CoreBackups(registry);
+  const discordOut = new DiscordNotifier({ registry, bus });
+  const nodeAccess = options.nodeAccess;
+  const selfCheck = new SelfCheck({
+    registry,
+    probes: [
+      { name: 'Core', run: () => runChecks(registry, coreBackups, existsSync(path.join(registry.dir, 'restore-pending.json'))) },
+      diskProbe(registry.dir),
+      driverProbe(driver),
+      secretsProbe(registry, (name) => secretStore.status(name)),
+      serversProbe(registry),
+      storageProbe(new StorageTargets(registry, secretStore)),
+      clusterProbe({
+        status: () => membership.status(),
+        limits: () => limits.get(),
+        canEnforce,
+        nodes: options.tunnel && nodeAccess ? () => nodeAccess.list().map((n) => ({ name: n.name, online: options.tunnel!.isOnline(n.nodeId) })) : undefined,
+      }),
+    ],
+    notify: (problems) => discordOut.send({ title: '🩺 Selbstprüfung: neue Probleme', description: problems.map((c) => `**${c.name}**: ${c.detail}`).join('\n'), color: 0xf59e0b }),
+  });
+  registerSelfCheckRoutes(server, selfCheck);
+  selfCheck.start();
+  server.addHook('onClose', async () => selfCheck.stop());
   if (options.tunnel) {
     const hub = options.tunnel;
     registerTunnelRoutes(server, hub);
