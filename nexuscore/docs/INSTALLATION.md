@@ -29,6 +29,7 @@ Im Admin-Hub: „Core-Sicherung & Reparatur“ (sichern, prüfen, wiederherstell
 * Node.js **22.13 oder neuer**
 * bauen: `npm ci && npm run build` in `nexuscore` und in `web`
 * Einstellungen in der Umgebung (`NEXUSCORE_*`, Vorlage `.env.example`); `NEXUSCORE_RUNTIME` wählt den Treiber
+* Systemtest mit zwei Cores (Cluster): `npm run build && npm run systemtest`
 * Selbsttest für den Docker-Weg: `NEXUSCORE_TOKEN=<Token> bash scripts/smoke-test.sh`
 * Wird ein Treiber gewählt, den das System nicht kann (z. B. `windows-native` unter Linux), bricht der Core beim Start mit
   einer klaren Meldung ab.
@@ -38,4 +39,4 @@ Im Admin-Hub: „Core-Sicherung & Reparatur“ (sichern, prüfen, wiederherstell
 `GET /api/v1/about` liefert `platform` (System, Treiber, Dienstart, Firewall mit Begründung) und `features`. Funktionen, die es
 auf diesem System nicht gibt (z. B. Firewall-Freigaben unter Linux), stehen nicht in `features` — die Oberfläche blendet sie aus.
 
-Weitere Anleitungen: [LINUX-VM-TEST.md](LINUX-VM-TEST.md) · [../README.md](../README.md)
+Weitere Anleitungen: [BETRIEB-CLUSTER.md](BETRIEB-CLUSTER.md) · [LINUX-VM-TEST.md](LINUX-VM-TEST.md) · [../README.md](../README.md)

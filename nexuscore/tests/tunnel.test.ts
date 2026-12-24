@@ -1,3 +1,4 @@
+import { createServer } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import net from 'node:net';
@@ -101,6 +102,28 @@ describe('Wiederverbindung: Backoff und Streuung', () => {
     expect(() => new TunnelClient({ ...base, url: 'ws://127.0.0.1:1/x' })).not.toThrow();
     expect(() => new TunnelClient({ ...base, url: 'ws://master.example.org/x', allowInsecure: true })).not.toThrow();
     expect(() => new TunnelClient({ ...base, token: 'kurz', url: 'wss://m/x' })).toThrow(/Zugangstoken/);
+  });
+});
+
+describe('Abweisung beim Verbindungsaufbau', () => {
+  it('403 (unbekannter Hostname, Proxy) ist kein Widerruf: der Knoten versucht es weiter', async () => {
+    let tries = 0;
+    const web = createServer();
+    web.on('upgrade', (_req, socket) => {
+      tries++;
+      socket.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
+    });
+    await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
+    const seen: Array<[string, string | undefined]> = [];
+    const client = new TunnelClient({ url: `ws://127.0.0.1:${(web.address() as { port: number }).port}/x`, token: TUNNEL_TOKEN, nodeId: 'a', coreVersion: '1', inject: async () => ({ status: 200, headers: {}, body: '' }), backoffBaseMs: 20, backoffMaxMs: 40, onState: (s, d) => seen.push([s, d]) });
+    client.start();
+    const end = Date.now() + 3000;
+    while (tries < 3 && Date.now() < end) await new Promise((r) => setTimeout(r, 20));
+    client.stop();
+    web.close();
+    expect(tries).toBeGreaterThanOrEqual(3);
+    expect(seen.map(([s]) => s)).not.toContain('revoked');
+    expect(seen.some(([s, d]) => s === 'offline' && d?.includes('NEXUSCORE_ALLOWED_HOSTS'))).toBe(true);
   });
 });
 

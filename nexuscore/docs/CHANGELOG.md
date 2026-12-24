@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.46] – 2026-12-24 – Anleitung für Cluster und Fehlersuche
+
+### Neu
+- Unter „Hilfe & Doku“: Cluster einrichten (HTTPS, Einladung, Grenzen), Selbstprüfung und Fehlerbilder.
+
+### Behoben
+- Ein Knoten hielt eine Abweisung mit 403 (Name fehlt in `NEXUSCORE_ALLOWED_HOSTS`, sperrender Proxy) für einen Widerruf und gab auf. Jetzt versucht er es weiter und nennt den Grund.
+
 ## [0.3.45] – 2026-12-24 – Cluster: Server auf anderen Rechnern verwalten, Systemtest
 
 ### Neu

@@ -18,7 +18,8 @@ Antworte auf Deutsch. Das Repository ist **öffentlich** (BroGamerYT/nxpanel): k
 ```bash
 npm --prefix nexuscore run typecheck      # Typprüfung Core
 npm --prefix nexuscore run lint           # ESLint Core (Fehler brechen die CI ab, Warnungen nicht)
-npm --prefix nexuscore test               # Tests Core (vitest, ca. 1090)
+npm --prefix nexuscore test               # Tests Core (vitest, ca. 1200)
+npm --prefix nexuscore run build && npm --prefix nexuscore run systemtest   # zwei echte Cores (Cluster)
 npx tsc --noEmit                          # Typprüfung Panel (im Hauptordner)
 (cd web && npx tsc -b && npm run build)   # Weboberfläche
 bash nexuscore/scripts/build-linux-package.sh   # Linux-Paket (SKIP_BUILD=1 nur packen)
@@ -40,8 +41,8 @@ Die Panel-Tests brauchen Postgres und Redis (`npm run db:up`); die Core-Tests ni
 
 1. Version erhöhen (siehe oben), Changelog-Eintrag `## [x.y.z]` schreiben, Tests grün.
 2. Auf Ja warten, dann `git push origin main` und Tag `core-vx.y.z` (muss zur Version passen).
-3. Der Bau (`.github/workflows/core-release.yml`) erzeugt `NexusCore-Setup.msi` (Windows) und `NexusCore-linux.tar.gz` und legt ein Release **als Vorabversion** an.
-4. Testen (Windows-VM in Hyper-V; Linux nur nach Rückfrage). Danach gibt Dominik das Release auf GitHub frei (Haken „Pre-release“ entfernen). Erst dann bietet der Core es allen als Update an.
+3. Der Bau (`.github/workflows/core-release.yml`) erzeugt `NexusCore-Setup.msi` (Windows) und `NexusCore-linux.tar.gz` und legt ein **normales Release** an: Der Core bietet es sofort allen als Update an.
+4. Deshalb **vor** dem Tag testen. Soll ein Release erst geprüft werden, auf GitHub den Haken „Pre-release“ setzen.
 5. Der Bau muss bei jedem Fehler laut abbrechen: ein stilles Weiterbauen hat schon eine Exe ohne Core-Code erzeugt.
 
 ## Bekannte Stolpersteine

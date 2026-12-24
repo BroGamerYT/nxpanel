@@ -45,6 +45,14 @@ const KNOWN_DOCS: Record<
     description: 'Ein Core für alle Systeme: Treiber, Dienst und Einrichten je Betriebssystem.',
     slug: 'installation',
   },
+  'BETRIEB-CLUSTER.md': {
+    order: 3,
+    title: 'Cluster, Selbstprüfung und Fehlersuche',
+    category: 'general',
+    categoryLabel: 'Allgemein & System',
+    description: 'Rechner zusammenschalten: HTTPS, Einladung, eigene Grenzen, Selbstprüfung, Fehlerbilder.',
+    slug: 'betrieb-cluster',
+  },
   'LINUX-VM-TEST.md': {
     order: 3,
     title: 'NexusCore auf einer Linux-VM testen',

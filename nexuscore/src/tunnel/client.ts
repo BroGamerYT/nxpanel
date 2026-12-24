@@ -110,6 +110,8 @@ export class TunnelClient {
     const ws = new WebSocket(this.o.url, { headers: { authorization: `Bearer ${this.o.token}` }, handshakeTimeout: 8000, maxPayload: 2 * 1024 * 1024 });
     this.ws = ws;
     let helloOk = false;
+    /** Warum der Master den Verbindungsaufbau abgewiesen hat (ohne Widerruf) - fuer die Anzeige. */
+    let refused: string | undefined;
 
     ws.on('open', () => ws.send(encodeFrame(FrameType.HELLO, 0, JSON.stringify({ v: PROTOCOL_VERSION, nodeId: this.o.nodeId, coreVersion: this.o.coreVersion }))));
     ws.on('message', (data: Buffer, isBinary: boolean) => {
@@ -155,12 +157,14 @@ export class TunnelClient {
       if (this.stopped) return;
       if (code === CloseCode.UNAUTHORIZED) return this.set('revoked', 'Zugang abgelehnt oder widerrufen - neue Einladung noetig');
       if (code === CloseCode.REPLACED) return this.set('replaced', 'Eine andere Verbindung dieses Knotens hat diese ersetzt');
-      this.set('offline');
+      this.set('offline', refused);
       this.scheduleRetry();
     });
     // 401 beim Upgrade (Reverse-Proxy o. ae.) ist ebenfalls endgueltig
     ws.on('unexpected-response', (_req, res) => {
-      if (res.statusCode === 401 || res.statusCode === 403) {
+      // 403 ist kein Widerruf (der kommt als Schliess-Code): unbekannter Hostname am Master oder ein Proxy - weiter versuchen
+      if (res.statusCode === 403) refused = 'Der Master lehnt die Adresse ab (403). Steht sie dort in NEXUSCORE_ALLOWED_HOSTS?';
+      if (res.statusCode === 401) {
         this.ws = null;
         this.set('revoked', `Der Master antwortet mit ${res.statusCode}`);
         ws.terminate();
