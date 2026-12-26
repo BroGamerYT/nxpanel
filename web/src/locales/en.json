@@ -841,7 +841,7 @@
     "listening": "Listening on port {port}.",
     "idle": "Off – it starts as soon as a site is enabled.",
     "port": "Port",
-    "portHint": "Behind Cloudflare use 80 or 8080.",
+    "portHint": "8080 suits a tunnel or proxy. Directly behind Cloudflare: see the websites guide.",
     "public": "Reachable from the network. Unchecked: this machine only, e.g. for a proxy or Cloudflare Tunnel.",
     "save": "Save",
     "new": "New website",

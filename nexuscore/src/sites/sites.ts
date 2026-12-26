@@ -47,6 +47,7 @@ export class SiteError extends Error {
 const DOMAIN = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 const UPLOAD_ID = /^[a-f0-9]{8,32}$/;
 const PARTIAL = /\.upload-[a-f0-9]{8,32}$/;
+const STALE_MS = 24 * 3600 * 1000;
 const DOWNLOAD = /\.(zip|7z|rar|gz|xz|tar|exe|msi|apk|dmg|iso|pck|bin)$/i;
 
 const STARTER = (name: string): string => `<!doctype html>
@@ -176,6 +177,7 @@ export class Sites {
     const have = (await stat(temp).catch(() => null))?.size ?? 0;
     if (input.offset !== 0 && input.offset !== have) throw new SiteError(`Upload an der falschen Stelle fortgesetzt (erwartet ${have}).`, 409, 'bad_offset');
     if (input.offset === 0) {
+      await this.removeStaleUploads(this.dirOf(site));
       const disk = await statfs(this.dirOf(site));
       if (input.total > disk.bavail * disk.bsize) throw new SiteError('Nicht genug freier Speicherplatz.', 409, 'disk_full');
     }
@@ -189,6 +191,15 @@ export class Sites {
     } catch (err) {
       await rm(temp, { force: true }).catch(() => {});
       throw err;
+    }
+  }
+
+  /** Reste abgebrochener Uploads (aelter als ein Tag): unsichtbar in der Dateiliste, sonst blieben sie fuer immer. */
+  private async removeStaleUploads(dir: string): Promise<void> {
+    for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) await this.removeStaleUploads(full);
+      else if (PARTIAL.test(e.name) && Date.now() - (await stat(full)).mtimeMs > STALE_MS) await rm(full, { force: true });
     }
   }
 

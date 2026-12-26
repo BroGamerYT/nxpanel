@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { extractArchive } from '../../files/archive.js';
@@ -101,7 +102,8 @@ export function registerSiteRoutes(server: FastifyInstance, deps: { registry: Se
     if (!body.success) return invalid(reply, body.error.issues[0]?.message);
     return guarded(reply, async () => {
       const dir = sites.dirOf(sites.get(req.params.id));
-      const result = await extractArchive(await resolveEntry(dir, body.data.path), dir);
+      const archive = await resolveEntry(dir, body.data.path);
+      const result = await extractArchive(archive, path.dirname(archive));
       registry.audit('site.extract', null, 'standalone', { id: req.params.id, path: body.data.path, files: result.filesCount });
       return { ok: true, ...result };
     });

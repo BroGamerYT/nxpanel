@@ -1,10 +1,14 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, mkdir, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import multipart from '@fastify/multipart';
+import Fastify from 'fastify';
+import { createZip } from '../src/files/archive.js';
+import { registerSiteRoutes } from '../src/http/routes/sites.js';
 import { ServerRegistry } from '../src/store/registry.js';
 import { SITES_SERVER_SETTING, Sites, type Site } from '../src/sites/sites.js';
 
@@ -125,6 +129,45 @@ describe('Webseiten', () => {
     expect((await sites.files(game.id)).map((f) => f.path)).toContain('raus.txt');
     await expect(up(0, 'x', { dir: '../..' })).rejects.toThrow();
     expect((await sites.files(game.id)).map((f) => f.path)).not.toContain('alt.upload-0123456789abcdef');
+  });
+
+  it('Reste abgebrochener Uploads verschwinden nach einem Tag beim naechsten Upload', async () => {
+    const base = sites.dirOf(game);
+    const old = path.join(base, 'bilder', 'weg.upload-0123456789abcdef');
+    await writeFile(old, 'x');
+    const before = new Date(Date.now() - 48 * 3600 * 1000);
+    await utimes(old, before, before);
+    await sites.upload(game.id, { dir: '', filename: 'neu.txt', uploadId: 'abcdef0123456789', offset: 0, total: 1 }, Readable.from([Buffer.from('n')]));
+    await expect(stat(old)).rejects.toThrow();
+    expect((await stat(path.join(base, 'alt.upload-0123456789abcdef'))).size).toBe(4);
+  });
+
+  it('Schnittstelle: ZIP entpacken, ausschalten, Datei und Seite loeschen', async () => {
+    const app = Fastify();
+    await app.register(multipart);
+    registerSiteRoutes(app, { registry, sites, corePort: 8443 });
+    const call = async (method: 'GET' | 'POST' | 'PATCH' | 'DELETE' | 'PUT', url: string, payload?: object) => {
+      const r = await app.inject({ method, url: `/api/v1/admin/sites${url}`, ...(payload ? { payload } : {}) });
+      return { status: r.statusCode, body: r.json() };
+    };
+    const site = (await call('POST', '', { name: 'Zip', domains: ['zip.example.org'] })).body.site as Site;
+    const source = path.join(dir, 'quelle');
+    await mkdir(path.join(source, 'unter'), { recursive: true });
+    await writeFile(path.join(source, 'unter', 'seite.html'), 'aus dem zip');
+    await mkdir(path.join(sites.dirOf(site), 'paket'));
+    await createZip(source, ['unter'], 'inhalt.zip');
+    await copyFile(path.join(source, 'inhalt.zip'), path.join(sites.dirOf(site), 'paket', 'inhalt.zip'));
+    expect((await call('POST', `/${site.id}/extract`, { path: 'paket/inhalt.zip' })).status).toBe(200);
+    expect((await get('/paket/unter/seite.html', { host: 'zip.example.org' })).body).toBe('aus dem zip');
+    expect((await call('DELETE', `/${site.id}/files`, { path: 'paket/unter/seite.html' })).status).toBe(200);
+    expect((await get('/paket/unter/seite.html', { host: 'zip.example.org' })).status).toBe(404);
+    expect((await call('DELETE', `/${site.id}/files`, { path: '..' })).status).toBeGreaterThanOrEqual(400);
+    expect((await call('PATCH', `/${site.id}`, { enabled: false })).body.site.enabled).toBe(false);
+    expect((await call('PUT', '/server', { port: 8443, public: false })).status).toBe(400);
+    expect((await call('DELETE', `/${site.id}`)).status).toBe(200);
+    await expect(stat(sites.dirOf(site))).rejects.toThrow();
+    expect((await call('GET', `/${site.id}/files`)).status).toBe(404);
+    await app.close();
   });
 
   it('ein belegter Port ist eine Meldung, kein Absturz; ausgeschaltet laeuft nichts', async () => {

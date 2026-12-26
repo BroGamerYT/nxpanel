@@ -16,15 +16,22 @@ Er läuft auf einem eigenen Port (Vorgabe **8080**), nur solange eine Seite eing
 
 ## Hinter Cloudflare
 
-Es gibt drei Wege. Sie sind nach der Cloudflare-Dokumentation beschrieben, **nicht auf einem echten Server erprobt**.
+Es gibt drei Wege. Sie sind nach der Cloudflare-Dokumentation beschrieben, **nicht auf einem echten Server erprobt**. Am einfachsten und sichersten sind die ersten beiden.
 
 | Weg | Haken „Aus dem Netz“ | Was einzurichten ist |
 | --- | --- | --- |
-| **Cloudflare Tunnel** | aus | Im Tunnel den Namen der Seite auf `http://localhost:8080` zeigen lassen. Keine Portfreigabe nötig. |
+| **Cloudflare Tunnel** (empfohlen) | aus | Im Tunnel den Namen der Seite auf `http://127.0.0.1:8080` zeigen lassen. Keine Portfreigabe nötig. |
 | **Eigener Proxy** (Caddy, nginx) auf dem Server | aus | Der Proxy leitet den Namen an `127.0.0.1:8080` weiter und reicht den `Host`-Namen durch. Caddy: `demo.example.org { reverse_proxy 127.0.0.1:8080 }` |
-| **Direkt** auf die öffentliche IP | an | DNS-Eintrag mit orangefarbener Wolke, Port 8080 oder 80 (Cloudflare leitet nur bestimmte Ports weiter), Port in der Firewall öffnen. |
+| **Direkt** auf die öffentliche IP | an | DNS-Eintrag mit orangefarbener Wolke, Port in der Firewall öffnen, dazu die zwei Regeln unten. |
 
-Beim direkten Weg spricht der Webserver nur HTTP. Dafür muss Cloudflare für diese Domain im SSL-Modus **Flexible** stehen; die Strecke von Cloudflare zum Server ist dann unverschlüsselt. **Full** und **Full (strict)** brauchen HTTPS am Server, also einen Proxy davor oder den Tunnel.
+Für den direkten Weg in Cloudflare, jeweils **nur für den Namen der Seite**:
+
+* **Origin Rule**: Zielport auf 8080 setzen.
+* **Configuration Rule**: SSL-Modus **Flexible**, weil der Webserver nur HTTP spricht. Die Strecke von Cloudflare zum Server ist dann unverschlüsselt.
+
+Den SSL-Modus nicht für die ganze Domain umstellen: das träfe auch die Oberfläche und alles andere darunter.
+
+Unter Linux darf der Dienst keine Ports unter 1024 öffnen (also nicht 80 oder 443).
 
 ## Große Downloads und Cloudflare
 

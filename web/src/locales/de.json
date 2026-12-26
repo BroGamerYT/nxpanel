@@ -841,7 +841,7 @@
     "listening": "Läuft auf Port {port}.",
     "idle": "Aus – er startet, sobald eine Seite eingeschaltet ist.",
     "port": "Port",
-    "portHint": "Hinter Cloudflare eignen sich 80 und 8080.",
+    "portHint": "Für Tunnel oder Proxy passt 8080. Direkt hinter Cloudflare: siehe Anleitung „Webseiten“.",
     "public": "Aus dem Netz erreichbar. Ohne Haken nur von diesem Rechner, etwa für einen Proxy oder Cloudflare-Tunnel.",
     "save": "Speichern",
     "new": "Neue Webseite",
