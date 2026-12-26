@@ -167,6 +167,22 @@ describe('Grenzen des Knotens', () => {
     await nodeRegistry.remove('laedt');
   });
 
+  it('WebSocket mit Anmeldung aus dem Cookie: eine fremde Herkunft wird abgewiesen', async () => {
+    const address = `127.0.0.1:${(master.server.address() as { port: number }).port}`;
+    const upgrade = (origin: string) =>
+      master.inject({ method: 'GET', url: '/api/v1/admin/hosts/x/servers/y/console', headers: { host: address, origin, upgrade: 'websocket', cookie: `nxp_session=${process.env.NEXUSCORE_TOKEN}` } });
+    const foreign = await upgrade('http://demo.example.org');
+    expect(foreign.statusCode).toBe(403);
+    expect(foreign.body).toContain('Herkunft');
+    expect((await upgrade(`http://${address}`)).statusCode).not.toBe(403);
+  });
+
+  it('Webseiten und Selbstpruefung sind Verwaltern vorbehalten', () => {
+    for (const [method, route] of [['GET', '/api/v1/admin/sites'], ['POST', '/api/v1/admin/sites/:id/upload'], ['PUT', '/api/v1/admin/sites/server']] as const) {
+      expect(classify(method, route).need, route).toEqual({ kind: 'admin' });
+    }
+  });
+
   it('Loeschen und Selbstpruefung ueber das Kernprotokoll sind Verwaltern vorbehalten', () => {
     for (const [method, route] of [['DELETE', '/core/v1/servers/:id'], ['GET', '/core/v1/self-check'], ['DELETE', '/api/v1/admin/hosts/:id/servers/:serverId']] as const) {
       // Die Host-Routen haengen am Verwalterrecht "Knoten", alles andere ist reiner Verwalter

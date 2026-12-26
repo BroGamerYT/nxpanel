@@ -45,6 +45,14 @@ const KNOWN_DOCS: Record<
     description: 'Ein Core für alle Systeme: Treiber, Dienst und Einrichten je Betriebssystem.',
     slug: 'installation',
   },
+  'WEBSEITEN.md': {
+    order: 3,
+    title: 'Webseiten',
+    category: 'general',
+    categoryLabel: 'Allgemein & System',
+    description: 'Eigene Seiten mit Downloads ausliefern, mit Domain und Cloudflare.',
+    slug: 'webseiten',
+  },
   'BETRIEB-CLUSTER.md': {
     order: 3,
     title: 'Cluster, Selbstprüfung und Fehlersuche',

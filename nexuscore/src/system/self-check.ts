@@ -183,6 +183,19 @@ export function serversProbe(registry: ServerRegistry): Probe {
   };
 }
 
+export function sitesProbe(status: () => { wanted: boolean; listening: boolean; error: string | null; port: number }): Probe {
+  return {
+    name: 'Webseiten',
+    async run() {
+      const s = status();
+      if (!s.wanted) return null;
+      return s.listening
+        ? { name: 'Webseiten', ok: true, detail: `Werden auf Port ${s.port} ausgeliefert.` }
+        : { name: 'Webseiten', ok: false, detail: s.error ?? 'Der Webserver läuft nicht.', fix: 'Unter Admin → Webseiten einen freien Port wählen.' };
+    },
+  };
+}
+
 /** Nur die globalen Ziele (von Administratoren angelegt): die Pruefung verbindet sich nirgends hin, wo es nicht ohnehin hinsichert. */
 export function storageProbe(targets: { list(serverId: null): Array<{ id: string; name: string }>; test(id: string, o: { allowPrivate: boolean }): Promise<{ ok: boolean; message: string }> }): Probe {
   return {

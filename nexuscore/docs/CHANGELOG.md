@@ -2,6 +2,15 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.48] – 2026-12-26 – Webseiten
+
+### Neu
+- Admin → Webseiten: Seiten aus fertigen Dateien ausliefern (HTML, Bilder, Downloads), mit eigener Domain je Seite, Upload in Stücken und Entpacken von ZIP-Dateien.
+- Eigener Webserver auf eigenem Port (Vorgabe 8080), nur an, solange eine Seite eingeschaltet ist; ohne Haken nur vom selben Rechner erreichbar. Anleitung unter „Hilfe & Doku“.
+
+### Behoben
+- WebSocket-Verbindungen mit Anmeldung aus dem Cookie prüfen jetzt die Herkunft. Eine Seite auf einer Nachbar-Domain hätte sonst die Konsole eines anderen Rechners bedienen können.
+
 ## [0.3.47] – 2026-12-24
 
 ### Behoben

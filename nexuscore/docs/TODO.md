@@ -51,3 +51,9 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [ ] ARK und TeamSpeak mit echten Spielern
 - [ ] Hetzner-DNS testen; externe Speicher (S3, FTP/FTPS, SMB, SFTP-NAS) mit echten Zugangsdaten und einem echten Backup testen
 - [ ] Oberfläche in allen Bereichen im Browser durchgehen
+
+## Webseiten
+
+- [x] Statische Seiten mit eigener Domain und Downloads (0.3.48)
+- [ ] Seitendateien in die Sicherung aufnehmen
+- [ ] Cloudflare-Wege auf einem echten Server erproben

@@ -38,8 +38,10 @@ import type { TunnelHub } from '../tunnel/hub.js';
 import type { NodeAccess } from '../tunnel/access.js';
 import { ClusterMembership } from '../tunnel/membership.js';
 import { NodeLimits } from '../tunnel/limits.js';
-import { SelfCheck, clusterProbe, diskProbe, driverProbe, registerSelfCheckRoutes, secretsProbe, serversProbe, storageProbe } from '../system/self-check.js';
+import { SelfCheck, clusterProbe, diskProbe, driverProbe, registerSelfCheckRoutes, secretsProbe, serversProbe, sitesProbe, storageProbe } from '../system/self-check.js';
 import { runChecks } from './routes/core-backups.js';
+import { Sites } from '../sites/sites.js';
+import { registerSiteRoutes } from './routes/sites.js';
 import { CoreBackups } from '../backups/core-backup.js';
 import { StorageTargets } from '../store/storage-targets.js';
 import { DiscordNotifier } from '../notifications/discord.js';
@@ -239,7 +241,9 @@ export async function createCoreServer(
       req.headers.authorization === undefined &&
       !(typeof queryToken === 'string' && queryToken.length > 0) &&
       cookieToken !== undefined;
-    if (write && !isAllowedOrigin(origin, req.headers.host, authFromCookie)) {
+    // Auch WebSockets: sonst koennte eine Seite auf einer Nachbar-Domain mit der Anmeldung dieses Browsers mitlesen und befehlen
+    const socketUpgrade = authFromCookie && String(req.headers.upgrade ?? '').toLowerCase() === 'websocket';
+    if ((write || socketUpgrade) && !isAllowedOrigin(origin, req.headers.host, authFromCookie)) {
       return reply.status(403).send({
         error: 'Verboten',
         message: 'Anfrage von fremder Herkunft abgelehnt.',
@@ -370,6 +374,11 @@ export async function createCoreServer(
   server.decorate('cluster', membership);
   server.addHook('onClose', async () => membership.stop());
   registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
+  // Webseiten: eigener Webserver auf eigenem Port, nur solange eine Seite eingeschaltet ist
+  const sites = new Sites(registry, { maxUploadMb: config.maxUploadMb });
+  registerSiteRoutes(server, { registry, sites, corePort: config.port });
+  server.addHook('onReady', async () => sites.sync());
+  server.addHook('onClose', async () => sites.stop());
   // Selbstpruefung: nach dem Start, taeglich und auf Knopfdruck
   const coreBackups = new CoreBackups(registry);
   const discordOut = new DiscordNotifier({ registry, bus });
@@ -382,6 +391,7 @@ export async function createCoreServer(
       driverProbe(driver),
       secretsProbe(registry, (name) => secretStore.status(name)),
       serversProbe(registry),
+      sitesProbe(() => sites.status()),
       storageProbe(new StorageTargets(registry, secretStore)),
       clusterProbe({
         status: () => membership.status(),

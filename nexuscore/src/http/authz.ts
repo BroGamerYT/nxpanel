@@ -213,6 +213,8 @@ const RULES: readonly Rule[] = [
   { methods: '*', pattern: /^\/api\/v1\/steam\/accounts(\/|$)/, need: { kind: 'user' } },
   // Cluster: einladen, Knoten widerrufen und diesem oder einem fremden Cluster beitreten - nur Administratoren
   { methods: '*', pattern: /^\/api\/v1\/admin\/cluster(\/|$)/, need: { kind: 'admin' } },
+  // Webseiten: was hier liegt, ist oeffentlich im Netz
+  { methods: '*', pattern: /^\/api\/v1\/admin\/sites(\/|$)/, need: { kind: 'admin' } },
   // Globale Speicherziele (Zugangsdaten fuer Backups): nur Administratoren
   { methods: '*', pattern: /^\/api\/v1\/admin\/storage-targets(\/|$)/, need: { kind: 'admin' } },
   // Sicherung und Pruefung des Cores selbst: nur Administratoren
