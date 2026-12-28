@@ -29,7 +29,8 @@ const HELPER_UNIT = '/etc/systemd/system/nexuscore-update.path';
 /** Wartezeit, bis der Root-Dienst die Anforderung abholt; sonst fehlt er oder ist kaputt. */
 export const HELPER_PICKUP_MS = 90_000;
 const MAX_DOWNLOAD_BYTES = 400 * 1024 * 1024;
-const CACHE_MS = 15 * 60_000;
+// Knapp unter 10 Minuten: so fragt jede Nachfrage der Oberflaeche (alle 10 Minuten) wirklich bei GitHub nach
+const CACHE_MS = 9.5 * 60_000;
 const TASK_NAME = 'NexusCoreUpdate';
 /** So lange darf der Installer brauchen, bis er den Core beendet. Danach gilt das Update als gescheitert (sonst bliebe es fuer immer "laeuft"). */
 export const INSTALL_TIMEOUT_MS = 15 * 60_000;

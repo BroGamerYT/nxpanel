@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.52] – 2026-12-28 – Update-Hinweis
+
+### Neu
+- Unten in der Seitenleiste steht für Administratoren „Update“ mit der neuen Version; gesucht wird alle 10 Minuten. Ein Klick führt zum Einspielen.
+
 ## [0.3.51] – 2026-12-28 – Eggs ersetzen
 
 ### Neu

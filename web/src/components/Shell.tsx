@@ -229,6 +229,16 @@ function NotificationBell() {
 function VersionLink({ mobile = false }: { mobile?: boolean }) {
   const { data } = useQuery({ queryKey: ['about'], queryFn: () => api<About>('/about'), staleTime: 5 * 60_000 });
   const features = useFeatures();
+  const isAdmin = useAuth().me?.user.role === 'admin';
+  // Alle 10 Minuten nach einem neuen Stand fragen - nur Administratoren koennen ihn einspielen
+  const update = useQuery({
+    queryKey: ['core-update'],
+    queryFn: () => api<{ updateAvailable: boolean; latest: { version: string } | null }>('/admin/core-update'),
+    enabled: isAdmin,
+    retry: false,
+    refetchInterval: 10 * 60_000,
+    refetchIntervalInBackground: true,
+  });
   const [seen, setSeen] = useState(seenVersion());
   useEffect(() => {
     const f = () => setSeen(seenVersion());
@@ -240,7 +250,7 @@ function VersionLink({ mobile = false }: { mobile?: boolean }) {
   // und der Punkt "neu" liesse sich nie wegklicken.
   const canOpen = features.has('help');
   const fresh = canOpen && seen !== data.version;
-  const hasUpdate = Boolean(data.update?.hasUpdate);
+  const hasUpdate = Boolean(update.data?.updateAvailable || data.update?.hasUpdate);
   const built = data.builtAt ? fmtDateTime(data.builtAt, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
   const className = `${mobile ? 'flex' : 'hidden lg:flex'} items-center gap-2 px-3 py-1 text-xs text-dim hover:text-ink`;
   const title = built ? t('version.builtTitle', { date: built }) : t('version.whatsNew');
@@ -251,7 +261,7 @@ function VersionLink({ mobile = false }: { mobile?: boolean }) {
       {hasUpdate ? (
         <span className="ml-auto inline-flex items-center gap-1 text-amber font-semibold bg-amber/15 px-1.5 py-0.5 rounded text-[11px]">
           <span className="size-1.5 rounded-full bg-amber animate-pulse" aria-hidden />
-          {t('version.update')}
+          {t('version.update')} {update.data?.latest?.version}
         </span>
       ) : fresh ? (
         <span className="ml-auto inline-flex items-center gap-1 text-amber"><span className="size-1.5 rounded-full bg-amber" aria-hidden />{t('version.new')}</span>
@@ -259,7 +269,7 @@ function VersionLink({ mobile = false }: { mobile?: boolean }) {
     </>
   );
   return canOpen ? (
-    <Link to="/hilfe?tab=neu" title={title} className={className}>{content}</Link>
+    <Link to={hasUpdate && isAdmin ? '/admin' : '/hilfe?tab=neu'} title={title} className={className}>{content}</Link>
   ) : (
     <div title={title} className={className}>{content}</div>
   );
