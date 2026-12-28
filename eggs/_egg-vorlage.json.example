@@ -205,6 +205,11 @@
     }
   },
   "log_file": "Saved/Logs/Server.log",
+  "_comment_version": "Spielversion in der Kopfzeile. Erste Klammer im Muster = Version. Entweder \"file\" (Datei im Serverordner) oder \"console\": true (Zeile in der Konsole, gefunden beim Start). Ohne Angabe zeigt der Core bei Steam-Spielen die Build-Nummer.",
+  "version_detect": {
+    "console": true,
+    "regex": "Version ([0-9]+\\.[0-9.]+)"
+  },
   "log_dirs": [
     "logs",
     "Saved/Logs"
