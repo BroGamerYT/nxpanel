@@ -1,4 +1,5 @@
 import { getServerMeta } from './settings.js';
+import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
 import { canSeeServer } from '../authz.js';
 import { getAccess } from '../../store/access.js';
@@ -46,6 +47,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         srvRecordEnabled: meta.srvRecordEnabled ?? true,
         isFavorite: meta.isFavorite ?? false,
         cover: coverForServer(c, eggs),
+        ...serverVersion(c),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,
@@ -110,6 +112,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         suspended: false,
         publicHost: publicHostOf(registry),
         cover: coverForServer(c, await loadEggs()),
+        ...serverVersion(c),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,

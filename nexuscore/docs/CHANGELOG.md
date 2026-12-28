@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.49] – 2026-12-28 – Spielversion
+
+### Neu
+- Serverliste und Kopfzeile eines Servers zeigen die Spielversion und den Servertyp (bei Steam-Spielen die Build-Nummer), bei Modpacks auch deren Namen.
+
 ## [0.3.48] – 2026-12-26 – Webseiten
 
 ### Neu
