@@ -73,6 +73,7 @@ function describeAuditEvent(
     case 'schedule.skipped': return { kind: 'schedule_skipped', severity: 'warn', summary: named('Zeitplan übersprungen (Core war aus)'), notify: true };
     case 'player.kick': return { kind: 'player_kicked', severity: 'info', summary: named('Spieler gekickt') };
     case 'player.ban': return { kind: 'player_banned', severity: 'warn', summary: named('Spieler gebannt') };
+    case 'core.update_available': return { kind: 'core_update_available', severity: 'info', summary: `Update ${typeof detail?.['to'] === 'string' ? (detail['to'] as string) : ''} ist verfügbar`, notify: true };
     case 'core.update': return { kind: 'core_update', severity: 'info', summary: `Core-Update auf ${typeof detail?.['to'] === 'string' ? (detail['to'] as string) : 'neue Version'} gestartet`, notify: true };
     case 'core.update_failed': return { kind: 'core_update_failed', severity: 'error', summary: `Core-Update fehlgeschlagen${errSuffix}`, notify: true };
     case 'core.backup_failed': return { kind: 'core_backup_failed', severity: 'error', summary: `Core-Sicherung fehlgeschlagen${errSuffix}`, notify: true };

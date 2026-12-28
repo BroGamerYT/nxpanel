@@ -62,6 +62,7 @@ import { registerEggAdminRoutes } from './egg-admin.js';
 import { registerImportRoutes } from './imports.js';
 import { registerModpackRoutes } from './modpacks.js';
 import { registerCoreUpdateRoutes } from './core-update.js';
+import { watchForUpdates } from '../../update/announce.js';
 import { registerCoreBackupRoutes } from './core-backups.js';
 import { CoreBackups } from '../../backups/core-backup.js';
 import { registerStorageTargetRoutes } from './storage-targets.js';
@@ -379,7 +380,9 @@ export function registerApiV1Routes(
   registerModpackRoutes(server, { registry, secrets, updater: modpacks, policy, find: findServer });
   const coreBackups = new CoreBackups(registry);
   registerCoreBackupRoutes(server, { registry, backups: coreBackups });
-  registerCoreUpdateRoutes(server, { registry, repo: config.updateRepo, enabled: config.updateCheck, beforeInstall: async () => void (await coreBackups.create('vor-update')), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) });
+  const coreUpdater = registerCoreUpdateRoutes(server, { registry, repo: config.updateRepo, enabled: config.updateCheck, beforeInstall: async () => void (await coreBackups.create('vor-update')), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) });
+  const stopUpdateWatch = watchForUpdates(coreUpdater, registry);
+  server.addHook('onClose', async () => stopUpdateWatch());
   registerStorageTargetRoutes(server, { registry, targets: storageTargets, backups, find: findServer });
   registerDnsRoutes(server, { registry, dns, find: findServer });
   registerSteamAccountRoutes(server, { registry, accounts: steamAccounts });

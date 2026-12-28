@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.55] – 2026-12-28 – Update als Benachrichtigung
+
+### Neu
+- Gibt es ein Update, meldet es die Glocke (mit Browser-Push, falls eingeschaltet) und Discord, falls eingerichtet – jede Version einmal. Der Core sucht dafür alle 10 Minuten selbst.
+
 ## [0.3.54] – 2026-12-28 – Version vom Server erfragen
 
 ### Neu

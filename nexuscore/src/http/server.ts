@@ -388,6 +388,10 @@ export async function createCoreServer(
   // Selbstpruefung: nach dem Start, taeglich und auf Knopfdruck
   const coreBackups = new CoreBackups(registry);
   const discordOut = new DiscordNotifier({ registry, bus });
+  const stopUpdateDiscord = registry.onAudit((e) => {
+    if (e.action === 'core.update_available') void discordOut.send({ title: '⬆️ Update verfügbar', description: `NexusCore **${String(e.detail?.['to'])}** kann im Admin-Bereich installiert werden.`, color: 0x3b82f6 });
+  });
+  server.addHook('onClose', async () => void stopUpdateDiscord());
   const nodeAccess = options.nodeAccess;
   const selfCheck = new SelfCheck({
     registry,
