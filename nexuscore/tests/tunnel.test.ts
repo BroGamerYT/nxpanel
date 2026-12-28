@@ -111,6 +111,7 @@ describe('Abweisung beim Verbindungsaufbau', () => {
     const web = createServer();
     web.on('upgrade', (_req, socket) => {
       tries++;
+      socket.on('error', () => {}); // der Knoten bricht ab (ECONNRESET unter Windows)
       socket.end('HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
     });
     await new Promise<void>((r) => web.listen(0, '127.0.0.1', r));
