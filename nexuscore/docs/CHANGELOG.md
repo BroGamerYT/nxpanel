@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.56] – 2026-12-28 – Linux in einer Zeile
+
+### Neu
+- Installieren und aktualisieren unter Debian/Ubuntu mit einem Befehl (`deploy/linux/get.sh`): richtet Docker und Node.js ein, fragt Netzwerk, Ports und Domain ab, prüft die Prüfsumme.
+
 ## [0.3.55] – 2026-12-28 – Update als Benachrichtigung
 
 ### Neu

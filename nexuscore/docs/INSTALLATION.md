@@ -18,6 +18,14 @@ wird und was die Firewall kann. Nichts sonst im Core hängt vom System ab (ein T
 
 `nexuscore\scripts\sandbox-test.bat` per Doppelklick: startet die Windows-Sandbox mit dem Installer aus `nexuscore\dist` (Protokoll `install.log`) und Notepad. Im Sandbox-Ordner „NexusCore-Test“ liegen `Logs-ansehen.cmd` und `Logs-kopieren.cmd`; was dort liegt, sieht man auch auf dem PC unter `%USERPROFILE%\sbx-nexuscore`.
 
+## Linux in einer Zeile
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
+```
+
+Fragen lassen sich vorab beantworten: `NX_YES=1 NX_NETZ=1 NX_PORT=8443 NX_PORTS=25565-25664 NX_DOMAIN=...` (Details im Kopf von `deploy/linux/get.sh`). Ein zweiter Lauf aktualisiert und lässt die Einstellungen unverändert. **Noch nicht auf einem frischen Linux-System durchgespielt.**
+
 ## Sichern und Reparieren
 
 Update per Knopf: Windows (Installer) und Linux (ab 0.3.21, Dienst `nexuscore-update`, wird von `install-core.sh` eingerichtet; Details im Kopf von `deploy/linux/apply-update.sh`). Wer unter Linux von einer älteren Version kommt, spielt 0.3.21 einmal von Hand ein.

@@ -59,6 +59,22 @@ NexusPanel ist eine moderne, leichtgewichtige Gameserver-Verwaltungsplattform au
 
 ## 🚀 Installation & Schnellstart
 
+### NexusCore (empfohlen)
+
+**Linux** (Debian 12 oder Ubuntu 22.04+, als root oder mit sudo), eine Zeile:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
+```
+
+Das Skript installiert bei Bedarf Docker und Node.js, fragt Netzwerkzugriff, Ports und Domain ab, prüft die Prüfsumme des Releases und zeigt am Ende Adresse und erstes Passwort. Derselbe Befehl aktualisiert später. Ohne `sudo` (als root) einfach `| bash`.
+
+**Windows:** `NexusCore-Setup.msi` aus den [Releases](https://github.com/BroGamerYT/nxpanel/releases) herunterladen und ausführen.
+
+### Altes NexusPanel
+
+Die folgenden Wege installieren das bisherige Panel, das vom Core abgelöst wird.
+
 ### 1. Linux-Server oder VM (Empfohlen)
 
 Voraussetzungen: Debian 12 (Bookworm) oder Ubuntu 22.04+, Docker Engine 26+.

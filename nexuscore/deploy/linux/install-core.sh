@@ -65,6 +65,7 @@ run install -d -m 0750 -o root -g nexuscore "$ENV_DIR"
 log "Dateien nach $APP_DIR kopieren"
 run rm -rf "$APP_DIR/dist"
 run cp -a "$CORE_SRC/dist" "$APP_DIR/dist"
+run install -D -m 0755 "$CORE_SRC/scripts/smoke-test.sh" "$APP_DIR/scripts/smoke-test.sh"
 run cp -a "$CORE_SRC/package.json" "$CORE_SRC/package-lock.json" "$APP_DIR/"
 run rm -rf "$APP_DIR/eggs" "$APP_DIR/docs"
 run cp -a "$REPO_SRC/eggs" "$APP_DIR/eggs"
@@ -153,5 +154,5 @@ Naechste Schritte
   Erstes Passwort der Weboberflaeche:   cat $DATA_DIR/ERSTES-PASSWORT.txt
   Zugriffstoken (fuer Skripte, Kopplung):  grep NEXUSCORE_TOKEN $ENV_FILE
   Kopplungs-PIN fuer das Panel:  curl -s -H "Authorization: Bearer <Token>" http://$CORE_HOST:$CORE_PORT/api/v1/admin/pairing
-  Selbsttest:    NEXUSCORE_TOKEN=<Token> bash $CORE_SRC/scripts/smoke-test.sh
+  Selbsttest:    NEXUSCORE_TOKEN=<Token> bash $APP_DIR/scripts/smoke-test.sh
 EOF
