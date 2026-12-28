@@ -591,6 +591,7 @@
       }
     }
   ],
+  "version_detect": { "file": "ShooterGame/Saved/Logs/ShooterGame.log", "regex": "ARK Version:\\s*([0-9.]+)" },
   "log_dirs": [
     "ShooterGame/Saved/Logs"
   ],

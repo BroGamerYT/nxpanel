@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.50] – 2026-12-28 – Version automatisch erkennen
+
+### Neu
+- Die Spielversion wird selbst aus den Dateien des Servers gelesen, auch bei übernommenen Servern: ARK und Minecraft aus dem Log (Muster im Egg), Steam-Spiele als Build-Nummer.
+
 ## [0.3.49] – 2026-12-28 – Spielversion
 
 ### Neu

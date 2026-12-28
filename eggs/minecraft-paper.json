@@ -717,6 +717,7 @@
       }
     }
   ],
+  "version_detect": { "file": "logs/latest.log", "regex": "Starting minecraft server version (\\S+)" },
   "log_dirs": [
     "logs"
   ],

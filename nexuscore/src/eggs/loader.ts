@@ -71,6 +71,8 @@ export interface RawEggFile {
       set: Record<string, string | { $number?: string; $boolean?: string }>;
     }>;
   };
+  /** Datei im Server-Ordner und Muster (erste Klammer = Version), siehe games/detect-version.ts. */
+  version_detect?: { file: string; regex: string };
   /** Ordner mit Logdateien im Server-Ordner (Standard: logs). */
   log_dirs?: string[];
   /** Steam-Store-ID fuer das Titelbild. */

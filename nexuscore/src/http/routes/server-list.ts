@@ -1,4 +1,5 @@
 import { getServerMeta } from './settings.js';
+import { detectVersion } from '../../games/detect-version.js';
 import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
 import { canSeeServer } from '../authz.js';
@@ -9,6 +10,12 @@ import type { ApiContext } from './api-context.js';
 /**
  * Serverliste und Serverdetails.
  */
+/** Was das Spiel selbst gemeldet hat, geht vor den Angaben aus Installation und Variablen. */
+async function versionOf(c: Parameters<typeof serverVersion>[0], eggs: Parameters<typeof detectVersion>[1]) {
+  const known = serverVersion(c);
+  return { ...known, gameVersion: (await detectVersion(c, eggs)) ?? known.gameVersion };
+}
+
 export function registerServerReadRoutes(ctx: ApiContext): void {
   const { server, driver, registry, findServer, stateOf, statusOf, coverForServer, permissionsFor, ownerNameOf, isOwnerOf } = ctx;
 
@@ -20,7 +27,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
     const stateMap = new Map(states.map((s) => [s.id, s]));
 
     const eggs = await loadEggs();
-    const servers = configs.map((c) => {
+    const servers = await Promise.all(configs.map(async (c) => {
       const state = stateMap.get(c.id);
       const status = statusOf(c, state?.status);
       const meta = getServerMeta(registry, c.id);
@@ -47,7 +54,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         srvRecordEnabled: meta.srvRecordEnabled ?? true,
         isFavorite: meta.isFavorite ?? false,
         cover: coverForServer(c, eggs),
-        ...serverVersion(c),
+        ...(await versionOf(c, eggs)),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,
@@ -55,7 +62,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
           is_primary: idx === 0,
         })),
       };
-    });
+    }));
 
     return { servers };
   });
@@ -112,7 +119,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         suspended: false,
         publicHost: publicHostOf(registry),
         cover: coverForServer(c, await loadEggs()),
-        ...serverVersion(c),
+        ...(await versionOf(c, await loadEggs())),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,
