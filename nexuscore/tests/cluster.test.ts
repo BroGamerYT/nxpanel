@@ -247,6 +247,8 @@ describe('Knoten-Seite', () => {
     const proxy = http.createServer();
     proxy.on('upgrade', (_req, socket) => {
       attempts++;
+      // Nach dem Upgrade gehoert der Anschluss uns: der Knoten bricht ihn ab (ECONNRESET unter Windows)
+      socket.on('error', () => {});
       socket.end('HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
     });
     await new Promise<void>((r) => proxy.listen(0, '127.0.0.1', () => r()));
