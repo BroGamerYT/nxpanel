@@ -41,6 +41,7 @@ import { NodeLimits } from '../tunnel/limits.js';
 import { SelfCheck, clusterProbe, diskProbe, driverProbe, registerSelfCheckRoutes, secretsProbe, serversProbe, sitesProbe, storageProbe } from '../system/self-check.js';
 import { runChecks } from './routes/core-backups.js';
 import { watchConsoleVersions } from '../games/detect-version.js';
+import { watchQueryVersions } from '../games/query-version.js';
 import { Sites } from '../sites/sites.js';
 import { registerSiteRoutes } from './routes/sites.js';
 import { CoreBackups } from '../backups/core-backup.js';
@@ -377,6 +378,8 @@ export async function createCoreServer(
   registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
   const stopVersionWatch = watchConsoleVersions(bus, registry);
   server.addHook('onClose', async () => stopVersionWatch());
+  const stopVersionQuery = watchQueryVersions(driver, registry);
+  server.addHook('onClose', async () => stopVersionQuery());
   // Webseiten: eigener Webserver auf eigenem Port, nur solange eine Seite eingeschaltet ist
   const sites = new Sites(registry, { maxUploadMb: config.maxUploadMb });
   registerSiteRoutes(server, { registry, sites, corePort: config.port });

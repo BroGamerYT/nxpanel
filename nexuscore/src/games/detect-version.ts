@@ -79,8 +79,8 @@ export function watchConsoleVersions(bus: EventBus, registry: ServerRegistry): (
   });
 }
 
-export async function detectVersion(c: ServerInstanceConfig, eggs: LoadedEgg[]): Promise<string | null> {
-  if (!c.workingDir) return null;
+export async function detectVersion(c: ServerInstanceConfig, eggs: LoadedEgg[], queried: string | null = null): Promise<string | null> {
+  if (!c.workingDir) return queried;
   const rule = eggOf(c, eggs)?.raw.version_detect;
   if (rule?.file) {
     try {
@@ -90,6 +90,7 @@ export async function detectVersion(c: ServerInstanceConfig, eggs: LoadedEgg[]):
       // Ungueltiges Muster im Egg: weiter mit dem allgemeinen Weg
     }
   }
+  if (queried) return queried;
   const manifests = await resolveEntry(c.workingDir, 'steamapps')
     .then((dir) => readdir(dir))
     .catch(() => [] as string[]);

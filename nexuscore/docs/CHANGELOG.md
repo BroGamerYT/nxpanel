@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.54] – 2026-12-28 – Version vom Server erfragen
+
+### Neu
+- Laufende Server werden selbst nach ihrer Version gefragt (Steam-Serverabfrage, Minecraft-Serverliste); die letzte Antwort bleibt gespeichert.
+
 ## [0.3.53] – 2026-12-28 – Version aus der Konsole
 
 ### Neu

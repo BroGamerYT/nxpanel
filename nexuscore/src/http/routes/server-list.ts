@@ -1,5 +1,6 @@
 import { getServerMeta } from './settings.js';
 import { detectVersion, seenVersion } from '../../games/detect-version.js';
+import { queriedVersion } from '../../games/query-version.js';
 import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
 import { canSeeServer } from '../authz.js';
@@ -13,7 +14,7 @@ import type { ApiContext } from './api-context.js';
 /** Was das Spiel selbst gemeldet hat, geht vor den Angaben aus Installation und Variablen. */
 async function versionOf(registry: Parameters<typeof seenVersion>[0], c: Parameters<typeof serverVersion>[0], eggs: Parameters<typeof detectVersion>[1]) {
   const known = serverVersion(c);
-  return { ...known, gameVersion: seenVersion(registry, c) ?? (await detectVersion(c, eggs)) ?? known.gameVersion };
+  return { ...known, gameVersion: seenVersion(registry, c) ?? (await detectVersion(c, eggs, queriedVersion(registry, c))) ?? known.gameVersion };
 }
 
 export function registerServerReadRoutes(ctx: ApiContext): void {
