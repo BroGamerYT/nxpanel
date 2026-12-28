@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.53] – 2026-12-28 – Version aus der Konsole
+
+### Neu
+- Eigene Eggs können die Version aus der Konsole lesen lassen: `"version_detect": { "console": true, "regex": "Version ([0-9.]+)" }`. Gefunden wird sie beim nächsten Start des Servers und bleibt gespeichert.
+
 ## [0.3.52] – 2026-12-28 – Update-Hinweis
 
 ### Neu

@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadEggs, resetEggCache } from '../src/eggs/loader.js';
-import { detectVersion } from '../src/games/detect-version.js';
+import { prepareEggImport } from '../src/eggs/import.js';
+import { detectVersion, noteConsoleLine, seenVersion } from '../src/games/detect-version.js';
+import { ServerRegistry } from '../src/store/registry.js';
 import { serverVersion } from '../src/games/server-version.js';
 import type { ServerInstanceConfig } from '../src/types.js';
 
@@ -26,6 +28,22 @@ describe('Version in der Kopfzeile', () => {
     await writeFile(path.join(dir, 'logs', 'latest.log'), '[Server thread/INFO]: Starting minecraft server version 1.21.4\n');
     expect(await detectVersion(config({ game: 'minecraft-paper', workingDir: dir }), eggs)).toBe('1.21.4');
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it('merkt sich die Version aus der Konsole, wenn das (eigene) Egg es so sagt', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'nx-version-'));
+    const registry = await ServerRegistry.open(dir);
+    const server = config({ game: 'pc-werkstatt', workingDir: dir, executable: 'x', args: [], ports: [] });
+    await registry.add(server);
+    const prepared = prepareEggImport({ name: 'PC Werkstatt', startup: './godot', docker_images: { a: 'debian:12' }, version_detect: { console: true, regex: 'PC Werkstatt Server · Version ([0-9.]+)' } } as never);
+    const eggs = [{ id: 'pc-werkstatt', name: 'PC Werkstatt', raw: prepared.egg }] as never;
+    noteConsoleLine(registry, eggs, 'a', '[x] etwas anderes 9.9');
+    expect(seenVersion(registry, server)).toBeNull();
+    noteConsoleLine(registry, eggs, 'a', '[2026-12-28 12:05:11] === PC Werkstatt Server · Version 0.1.10 ===');
+    expect(seenVersion(registry, server)).toBe('0.1.10');
+    expect(seenVersion(registry, { ...server, game: 'anderes' })).toBeNull();
+    registry.close();
+    await rm(dir, { recursive: true, force: true }).catch(() => {});
   });
 
   it('die installierte Version geht vor, LATEST ist keine Version', () => {

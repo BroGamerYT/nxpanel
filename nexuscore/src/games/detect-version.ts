@@ -1,11 +1,14 @@
 import { open, readdir, stat } from 'node:fs/promises';
-import type { LoadedEgg } from '../eggs/loader.js';
+import type { EventBus } from '../protocol/events.js';
+import { loadEggs, type LoadedEgg } from '../eggs/loader.js';
+import type { ServerRegistry } from '../store/registry.js';
 import { resolveEntry } from '../files/files.js';
 import type { ServerInstanceConfig } from '../types.js';
 
 /**
  * Version selbst aus den Dateien des Servers lesen - auch bei uebernommenen Servern, die der Core nie installiert hat.
  *
+ * 0. Das Egg sagt `console: true`: die Zeile in der Konsole, gemerkt ueber Neustarts des Cores.
  * 1. Das Egg nennt Datei und Muster (`version_detect`): die Version, die das Spiel wirklich gemeldet hat.
  * 2. Sonst bei SteamCMD-Spielen die Build-Nummer aus steamapps/appmanifest_*.acf (ohne Spielwissen).
  */
@@ -46,10 +49,40 @@ async function match(root: string, relative: string, pattern: RegExp): Promise<s
   }
 }
 
+const eggOf = (c: ServerInstanceConfig, eggs: LoadedEgg[]): LoadedEgg | undefined => eggs.find((e) => e.id === c.game || e.name === c.game);
+const setting = (serverId: string): string => `version.${serverId}`;
+
+/** Aus der Konsole gemerkte Version - nur, solange der Server noch dasselbe Spiel ist. */
+export function seenVersion(registry: ServerRegistry, c: ServerInstanceConfig): string | null {
+  const seen = registry.getSetting<{ game: string; value: string }>(setting(c.id));
+  return seen && seen.game === c.game ? seen.value : null;
+}
+
+/** Eine Konsolenzeile gegen das Muster des Eggs halten und den Fund merken. */
+export function noteConsoleLine(registry: ServerRegistry, eggs: LoadedEgg[], serverId: string, line: string): void {
+  const c = registry.list().find((s) => s.id === serverId);
+  if (!c) return;
+  const rule = eggOf(c, eggs)?.raw.version_detect;
+  if (!rule?.console) return;
+  try {
+    const value = new RegExp(rule.regex).exec(line.slice(0, 500))?.[1]?.trim().slice(0, 40);
+    if (value && value !== seenVersion(registry, c)) registry.setSetting(setting(c.id), { game: c.game, value });
+  } catch {
+    // Ungueltiges Muster im Egg
+  }
+}
+
+export function watchConsoleVersions(bus: EventBus, registry: ServerRegistry): () => void {
+  return bus.on((event) => {
+    if (event.type !== 'console') return;
+    void loadEggs().then((eggs) => noteConsoleLine(registry, eggs, event.serverId, event.line)).catch(() => {});
+  });
+}
+
 export async function detectVersion(c: ServerInstanceConfig, eggs: LoadedEgg[]): Promise<string | null> {
   if (!c.workingDir) return null;
-  const rule = eggs.find((e) => e.id === c.game || e.name === c.game)?.raw.version_detect;
-  if (rule) {
+  const rule = eggOf(c, eggs)?.raw.version_detect;
+  if (rule?.file) {
     try {
       const found = await match(c.workingDir, rule.file, new RegExp(rule.regex, 'g'));
       if (found) return found;

@@ -1,5 +1,5 @@
 import { getServerMeta } from './settings.js';
-import { detectVersion } from '../../games/detect-version.js';
+import { detectVersion, seenVersion } from '../../games/detect-version.js';
 import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
 import { canSeeServer } from '../authz.js';
@@ -11,9 +11,9 @@ import type { ApiContext } from './api-context.js';
  * Serverliste und Serverdetails.
  */
 /** Was das Spiel selbst gemeldet hat, geht vor den Angaben aus Installation und Variablen. */
-async function versionOf(c: Parameters<typeof serverVersion>[0], eggs: Parameters<typeof detectVersion>[1]) {
+async function versionOf(registry: Parameters<typeof seenVersion>[0], c: Parameters<typeof serverVersion>[0], eggs: Parameters<typeof detectVersion>[1]) {
   const known = serverVersion(c);
-  return { ...known, gameVersion: (await detectVersion(c, eggs)) ?? known.gameVersion };
+  return { ...known, gameVersion: seenVersion(registry, c) ?? (await detectVersion(c, eggs)) ?? known.gameVersion };
 }
 
 export function registerServerReadRoutes(ctx: ApiContext): void {
@@ -54,7 +54,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         srvRecordEnabled: meta.srvRecordEnabled ?? true,
         isFavorite: meta.isFavorite ?? false,
         cover: coverForServer(c, eggs),
-        ...(await versionOf(c, eggs)),
+        ...(await versionOf(registry, c, eggs)),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,
@@ -119,7 +119,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         suspended: false,
         publicHost: publicHostOf(registry),
         cover: coverForServer(c, await loadEggs()),
-        ...(await versionOf(c, await loadEggs())),
+        ...(await versionOf(registry, c, await loadEggs())),
         ports: c.ports.map((p, idx) => ({
           port: p.hostPort,
           protocol: p.protocol,
