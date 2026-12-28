@@ -62,7 +62,7 @@ export function registerEggAdminRoutes(server: FastifyInstance, deps: EggAdminDe
   /** Egg direkt von einer GitHub-URL herunterladen, aufbereiten und importieren. */
   server.post<{ Body: unknown }>('/api/v1/admin/eggs/import-url', async (req, reply) => {
     const body = z
-      .object({ url: z.string().url().max(500), steamId: z.number().int().positive().optional().nullable(), category: z.string().max(60).optional() })
+      .object({ url: z.string().url().max(500), steamId: z.number().int().positive().optional().nullable(), category: z.string().max(60).optional(), replace: z.boolean().optional() })
       .safeParse(req.body);
     if (!body.success) return fail(reply, 400, 'Ungültige Anfrage', 'invalid_request');
     if (!isAllowedEggUrl(body.data.url)) return fail(reply, 400, 'Nur GitHub-JSON-Links (github.com / raw.githubusercontent.com) sind erlaubt', 'invalid_url');
@@ -83,7 +83,7 @@ export function registerEggAdminRoutes(server: FastifyInstance, deps: EggAdminDe
       const prepared = prepareEggImport(json, { sourceHint: rawUrl, nest: 'Importiert' });
       if (body.data.steamId && !prepared.egg.cover?.steam) prepared.egg.cover = { steam: body.data.steamId };
       if (body.data.category && (!json.nest || prepared.egg.nest === 'Survival')) prepared.egg.nest = mapCat[body.data.category] ?? body.data.category;
-      const id = await saveCustomEgg(prepared);
+      const id = await saveCustomEgg(prepared, body.data.replace);
       registry.audit('egg.import_url', null, 'standalone', { name: prepared.name, url: rawUrl });
       reply.code(201);
       return { eggId: id, name: prepared.name, variables: prepared.variables, warnings: prepared.warnings };
@@ -95,12 +95,13 @@ export function registerEggAdminRoutes(server: FastifyInstance, deps: EggAdminDe
   });
 
   /** Egg einspielen (Pterodactyl-Format oder eigenes). Body = der Inhalt der JSON-Datei. */
-  server.post<{ Body: unknown }>('/api/v1/admin/eggs', async (req, reply) => {
+  server.post<{ Body: unknown; Querystring: { replace?: string } }>('/api/v1/admin/eggs', async (req, reply) => {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) return fail(reply, 400, 'Egg-JSON erwartet', 'invalid_input');
     try {
       const prepared = prepareEggImport(req.body as RawEgg, { nest: 'Importiert' });
-      const id = await saveCustomEgg(prepared);
-      registry.audit('egg.import', null, 'standalone', { name: prepared.name });
+      const replace = req.query.replace === 'true';
+      const id = await saveCustomEgg(prepared, replace);
+      registry.audit('egg.import', null, 'standalone', { name: prepared.name, replace });
       reply.code(201);
       return { eggId: id, name: prepared.name, variables: prepared.variables, warnings: prepared.warnings };
     } catch (err) {

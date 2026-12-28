@@ -135,6 +135,18 @@ describe('Egg einspielen (Datei)', () => {
     expect((await call('POST', '/api/v1/admin/eggs', MASTER, foreignEgg('Mein-Testspiel!'))).statusCode).toBe(409);
   });
 
+  it('ein eigenes Egg lässt sich auf Nachfrage ersetzen, die ID bleibt - ein mitgeliefertes nie', async () => {
+    const neu = () => foreignEgg('Mein Testspiel', { startup: './neu' });
+    expect((await call('POST', '/api/v1/admin/eggs', MASTER, neu())).json().code).toBe('egg_exists');
+    const res = await call('POST', '/api/v1/admin/eggs?replace=true', MASTER, neu());
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().eggId).toBe('mein-testspiel');
+    expect((await loadEggs()).find((e) => e.id === 'mein-testspiel')?.raw.startup).toBe('./neu');
+    const builtIn = (await loadEggs()).find((e) => !e.custom)!;
+    expect((await call('POST', '/api/v1/admin/eggs?replace=true', MASTER, foreignEgg(builtIn.name))).json().code).toBe('conflict');
+    expect((await fs.readdir(path.join(dataDir, 'eggs'))).sort()).toEqual(['mein-testspiel.json', 'mit-windows.json']);
+  });
+
   it('lehnt unbrauchbare Eggs ab', async () => {
     expect((await call('POST', '/api/v1/admin/eggs', MASTER, foreignEgg('', {}))).json().code).toBe('invalid_egg');
     expect((await call('POST', '/api/v1/admin/eggs', MASTER, foreignEgg('Ohne Start', { startup: '' }))).json().message).toContain('Startkommando');

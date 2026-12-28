@@ -33,22 +33,35 @@ export function eggIdFor(name: string): string {
   return id || 'egg';
 }
 
-/** Legt ein geprueftes Egg ab. Gleicher Name oder gleiche ID wie ein vorhandenes (auch mitgeliefertes): abgelehnt. */
-export async function saveCustomEgg(prepared: PreparedEgg): Promise<string> {
-  const id = eggIdFor(prepared.name);
-  const existing = await loadEggs();
-  if (existing.some((e) => e.id === id || e.name.toLowerCase() === prepared.name.toLowerCase())) {
-    throw new CustomEggError(`Ein Spiel mit dem Namen "${prepared.name}" ist bereits installiert`, 409, 'conflict');
-  }
+/**
+ * Legt ein geprueftes Egg ab. Gleicher Name oder gleiche ID wie ein vorhandenes: abgelehnt - ausser `replace` ersetzt
+ * ein importiertes. Dabei bleibt die ID, damit die Server dieses Spiels verbunden bleiben. Mitgelieferte nie.
+ */
+export async function saveCustomEgg(prepared: PreparedEgg, replace = false): Promise<string> {
+  const wanted = eggIdFor(prepared.name);
+  const taken = (await loadEggs()).filter((e) => e.id === wanted || e.name.toLowerCase() === prepared.name.toLowerCase());
+  const message = `Ein Spiel mit dem Namen "${prepared.name}" ist bereits installiert`;
+  const [old] = taken;
+  if (old && (taken.length > 1 || !old.custom)) throw new CustomEggError(message, 409, 'conflict');
+  if (old && !replace) throw new CustomEggError(message, 409, 'egg_exists');
+
+  const id = old?.id ?? wanted;
   const dir = customEggsDir();
   await fs.mkdir(dir, { recursive: true });
   const file = path.join(dir, `${id}.json`);
-  // wx: nie eine vorhandene Datei ueberschreiben
-  try {
-    await fs.writeFile(file, JSON.stringify(prepared.egg, null, 2), { flag: 'wx', encoding: 'utf8' });
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new CustomEggError(`Ein Spiel mit dem Namen "${prepared.name}" ist bereits installiert`, 409, 'conflict');
-    throw err;
+  const content = JSON.stringify(prepared.egg, null, 2);
+  if (old) {
+    // Erst daneben schreiben: ein Abbruch darf das alte Egg nicht zerstoeren
+    await fs.writeFile(`${file}.tmp`, content, 'utf8');
+    await fs.rename(`${file}.tmp`, file);
+  } else {
+    // wx: nie eine vorhandene Datei ueberschreiben
+    try {
+      await fs.writeFile(file, content, { flag: 'wx', encoding: 'utf8' });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'EEXIST') throw new CustomEggError(message, 409, 'conflict');
+      throw err;
+    }
   }
   resetEggCache();
   return id;

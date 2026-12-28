@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.51] – 2026-12-28 – Eggs ersetzen
+
+### Neu
+- Ein importiertes Spiel lässt sich durch eine neue Version der Egg-Datei ersetzen: beim erneuten Import fragt die Oberfläche nach. Die Server des Spiels bleiben verbunden.
+
 ## [0.3.50] – 2026-12-28 – Version automatisch erkennen
 
 ### Neu

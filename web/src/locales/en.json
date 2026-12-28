@@ -757,6 +757,7 @@
     "version": "Version"
   },
   "eggImport": {
+    "replaceConfirm": "This game is already imported. Replace it with the new file? Servers of this game stay linked.",
     "button": "Import game (JSON)",
     "catalogButton": "Search online catalog (260+ games)",
     "catalogClose": "Close catalog",

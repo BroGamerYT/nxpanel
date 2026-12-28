@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Download, ExternalLink, FileUp, Globe, Search, X } from 'lucide-react';
-import { api } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { t } from '../lib/i18n';
 import { Button, ErrorBox, Input, Spinner } from './ui';
 
@@ -35,11 +35,21 @@ export function EggImport() {
   const [directUrl, setDirectUrl] = useState('');
   const [result, setResult] = useState<{ name: string; warnings: string[] } | null>(null);
 
+  // Gibt es das eigene Spiel schon, erst nachfragen und dann ersetzen
+  const orReplace = async <T,>(send: (replace: boolean) => Promise<T>): Promise<T> => {
+    try {
+      return await send(false);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'egg_exists' && window.confirm(t('eggImport.replaceConfirm'))) return send(true);
+      throw err;
+    }
+  };
+
   const impFile = useMutation({
     mutationFn: async (file: File) => {
       let body: unknown;
       try { body = JSON.parse(await file.text()); } catch { throw new Error(t('eggImport.notJson')); }
-      return api<{ name: string; warnings: string[] }>('/admin/eggs', { method: 'POST', body });
+      return orReplace((replace) => api<{ name: string; warnings: string[] }>(`/admin/eggs${replace ? '?replace=true' : ''}`, { method: 'POST', body }));
     },
     onSuccess: (r) => {
       setResult(r);
@@ -50,10 +60,10 @@ export function EggImport() {
 
   const impUrl = useMutation({
     mutationFn: async (vars: { url: string; steamId?: number | null; category?: string }) => {
-      return api<{ name: string; warnings: string[] }>('/admin/eggs/import-url', {
+      return orReplace((replace) => api<{ name: string; warnings: string[] }>('/admin/eggs/import-url', {
         method: 'POST',
-        body: vars,
-      });
+        body: { ...vars, replace },
+      }));
     },
     onSuccess: (r) => {
       setResult(r);

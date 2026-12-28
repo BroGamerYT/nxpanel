@@ -757,6 +757,7 @@
     "version": "Version"
   },
   "eggImport": {
+    "replaceConfirm": "Dieses Spiel ist schon importiert. Durch die neue Datei ersetzen? Server dieses Spiels bleiben verbunden.",
     "button": "Spiel importieren (JSON)",
     "catalogButton": "Online-Katalog durchsuchen (260+ Spiele)",
     "catalogClose": "Katalog schließen",
