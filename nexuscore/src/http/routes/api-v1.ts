@@ -279,7 +279,7 @@ export function registerApiV1Routes(
   registerAdminRoutes(server, { registry, driver, tester, account });
   registerIntegrationRoutes(server, { registry, discord, secrets });
   registerAdminFileRoutes(server, { registry });
-  registerHostRoutes(server, { registry, driver, dataDir: registry.dir, remote: remoteHosts });
+  registerHostRoutes(server, { registry, driver, dataDir: registry.dir, remote: remoteHosts, ingress: options.ingress });
   registerFirewallRoutes(server, { registry, firewall });
   registerUserRoutes(server, { registry, driver, account });
   registerSystemRoutes(server, { registry, driver, gaming });

@@ -35,6 +35,8 @@ import { registerApiV1Routes } from './routes/api-v1.js';
 import type { SlpResult } from '../games/minecraft.js';
 import { registerWebRoutes } from './routes/web.js';
 import { registerTunnelRoutes } from './routes/tunnel.js';
+import { PlayerIngress } from '../tunnel/ingress.js';
+import { getNetwork } from '../network.js';
 import type { TunnelHub } from '../tunnel/hub.js';
 import type { NodeAccess } from '../tunnel/access.js';
 import { ClusterMembership } from '../tunnel/membership.js';
@@ -347,7 +349,24 @@ export async function createCoreServer(
     resetTimer.unref();
     server.addHook('onClose', async () => clearInterval(resetTimer));
   }
+  // Spieler-Verkehr zu Zusatzrechnern: nur am Hauptrechner, und nur fuer ausdruecklich freigegebene Server
+  const access = options.nodeAccess;
+  const ingress = options.tunnel && access
+    ? new PlayerIngress({
+        registry,
+        hub: options.tunnel,
+        authenticate: (token) => access.authenticate(token),
+        range: () => ({ from: getNetwork(registry).portFrom, to: getNetwork(registry).portTo }),
+        localPorts: () => new Set(registry.list().flatMap((c) => c.ports.map((p) => p.hostPort))),
+        log: (line) => logger.warn({ line }, 'Spieler-Verkehr'),
+      })
+    : undefined;
+  if (ingress) {
+    await ingress.start();
+    server.addHook('onClose', async () => ingress.stop());
+  }
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
+    ingress,
     policy,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     ...(options.ping ? { ping: options.ping } : {}),
@@ -374,9 +393,9 @@ export async function createCoreServer(
   // Knoten-Seite: diesem oder keinem Cluster angehoeren. Den Tunnel baut erst `cluster.start()` auf (index.ts) bzw. der Beitritt.
   // Wirklich begrenzen koennen nur Docker (Container) und Windows mit dem Hilfsprogramm; der Mock-Treiber startet nichts
   const canEnforce = (): boolean => driver.name === 'docker' || driver.name === 'mock' || (driver.name === 'windows-native' && (driver as { hasJobHelper?: boolean }).hasJobHelper === true);
-  const limits = new NodeLimits({ registry, driver, loadEggs, canEnforce });
+  const limits: NodeLimits = new NodeLimits({ registry, driver, loadEggs, canEnforce, relay: (d): Promise<void> => membership.dialRelay(d) });
   const secretStore = new SecretStore(registry, { envKey: config.secretKey });
-  const membership = new ClusterMembership({
+  const membership: ClusterMembership = new ClusterMembership({
     limits,
     registry,
     secrets: secretStore,
@@ -392,7 +411,7 @@ export async function createCoreServer(
   });
   server.decorate('cluster', membership);
   server.addHook('onClose', async () => membership.stop());
-  registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel } : undefined });
+  registerClusterRoutes(server, { registry, membership, limits, canEnforce, master: options.tunnel && options.nodeAccess ? { access: options.nodeAccess, hub: options.tunnel, ingress } : undefined });
   const stopVersionWatch = watchConsoleVersions(bus, registry);
   server.addHook('onClose', async () => stopVersionWatch());
   const stopVersionQuery = watchQueryVersions(driver, registry);
@@ -434,7 +453,7 @@ export async function createCoreServer(
   server.addHook('onClose', async () => selfCheck.stop());
   if (options.tunnel) {
     const hub = options.tunnel;
-    registerTunnelRoutes(server, hub);
+    registerTunnelRoutes(server, hub, ingress);
     server.addHook('onClose', async () => hub.close());
   }
 

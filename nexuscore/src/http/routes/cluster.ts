@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { AccessError, type NodeAccess } from '../../tunnel/access.js';
 import type { TunnelHub } from '../../tunnel/hub.js';
+import type { PlayerIngress } from '../../tunnel/ingress.js';
 import type { ClusterMembership } from '../../tunnel/membership.js';
 import type { NodeLimits } from '../../tunnel/limits.js';
 import { removeTunnelHost, tunnelHostIds } from '../../hosts/remote.js';
@@ -59,7 +60,7 @@ function rawOrigin(req: FastifyRequest): string {
   return peer;
 }
 
-export function registerClusterRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; membership: ClusterMembership; limits: NodeLimits; canEnforce: () => boolean; master?: { access: NodeAccess; hub: TunnelHub } | undefined }): void {
+export function registerClusterRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; membership: ClusterMembership; limits: NodeLimits; canEnforce: () => boolean; master?: { access: NodeAccess; hub: TunnelHub; ingress?: PlayerIngress | undefined } | undefined }): void {
   const { registry, membership, limits, canEnforce, master } = deps;
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const guarded = async <T>(reply: FastifyReply, run: () => T | Promise<T>): Promise<T | FastifyReply> => {
@@ -128,6 +129,7 @@ export function registerClusterRoutes(server: FastifyInstance, deps: { registry:
     if (!master.access.revoke(req.params.nodeId)) return fail(reply, 404, 'Knoten nicht gefunden', 'not_found');
     master.hub.disconnect(req.params.nodeId);
     removeTunnelHost(registry, req.params.nodeId);
+    master.ingress?.removeNode(req.params.nodeId);
     return { ok: true };
   });
 
@@ -153,6 +155,7 @@ export function registerClusterRoutes(server: FastifyInstance, deps: { registry:
     master.access.revoke(nodeId, 'node');
     master.hub.disconnect(nodeId);
     removeTunnelHost(registry, nodeId);
+    master.ingress?.removeNode(nodeId);
     return { ok: true };
   });
 }

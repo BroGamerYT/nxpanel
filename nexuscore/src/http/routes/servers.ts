@@ -25,7 +25,7 @@ export function registerServerRoutes(
     // (im Knoten-Modus gesperrt). Der Status der dem Treiber bekannten Server bleibt unveraendert.
     const describe = (base: { id: string; status: string }, c: ServerInstanceConfig | undefined) => {
       const eggName = c?.game ? (eggs.find((e) => e.id === c.game)?.name ?? c.game) : undefined;
-      return { ...base, ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}) };
+      return { ...base, ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}), ...(c ? { ports: c.ports.map((p) => p.hostPort) } : {}) };
     };
     const known = new Set(states.map((s) => s.id));
     // Ein Server in der Installation ist beim Treiber noch nicht angemeldet, steht aber in der Registry

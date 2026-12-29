@@ -17,6 +17,8 @@ import type { CoverChoice, Fetcher, coverFor } from '../covers.js';
 
 /** Optionen, mit denen Tests und der Start den Core einrichten. */
 export interface ApiOptions {
+  /** Spieler-Verkehr zu Zusatzrechnern (nur am Hauptrechner). */
+  ingress?: import('../../tunnel/ingress.js').PlayerIngress | undefined;
   fetchImpl?: Fetcher;
   scheduler?: boolean;
   ping?: (host: string, port: number) => Promise<SlpResult>;

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import dgram from 'node:dgram';
 import fs from 'node:fs/promises';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -248,6 +250,65 @@ describe('Grenzen des Knotens', () => {
     await offer({ eggs: [], maxRamMb: 0, maxCpuPercent: 0 });
     const refused = await master.inject({ method: 'POST', url: `/api/v1/admin/hosts/${host.id}/servers`, headers: ADMIN, payload: { name: 'nein', eggId: egg, ramMb: 1024, cpuPercent: 100 } });
     expect(refused.body).toContain('nicht erlaubt');
+  });
+
+  it('Spieler erreichen den Server ueber den Hauptrechner (TCP und UDP), nur solange freigegeben', async () => {
+    await offer({ eggs: '*', maxRamMb: 100_000, maxCpuPercent: 10_000 });
+    const made = await create('spielbar');
+    const serverId = made.body.server!.id;
+    // Die "Spiel"-Gegenstelle auf dem Knoten: antwortet auf TCP und UDP mit dem, was kommt
+    const port = nodeRegistry.get(serverId)!.ports[0]!.hostPort;
+    const tcp = net.createServer((c) => c.pipe(c));
+    await new Promise<void>((r) => tcp.listen(port, '127.0.0.1', r));
+    const udp = dgram.createSocket('udp4');
+    udp.on('message', (m, from) => udp.send(m, from.port, from.address));
+    await new Promise<void>((r) => udp.bind(port, '127.0.0.1', r));
+
+    const hosts = (await master.inject({ url: '/api/v1/admin/hosts', headers: ADMIN })).json().hosts as Array<{ id: string; type: string }>;
+    const hostId = hosts.find((h) => h.type === 'tunnel')!.id;
+    const forward = (enabled: boolean) => master.inject({ method: 'POST', url: `/api/v1/admin/hosts/${hostId}/servers/${serverId}/forward`, headers: ADMIN, payload: { enabled } });
+    const opened = await forward(true);
+    expect(opened.statusCode, opened.body).toBe(200);
+    const publicPort = (opened.json() as { public: number[] }).public[0]!;
+    expect(publicPort).not.toBe(port); // Knoten und Master laufen hier auf demselben Rechner
+
+    const big = Buffer.alloc(3 * 1024 * 1024, 7);
+    const echoed = await new Promise<number>((resolve, reject) => {
+      let got = 0;
+      const player = net.connect(publicPort, '127.0.0.1', () => player.write(big));
+      player.on('data', (d) => {
+        got += d.length;
+        if (got >= big.length) {
+          player.destroy();
+          resolve(got);
+        }
+      });
+      player.on('error', reject);
+      player.on('close', () => resolve(got));
+    });
+    expect(echoed).toBe(big.length);
+
+    const answer = await new Promise<string>((resolve, reject) => {
+      const player = dgram.createSocket('udp4');
+      const timer = setTimeout(() => reject(new Error('keine UDP-Antwort')), 5000);
+      player.on('message', (m) => {
+        clearTimeout(timer);
+        player.close();
+        resolve(m.toString());
+      });
+      player.send('hallo', publicPort, '127.0.0.1');
+    });
+    expect(answer).toBe('hallo');
+
+    // Fremder Port oder fremder Server: der Knoten baut nichts auf
+    const ticket = 'x'.repeat(32);
+    expect((await send('POST', '/core/v1/relay', { ticket, serverId, port: port + 1, protocol: 'tcp' })).status).toBe(409);
+    expect((await send('POST', '/core/v1/relay', { ticket, serverId: 'gibtsnicht', port, protocol: 'tcp' })).status).toBe(404);
+
+    expect((await forward(false)).statusCode).toBe(200);
+    await expect(new Promise((resolve, reject) => net.connect(publicPort, '127.0.0.1', () => resolve('offen')).on('error', reject))).rejects.toThrow();
+    tcp.close();
+    udp.close();
   });
 
   it('Beim Verlassen verfaellt alles', async () => {

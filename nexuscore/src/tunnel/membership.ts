@@ -1,6 +1,7 @@
 import os from 'node:os';
 import type { ServerRegistry } from '../store/registry.js';
 import type { SecretStore } from '../store/secrets.js';
+import { RelayClient } from './relay.js';
 import { TunnelClient, type TunnelClientOptions, type TunnelClientState } from './client.js';
 import { NODE_ID } from './hub.js';
 import { AccessError } from './access.js';
@@ -80,6 +81,16 @@ export class ClusterMembership {
     return { joined: m !== null, masterUrl: m?.masterUrl ?? null, nodeId: m?.nodeId ?? null, joinedAt: m?.joinedAt ?? null, state: m ? this.state : null, detail: m ? this.detail : null };
   }
 
+  private readonly relays = new RelayClient();
+
+  /** Eine Spielerverbindung zum Hauptrechner aufbauen (Auftrag kommt ueber den Tunnel und ist schon geprueft). */
+  async dialRelay(d: { ticket: string; port: number; protocol: 'tcp' | 'udp' }): Promise<void> {
+    const m = this.membership();
+    const token = m ? this.o.secrets.get(SECRET) : null;
+    if (!m || !token) throw new Error('Dieser Rechner gehört zu keinem Verbund.');
+    await this.relays.dial({ ...d, url: `${m.masterUrl.replace(/^http/, 'ws')}/core/v1/tunnel/data`, token });
+  }
+
   /** Beim Start des Cores: besteht eine Mitgliedschaft, den Tunnel aufbauen. */
   start(): void {
     const m = this.membership();
@@ -108,6 +119,7 @@ export class ClusterMembership {
   }
 
   stop(): void {
+    this.relays.close();
     this.client?.stop();
     this.client = null;
   }

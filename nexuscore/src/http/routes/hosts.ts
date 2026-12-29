@@ -1,5 +1,7 @@
 import os from 'node:os';
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { IngressError, type PlayerIngress } from '../../tunnel/ingress.js';
+import { publicHostOf } from '../../network.js';
 import { z } from 'zod';
 import type { HostDriver } from '../../drivers/interface.js';
 import { getSystemMetrics } from '../../system/monitor.js';
@@ -37,8 +39,8 @@ const serverBody = z.object({
   imageKey: z.string().trim().max(100).optional(),
 });
 
-export function registerHostRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; driver: HostDriver; dataDir: string; remote: RemoteHosts }): void {
-  const { registry, driver, dataDir, remote } = deps;
+export function registerHostRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; driver: HostDriver; dataDir: string; remote: RemoteHosts; ingress?: PlayerIngress | undefined }): void {
+  const { registry, driver, dataDir, remote, ingress } = deps;
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const guarded = async <T>(reply: FastifyReply, run: () => T | Promise<T>): Promise<T | FastifyReply> => {
     try {
@@ -112,7 +114,9 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
   server.delete<{ Params: { id: string } }>('/api/v1/admin/hosts/:id', async (req, reply) => {
     if (isLocal(req.params.id)) return fail(reply, 400, 'Der lokale Host kann nicht entfernt werden', 'local_host');
     return guarded(reply, () => {
+      const nodeId = remote.has(req.params.id) ? remote.nodeIdOf(req.params.id) : null;
       remote.delete(req.params.id);
+      if (nodeId) ingress?.removeNode(nodeId);
       registry.audit('host.delete', null, 'standalone', { hostId: req.params.id });
       return { ok: true };
     });
@@ -128,7 +132,13 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
       const states = new Map((await driver.listServers().catch(() => [])).map((s) => [s.id, s.status]));
       return { servers: registry.list().map((c) => ({ id: c.id, name: c.name, game: c.game, status: states.get(c.id) ?? 'offline' })) };
     }
-    return guarded(reply, async () => ({ servers: await remote.servers(req.params.id) }));
+    return guarded(reply, async () => {
+      const servers = await remote.servers(req.params.id);
+      const nodeId = remote.nodeIdOf(req.params.id);
+      if (!nodeId || !ingress) return { servers };
+      // Freigaben fuer Spieler: unter welchem Port des Hauptrechners ein Server erreichbar ist
+      return { publicHost: publicHostOf(registry), servers: servers.map((s) => ({ ...s, public: ingress.find(nodeId, s.id)?.ports.map((x) => x.public) ?? [] })) };
+    });
   });
 
   // ---- Auf einem gekoppelten Core: Server anlegen, starten, stoppen, beenden
@@ -197,8 +207,36 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     if (!remote.has(req.params.id)) return notFound(reply);
     return guarded(reply, async () => {
       await remote.deleteServer(req.params.id, req.params.serverId);
+      const gone = remote.nodeIdOf(req.params.id);
+      if (gone) ingress?.disable(gone, req.params.serverId);
       registry.audit('host.server_delete', null, 'standalone', { hostId: req.params.id, serverId: req.params.serverId });
       return { ok: true };
+    });
+  });
+
+  // Fuer Spieler freigeben: der Hauptrechner oeffnet Ports und reicht den Verkehr durch den Tunnel
+  server.post<{ Params: { id: string; serverId: string }; Body: unknown }>('/api/v1/admin/hosts/:id/servers/:serverId/forward', async (req, reply) => {
+    if (isLocal(req.params.id)) return localOnly(reply);
+    if (!remote.has(req.params.id)) return notFound(reply);
+    const body = z.object({ enabled: z.boolean() }).safeParse(req.body ?? {});
+    if (!body.success) return fail(reply, 400, 'enabled: true oder false', 'invalid_request');
+    return guarded(reply, async () => {
+      const nodeId = remote.nodeIdOf(req.params.id);
+      if (!nodeId || !ingress) return fail(reply, 400, 'Das geht nur mit Rechnern, die sich selbst eingewählt haben.', 'not_tunnel');
+      if (!body.data.enabled) {
+        ingress.disable(nodeId, req.params.serverId);
+        return { ok: true, public: [] };
+      }
+      const server = (await remote.servers(req.params.id)).find((s) => s.id === req.params.serverId);
+      if (!server) return fail(reply, 404, 'Server nicht gefunden', 'not_found');
+      if (!server.ports?.length) return fail(reply, 409, 'Der Core auf dem anderen Rechner ist zu alt dafür - erst aktualisieren.', 'node_outdated');
+      try {
+        const forward = await ingress.enable(nodeId, server.id, server.ports);
+        return { ok: true, publicHost: publicHostOf(registry), public: forward.ports.map((x) => x.public) };
+      } catch (err) {
+        if (err instanceof IngressError) return fail(reply, 409, err.message, err.code);
+        throw err;
+      }
     });
   });
 

@@ -85,6 +85,8 @@ export interface RemoteServer {
   name: string;
   game: string;
   status: string;
+  /** Ports auf dem anderen Rechner (ab 0.3.58). */
+  ports?: number[];
 }
 
 interface Info {
@@ -163,6 +165,11 @@ export class RemoteHosts {
   }
   private view(r: Rec): HostRowView {
     return { id: r.id, name: r.name, type: r.kind === 'tunnel' ? 'tunnel' : 'core', address: r.address, runtime: r.runtime, status: r.status, offer: r.offer ?? null, certFingerprint: null, lastSeenAt: r.lastSeenAt, ramTotalMb: r.ramTotalMb, ramUsedMb: r.ramUsedMb, diskTotalMb: r.diskTotalMb, diskUsedMb: r.diskUsedMb, cpuPercent: r.cpuPercent, servers: r.servers };
+  }
+  /** Die Knoten-ID eines Tunnel-Rechners, sonst null. */
+  nodeIdOf(id: string): string | null {
+    const r = this.require(id);
+    return r.kind === 'tunnel' ? r.address.slice(TUNNEL_PREFIX.length) : null;
   }
   private require(id: string): Rec {
     const r = this.all().find((x) => x.id === id);
@@ -327,16 +334,16 @@ export class RemoteHosts {
   async servers(id: string): Promise<RemoteServer[]> {
     const rec = this.require(id);
     const token = this.tokenOf(id);
-    type Entry = { id: string; name?: string; eggName?: string; status: string };
+    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: number[] };
     // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
     const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
     const entries = core.servers ?? [];
-    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status }));
+    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}) }));
     if (entries.some((s) => s.name === undefined)) {
       // Aelterer Core: sein Kernprotokoll nennt keine Namen - die Anzeige-Liste liefert sie, wenn es sie gibt
       try {
         const body = await this.request<{ servers?: Entry[] }>(rec.address, token, '/api/v1/servers');
-        list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status }));
+        list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}) }));
       } catch (err) {
         if (!(err instanceof HostError)) throw err;
         // ohne Namen weiterarbeiten

@@ -2,6 +2,9 @@ import net from 'node:net';
 import { config } from '../config/index.js';
 import type { ServerInstanceConfig } from '../types.js';
 
+/** Ports, die ausserhalb der Serverliste vergeben sind (Freigaben fuer Server auf Zusatzrechnern). */
+export const reservedPorts = new Set<number>();
+
 /** Prueft mit einem echten Bindungsversuch, ob ein TCP-Port frei ist. */
 export function isPortFree(port: number, host = '0.0.0.0'): Promise<boolean> {
   return new Promise((resolve) => {
@@ -34,7 +37,7 @@ export async function allocatePort(
 
   const { from, to } = range;
   for (let port = from; port <= to; port++) {
-    if (taken.has(port)) continue;
+    if (taken.has(port) || reservedPorts.has(port)) continue;
     if (await probe(port)) return port;
   }
   throw new Error(`Kein freier Port im Bereich ${from}-${to}. Bereich mit NEXUSCORE_PORT_RANGE vergroessern.`);

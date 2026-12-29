@@ -53,6 +53,8 @@ export interface LimitsOptions {
   loadEggs: () => Promise<LoadedEgg[]>;
   /** Kann dieser Rechner Speicher und CPU wirklich begrenzen? */
   canEnforce: () => boolean;
+  /** Baut die Verbindung fuer einen Spieler zum Hauptrechner auf. */
+  relay?: (d: { ticket: string; port: number; protocol: 'tcp' | 'udp' }) => Promise<void>;
 }
 
 export class NodeLimits {
@@ -120,6 +122,7 @@ export class NodeLimits {
       const body = JSON.parse(res.body) as { servers?: Array<{ id: string }> };
       return json(200, { ...body, servers: (body.servers ?? []).filter((s) => this.visible(s.id)) });
     }
+    if (method === 'POST' && path === '/core/v1/relay') return this.relay(request);
     if (method === 'POST' && path === '/core/v1/servers/from-egg') return this.exclusive(() => this.create(request, inject));
 
     // Loeschen: nur eigene Server des Clusters, und nie mit ?force=true (laufende erst stoppen)
@@ -152,6 +155,27 @@ export class NodeLimits {
       canEnforce: this.o.canEnforce(),
     };
     return json(200, { ...(JSON.parse(res.body) as Record<string, unknown>), offer });
+  }
+
+  /** Spielerverbindung: nur zu eigenen Servern des Clusters und nur zu deren Ports. */
+  private async relay(request: InjectRequest): Promise<Response> {
+    let body: { ticket?: unknown; serverId?: unknown; port?: unknown; protocol?: unknown };
+    try {
+      body = JSON.parse(request.body ?? '') as typeof body;
+    } catch {
+      return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    }
+    const { ticket, serverId, port, protocol } = body ?? {};
+    if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(ticket) || typeof serverId !== 'string' || (protocol !== 'tcp' && protocol !== 'udp')) return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
+    if (!this.o.registry.get(serverId)!.ports.some((p) => p.hostPort === port)) return refuse('Dieser Port gehört nicht zum Server.', 'invalid_port');
+    if (!this.o.relay) return refuse('Spielerverkehr ist hier nicht möglich.', 'relay_unavailable');
+    try {
+      await this.o.relay({ ticket, port: port as number, protocol });
+    } catch (err) {
+      return refuse((err as Error).message, 'relay_failed');
+    }
+    return json(200, { ok: true });
   }
 
   private async start(id: string, request: InjectRequest, inject: Inject): Promise<Response> {

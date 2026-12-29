@@ -8,6 +8,7 @@ import { normalizeRequestPath } from '../protocol/security.js';
 const ID = '[A-Za-z0-9._-]{1,128}';
 const RULES: Array<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/core\/v1\/info$/ },
+  { method: 'POST', path: /^\/core\/v1\/relay$/ },
   { method: 'GET', path: /^\/core\/v1\/servers$/ },
   { method: 'POST', path: /^\/core\/v1\/servers\/from-egg$/ },
   { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/(start|stop|kill)$`) },
