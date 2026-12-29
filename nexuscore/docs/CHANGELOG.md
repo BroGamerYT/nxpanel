@@ -14,6 +14,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ### Behoben
 - Speicherplatz je Server und die Kachel „Host“ zeigten feste Platzhalterwerte (1 GB je Server, CPU 5 %, 117 von 488 GB). Jetzt wird gemessen.
+- Wechselt der Spielbenutzer eines Eggs (`run_as`), übergibt der Core auch die vorhandenen Dateien, nicht nur den obersten Ordner.
 
 ## [0.3.57] – 2026-12-29 – Konsolenbefehle
 

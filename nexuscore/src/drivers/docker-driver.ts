@@ -7,6 +7,7 @@ import type { ContainerSpec, ServerInstanceConfig, ServerState, ServerStats } fr
 import { ALLOWED_CAPABILITIES } from '../eggs/capabilities.js';
 import { logger } from '../logger.js';
 import { applyConfigFiles } from '../docker/config-apply.js';
+import { needsOwner, ownTree } from '../system/own-tree.js';
 import type { InstallerSpec } from './interface.js';
 
 /**
@@ -351,7 +352,11 @@ export class DockerDriver implements HostDriver {
       const [uid, gid] = spec.user.split(':').map(Number);
       if (Number.isInteger(uid) && Number.isInteger(gid)) {
         try {
-          await fs.chown(config.workingDir, uid!, gid!);
+          if (await needsOwner(config.workingDir, uid!, gid!)) {
+            const { changed, failed } = await ownTree(config.workingDir, uid!, gid!);
+            if (changed) this.emit(serverId, `[Docker] ${changed} Dateien an den Spielbenutzer ${spec.user} uebergeben.`);
+            if (failed) throw new Error('unvollstaendig');
+          }
         } catch {
           this.emit(serverId, `[Docker] Hinweis: der Datenordner gehoert nicht ${spec.user} - laeuft der Core nicht als root, muss der Ordner dafuer beschreibbar sein.`);
         }
