@@ -62,8 +62,10 @@ export class RelayClient {
       const tunnel = createWebSocketStream(ws);
       tunnel.on('error', close);
       target.on('error', close);
-      target.on('close', drain);
-      ws.on('close', drain);
+      // Beide Seiten zu: Platz sofort freigeben, nicht erst nach der Wartezeit
+      const ended = (): void => (target.destroyed && ws.readyState === WebSocket.CLOSED ? close() : drain());
+      target.on('close', ended);
+      ws.on('close', ended);
       tunnel.pipe(target).pipe(tunnel);
       cleanup = () => target.destroy();
     } else {

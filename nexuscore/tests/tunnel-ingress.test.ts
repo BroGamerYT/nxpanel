@@ -105,6 +105,17 @@ describe('Spieler-Verkehr', () => {
     game.close();
   });
 
+  it('gibt die Plätze beendeter Verbindungen sofort frei', async () => {
+    const game = net.createServer((c) => c.end('tschuess'));
+    const port = await listenTcp(game);
+    const f = await ingress.enable('n1', 'schnell', [{ port, protocol: 'tcp' }]);
+    await Promise.all(Array.from({ length: 40 }, () => collect(net.connect(f.ports[0]!.public, '127.0.0.1'))));
+    for (let i = 0; i < 40 && relay.size > 0; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(relay.size).toBe(0);
+    ingress.disable('n1', 'schnell');
+    game.close();
+  });
+
   it('gibt ohne UDP-Wunsch kein UDP frei', async () => {
     await expect(ingress.enable('n1', 'nur-udp', [{ port: 2000, protocol: 'udp' }])).rejects.toThrow(/UDP/);
   });

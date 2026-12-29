@@ -215,7 +215,7 @@ export class NodeLimits {
     }
     const verb = request.method.toUpperCase();
     if ((sub === 'files/content' && verb === 'PUT') || (sub === 'backups' && verb === 'POST')) {
-      const full = this.diskFull();
+      const full = await this.diskFull();
       if (full) return full;
     }
     if (target.resources) return this.exclusive(async () => this.checkResources(serverId, target.body) ?? run());
@@ -226,11 +226,25 @@ export class NodeLimits {
     return Promise.race([done, later]);
   }
 
-  /** Belegen die Server des Clusters schon mehr als freigegeben, wird nichts mehr geschrieben. */
-  private diskFull(): Response | null {
+  /** Belegter Speicher der Server des Clusters samt ihrer Backups, frisch gemessen (in MB). */
+  private async diskTaken(): Promise<number> {
+    let mb = 0;
+    for (const id of clusterServerIds(this.o.registry)) {
+      const dir = this.o.registry.get(id)?.workingDir;
+      if (dir) {
+        await dirSizes.measure(dir);
+        mb += dirSizes.get(dir)?.mb ?? 0;
+      }
+      mb += Math.round(this.o.registry.listBackups(id).reduce((n, b) => n + b.bytes, 0) / (1024 * 1024));
+    }
+    return mb;
+  }
+
+  /** Belegen die Server des Clusters schon alles Freigegebene, wird nichts mehr geschrieben. */
+  private async diskFull(): Promise<Response | null> {
     const max = this.get().maxDiskMb;
     if (max === undefined) return null;
-    const taken = clusterServerIds(this.o.registry).reduce((n, x) => n + (dirSizes.get(this.o.registry.get(x)?.workingDir ?? '')?.mb ?? 0), 0);
+    const taken = await this.diskTaken();
     return taken >= max ? refuse(`Die Server des Clusters belegen schon den freigegebenen Speicherplatz (${taken} von ${max} MB).`, 'budget_disk') : null;
   }
 
@@ -267,7 +281,7 @@ export class NodeLimits {
     if (path !== undefined && (typeof path !== 'string' || path.length > 1000)) return refuse('Der Pfad ist zu lang.', 'invalid_request', 400);
     const dir = typeof path === 'string' ? path : '';
     if (kind === 'upload') {
-      const full = this.diskFull();
+      const full = await this.diskFull();
       if (full) return full;
     }
     let job: TransferJob | null = null;
@@ -293,8 +307,7 @@ export class NodeLimits {
     if (used.ramMb > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (${limits.maxRamMb} MB).`, 'budget_ram');
     if (used.cpuPercent > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (${limits.maxCpuPercent} %).`, 'budget_cpu');
     if (limits.maxDiskMb !== undefined) {
-      // Gemessene Belegung aller Server des Clusters; was noch nicht gemessen ist, zaehlt hier nicht
-      const taken = clusterServerIds(this.o.registry).reduce((n, x) => n + (dirSizes.get(this.o.registry.get(x)?.workingDir ?? '')?.mb ?? 0), 0);
+      const taken = await this.diskTaken();
       if (taken > limits.maxDiskMb) return refuse(`Die Server des Clusters belegen mehr Speicherplatz als freigegeben (${taken} von ${limits.maxDiskMb} MB).`, 'budget_disk');
     }
     return inject(request);

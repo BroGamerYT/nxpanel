@@ -29,6 +29,7 @@ export interface IngressOptions {
   maxPerSource?: number;
   maxPerForward?: number;
   maxNewPerSecond?: number;
+  maxNewPerSource?: number;
   udpIdleMs?: number;
   dialTimeoutMs?: number;
   /** Gleichzeitig wartende Spieler je Zusatzrechner - darueber wird abgewiesen, damit Start und Stopp nie verhungern. */
@@ -53,7 +54,7 @@ export class PlayerIngress {
   private readonly o: Required<Omit<IngressOptions, 'log'>> & Pick<IngressOptions, 'log'>;
 
   constructor(options: IngressOptions) {
-    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, udpIdleMs: 60_000, dialTimeoutMs: 8000, maxDialing: 16, ...options };
+    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, maxNewPerSource: 10, udpIdleMs: 60_000, dialTimeoutMs: 8000, maxDialing: 16, ...options };
   }
 
   list(): Forward[] {
@@ -221,15 +222,21 @@ export class PlayerIngress {
   }
 
   /** Neue Verbindungen je Sekunde begrenzen (gegen Ueberflutung des Zusatzrechners). */
-  private limiter(): () => boolean {
+  private limiter(): (source: string) => boolean {
     let second = 0;
     let count = 0;
-    return () => {
+    const bySource = new Map<string, number>();
+    return (source) => {
       const now = Math.floor(Date.now() / 1000);
       if (now !== second) {
         second = now;
         count = 0;
+        bySource.clear();
       }
+      // Erst je Quelle: wer staendig neu verbindet, verbraucht nicht das Kontingent der anderen
+      const own = (bySource.get(source) ?? 0) + 1;
+      if (bySource.size < 10_000 || bySource.has(source)) bySource.set(source, own);
+      if (own > this.o.maxNewPerSource) return false;
       return ++count <= this.o.maxNewPerSecond;
     };
   }
@@ -241,7 +248,7 @@ export class PlayerIngress {
     const server = net.createServer((player) => {
       const source = player.remoteAddress ?? '';
       const used = sources.get(source) ?? 0;
-      if (sockets.size >= this.o.maxPerForward || used >= this.o.maxPerSource || !allowed()) return void player.destroy();
+      if (sockets.size >= this.o.maxPerForward || used >= this.o.maxPerSource || !allowed(source)) return void player.destroy();
       sockets.add(player);
       sources.set(source, used + 1);
       player.setNoDelay(true);
@@ -312,7 +319,7 @@ export class PlayerIngress {
       if (!s) {
         let same = 0;
         for (const other of sessions.values()) if (other.source === from.address) same++;
-        if (sessions.size >= this.o.maxPerForward || same >= this.o.maxPerSource || !allowed()) return;
+        if (sessions.size >= this.o.maxPerForward || same >= this.o.maxPerSource || !allowed(from.address)) return;
         const session: Session = { ws: null, early: [], idle: setTimeout(() => {}, 0), source: from.address };
         s = session;
         sessions.set(key, session);

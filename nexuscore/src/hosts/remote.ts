@@ -206,6 +206,7 @@ export class RemoteHosts {
     }
     const body = (await res.json().catch(() => null)) as (T & { message?: string; error?: string; code?: string }) | null;
     if (res.status === 403 && body?.code === 'node_mode') throw new HostError('Dieser Core läuft im Knoten-Modus und nimmt diesen Aufruf nicht an.', 400, 'node_mode');
+    if (res.status === 403 && body?.code === 'tunnel_forbidden') throw new HostError('Der Core auf dem anderen Rechner ist zu alt dafür – dort erst aktualisieren.', 409, 'node_outdated');
     if (res.status === 401 || res.status === 403) throw new HostError('Der Core lehnt das Token ab', 400, 'token_rejected');
     // Verwaltungsauftraege: Meldung und Status des anderen Cores unveraendert weitergeben
     if (!res.ok && init.keepStatus && res.status < 500) throw new HostError(body?.message ?? body?.error ?? `Fehler ${res.status}`, res.status, body?.code ?? 'remote_error');
