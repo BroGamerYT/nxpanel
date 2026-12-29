@@ -202,7 +202,7 @@ main() {
 
   UPDATE=0
   DOMAIN=
-  ADMIN_USER=admin
+  ADMIN_USER="admin"
   if [ -f "$ENV_FILE" ]; then
     UPDATE=1
     HOST="$(envval NEXUSCORE_HOST)"; HOST="${HOST:-127.0.0.1}"
