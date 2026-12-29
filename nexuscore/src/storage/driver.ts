@@ -53,7 +53,7 @@ export class StorageDriverError extends Error {
 export function pathSegments(p: string): string[] {
   const parts = p.split(/[\\/]+/).filter((s) => s !== '' && s !== '.');
   for (const s of parts) {
-    // eslint-disable-next-line no-control-regex
+     
     if (s === '..' || /[\u0000-\u001f]/.test(s)) throw new StorageDriverError(`Ungültiger Pfad: ${p}`, 'invalid_path');
   }
   return parts;

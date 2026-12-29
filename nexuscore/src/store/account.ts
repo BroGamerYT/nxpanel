@@ -652,7 +652,7 @@ export class LocalAccount {
     }
     if (patch.avatar !== undefined) {
       const avatar = patch.avatar?.trim() ?? '';
-      // eslint-disable-next-line no-control-regex
+       
       if (avatar.length > 500 || /[\u0000-\u001f]/.test(avatar)) throw new AccountError('Ungültiges Profilbild');
       // Von aussen nur https: kein javascript: oder data: als Bildadresse
       if (avatar.includes(':') && !/^https:\/\//i.test(avatar)) throw new AccountError('Ein eigenes Profilbild muss eine https-Adresse sein');

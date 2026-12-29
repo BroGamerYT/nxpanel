@@ -2,7 +2,6 @@ import type { FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { z, type ZodTypeAny } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { loginBody, refreshBody, passwordBody, meBody } from './routes/auth.js';
 import { createBody, patchBody, powerBody, eventsQuery } from './routes/servers.js';
 import { addBody, flagsInput } from './routes/subusers.js';
@@ -243,7 +242,7 @@ const DOCS: Record<string, Doc> = {
 };
 
 function toJson(schema: ZodTypeAny) {
-  const { $schema: _ignored, ...rest } = zodToJsonSchema(schema, { target: 'openApi3', $refStrategy: 'none' }) as Record<string, unknown>;
+  const { $schema: _ignored, ...rest } = z.toJSONSchema(schema, { target: 'openapi-3.0', io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
   return rest;
 }
 

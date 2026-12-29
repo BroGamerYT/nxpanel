@@ -114,7 +114,7 @@ export class FirewallManager {
   /** Programm freigeben. Eine vorhandene Regel gleichen Namens wird ersetzt, nicht verdoppelt. */
   async open(serverId: string, program: string): Promise<RuleRecord> {
     if (!this.available) throw new FirewallError('Die Windows-Firewall gibt es nur unter Windows.', 'unsupported');
-    // eslint-disable-next-line no-control-regex
+     
     if (!path.win32.isAbsolute(program) || /[\r\n\u0000"]/.test(program)) {
       throw new FirewallError('Das Programm braucht einen vollstaendigen Pfad.', 'invalid_program');
     }

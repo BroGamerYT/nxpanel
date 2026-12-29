@@ -30,6 +30,12 @@ export function Login() {
     queryFn: () => api<{ passkey?: boolean; steam?: boolean }>('/auth/methods').catch(() => null),
     staleTime: Infinity,
   });
+  // Version des Cores (oeffentliche Auskunft); das alte Panel kennt sie nicht - dann ohne Abzeichen
+  const version = useQuery({
+    queryKey: ['core-version'],
+    queryFn: () => fetch('/core/v1/info').then((r) => (r.ok ? (r.json() as Promise<{ core?: { version?: string } }>) : null)).then((i) => i?.core?.version ?? null).catch(() => null),
+    staleTime: Infinity,
+  });
   const showPasskey = methods.data?.passkey !== false;
   const showSteam = methods.data?.steam !== false;
   const [name, setName] = useState('');
@@ -133,10 +139,12 @@ export function Login() {
           <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
 
           {/* Versions-Badge im Banner */}
+          {version.data && (
           <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/60 border border-white/10 backdrop-blur-md text-[11px] font-mono text-ink/90 flex items-center gap-1.5 shadow-sm">
             <Sparkles className="size-3 text-amber animate-pulse" />
-            <span>v0.18.0</span>
+            <span>v{version.data}</span>
           </div>
+          )}
 
           {/* Trennstrich zum Formular */}
           <div className="absolute bottom-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-seam to-transparent" />

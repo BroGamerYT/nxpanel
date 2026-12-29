@@ -54,7 +54,7 @@ describe('Spielserver von der Konsole', () => {
     const plain = table(['A', 'Status'], [['x', 'laeuft'], ['langer name', 'aus']]);
     const colored = table(['A', 'Status'], [['x', 'laeuft'], ['langer name', 'aus']], true);
     expect(colored[2]).toContain('\u001b[32m');
-    // eslint-disable-next-line no-control-regex
+     
     expect(colored.map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd())).toEqual(plain);
   });
 

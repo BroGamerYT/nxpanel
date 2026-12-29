@@ -16,7 +16,7 @@ export type TpsResult = { tps: number; mspt: number | null; source: string } | {
 
 /** Farbcodes (§a, ANSI) und Zeilenreste entfernen. */
 export function plainLine(line: string): string {
-  // eslint-disable-next-line no-control-regex
+   
   return line.replace(/\u001b\[[0-9;]*m/g, '').replace(/§[0-9a-fk-or]/gi, '').replace(/\[\d{1,3}(?:;\d{1,3})*m/g, '').trim();
 }
 

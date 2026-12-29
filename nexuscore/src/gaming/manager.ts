@@ -44,7 +44,7 @@ const OFF: GamingState = { active: false, mode: 'throttle', phase: 'off', since:
 
 /** Eine Zeile fuer die Spielkonsole: ohne Zeilenumbrueche, Steuerzeichen und fuehrenden Schraegstrich (sonst ein Befehl). */
 export function consoleMessage(text: string): string {
-  // eslint-disable-next-line no-control-regex
+   
   const clean = text.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/^[\s/!.]+/, '').trim().slice(0, 200);
   return clean;
 }

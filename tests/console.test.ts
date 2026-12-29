@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import type WebSocket from 'ws';
+import WebSocket from 'ws';
 import { sql, closeDatabase } from '../src/db/index.js';
 import { runMigrations } from '../src/db/migrate.js';
 import { buildServer } from '../src/http/server.js';
@@ -33,7 +33,7 @@ beforeEach(async () => {
   app = await buildServer({ rateLimitStore: new MemoryStore(), logger: false, consoleEngine: engine,
     power: { start: async () => {}, stop: async () => {}, restart: async () => {}, kill: async () => {} },
     ops: { provision: async () => {}, remove: async () => {}, rebuild: async () => {}, updateResources: async () => {} } });
-  await app.ready(); // injectWS startet die App nicht selbst
+  await app.listen({ port: 0, host: '127.0.0.1' });
   for (const n of ['owner', 'zuschauer', 'fremd']) ids[n] = (await createUser({ username: n, email: `${n}@t.local`, password: PW })).id;
   const [node] = await sql<{ id: string }[]>`INSERT INTO nodes (name, fqdn, ram_total_mb, disk_total_mb) VALUES ('n','l',1,1) RETURNING id`;
   const [nest] = await sql<{ id: string }[]>`INSERT INTO nests (name) VALUES ('T') RETURNING id`;
@@ -61,14 +61,11 @@ async function connect(t: string) {
   const msgs: Array<Record<string, unknown>> = [];
   let resolveClosed: (c: number) => void = () => {};
   const closed = new Promise<number>((res) => { resolveClosed = res; });
-  const wsP: Promise<WebSocket> = app.injectWS(`/api/v1/servers/${serverId}/ws?ticket=${t}`, {}, {
-    onInit: (w: WebSocket) => {
-      w.on('message', (d: Buffer) => msgs.push(JSON.parse(d.toString())));
-      w.on('close', (code: number) => resolveClosed(code));
-    },
-  } as never);
-  // Schliesst der Server sofort, kann injectWS haengen bleiben - dann reicht der Close-Code.
-  const ws = await Promise.race([wsP, closed.then(() => ({ terminate() {}, send() {} }) as unknown as WebSocket)]);
+  // Echte Verbindung statt injectWS: dessen nachgebaute Anfrage lehnt ws ab 8.23 ab
+  const ws = new WebSocket(`ws://127.0.0.1:${(app.server.address() as { port: number }).port}/api/v1/servers/${serverId}/ws?ticket=${t}`);
+  ws.on('message', (d: Buffer) => msgs.push(JSON.parse(d.toString())));
+  ws.on('close', (code: number) => resolveClosed(code));
+  await Promise.race([new Promise((res, rej) => { ws.once('open', res); ws.once('error', rej); }), closed]);
   return { ws, msgs, closed };
 }
 const until = async (fn: () => boolean, ms = 2000) => {

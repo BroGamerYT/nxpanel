@@ -33,13 +33,13 @@ export interface FileRouteDeps {
 }
 
 /** Pflichtangabe mit lesbarer Meldung - sonst sagt zod bei einem fehlenden Feld nur "Required". */
-export const required = (message: string) => z.string({ required_error: message, invalid_type_error: message }).min(1, message);
+export const required = (message: string) => z.string({ error: message }).min(1, message);
 
 export const pathQuery = z.object({ path: z.string().optional().default('') });
 export const requiredPathQuery = z.object({ path: required('Pfad darf nicht leer sein') });
 export const contentBody = z.object({
   path: required('Pfad darf nicht leer sein'),
-  content: z.string({ required_error: 'Inhalt fehlt', invalid_type_error: 'Inhalt muss Text sein' }),
+  content: z.string({ error: (issue) => (issue.input === undefined ? 'Inhalt fehlt' : 'Inhalt muss Text sein') }),
 });
 export const compressBody = z.object({
   paths: z.array(required('Pfad darf nicht leer sein')).min(1, 'Mindestens eine Datei erforderlich').max(1000),

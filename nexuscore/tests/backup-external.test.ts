@@ -119,7 +119,8 @@ describe('Backups auf externe Speicher', () => {
 
   it('nur extern: die lokale Datei geht erst weg, wenn jedes Ziel sie hat; Wiederherstellen holt sie zurueck', async () => {
     await call('PUT', `/api/v1/servers/${SID}/backup-destination`, { targetIds: [localTarget], keepLocal: false });
-    const b = await makeBackup();
+    // Die lokale Datei verschwindet erst kurz nach dem letzten Hochladen - darauf warten
+    const b = await waitFor((await makeBackup()).id, (x) => !x.local);
     expect(b.local).toBe(false);
     expect(b.copies).toHaveLength(1);
     expect(b.copies[0].status).toBe('stored');

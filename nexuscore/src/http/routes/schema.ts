@@ -30,7 +30,7 @@ export const serverConfigSchema = z.object({
     )
     .max(32)
     .default([]),
-  env: z.record(z.string().max(8192)).optional(),
+  env: z.record(z.string(), z.string().max(8192)).optional(),
 });
 
 export type ServerConfigInput = z.infer<typeof serverConfigSchema>;

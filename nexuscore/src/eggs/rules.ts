@@ -197,7 +197,7 @@ export function validateVariables(
 
     const result = parsed.schema.safeParse(value === '' ? undefined : value);
     if (!result.success) {
-      errors.push({ variable: env, message: friendlyMessage(parsed, result.error.issues[0]?.message) });
+      errors.push({ variable: env, message: value === '' ? 'Pflichtfeld' : friendlyMessage(parsed, result.error.issues[0]?.message) });
       continue;
     }
     values[env] = String(result.data ?? '');
@@ -206,11 +206,11 @@ export function validateVariables(
   return { values, errors };
 }
 
-/** zod meldet bei einem fehlenden Wert nur "Required" - das soll der Nutzer lesen koennen. */
+/** Die Meldungen von zod sind englisch und technisch - das soll der Nutzer lesen koennen. */
 function friendlyMessage(parsed: ParsedRules, zodMessage: string | undefined): string {
-  if (!zodMessage || zodMessage === 'Required') return 'Pflichtfeld';
-  if (parsed.options?.length && /Invalid enum value/i.test(zodMessage)) return `Erlaubt: ${parsed.options.join(', ')}`;
-  if (parsed.type === 'number' && /expected number|Invalid/i.test(zodMessage)) {
+  if (!zodMessage) return 'Pflichtfeld';
+  if (parsed.options?.length && /Invalid option/i.test(zodMessage)) return `Erlaubt: ${parsed.options.join(', ')}`;
+  if (parsed.type === 'number' && /expected number|Invalid|Too small|Too big/i.test(zodMessage)) {
     const range = parsed.min !== undefined && parsed.max !== undefined ? ` zwischen ${parsed.min} und ${parsed.max}` : '';
     return `Bitte eine Zahl${range} eingeben`;
   }

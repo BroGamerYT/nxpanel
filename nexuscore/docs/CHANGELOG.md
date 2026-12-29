@@ -18,6 +18,8 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Dateien, Backups und Einstellungen von Servern auf Zusatzrechnern vom Hauptrechner aus. Am Zusatzrechner standardmäßig aus (`nexuscore freigabe --verwaltung an`).
 
 ### Behoben
+- Abhängigkeiten mit bekannten Sicherheitslücken aktualisiert (u. a. zod 4, ws, vite, dompurify, uuid).
+- Die Anmeldeseite zeigt die echte Version statt fest `v0.18.0`.
 - Speicherplatz je Server und die Kachel „Host“ zeigten feste Platzhalterwerte (1 GB je Server, CPU 5 %, 117 von 488 GB). Jetzt wird gemessen.
 - Die beim Anlegen gewählte Speichergröße wird gespeichert.
 - Wechselt der Spielbenutzer eines Eggs (`run_as`), übergibt der Core auch die vorhandenen Dateien, nicht nur den obersten Ordner.

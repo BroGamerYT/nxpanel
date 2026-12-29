@@ -59,7 +59,7 @@ const WINDOWS_DEVICE = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
  * umdeuten. Ueberall verboten: leer, "." und "..", Steuerzeichen.
  */
 export function assertSafeName(name: string, platform: NodeJS.Platform = process.platform): void {
-  // eslint-disable-next-line no-control-regex
+   
   if (name === '' || name === '.' || name === '..' || /[\u0000-\u001f]/.test(name)) {
     throw new FileAccessError('Ungültiger Name', 'invalid_name', 400);
   }
