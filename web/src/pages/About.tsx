@@ -1,3 +1,4 @@
+import { Faq } from '../components/Faq';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -223,6 +224,7 @@ export function About() {
       {/* TAB 1: HILFE & ANLEITUNGEN */}
       {tab === 'hilfe' && (
         <div className="space-y-8 animate-in fade-in duration-150">
+          <Faq />
           {/* Quick-Cards: Status & Symbole */}
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-ink flex items-center gap-2">

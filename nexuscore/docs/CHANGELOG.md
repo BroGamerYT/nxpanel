@@ -9,6 +9,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Unter dem Logo steht mit Zeichen und Schrift, ob dieser Rechner unter Windows oder Linux läuft (Linux gelb, Windows blau, macOS weiß; die Farbe lässt sich per Klick ändern).
 - Die Tests spielen ein Update unter Windows und Linux vollständig durch (GitHub und Installer sind Attrappen).
 - Am Zusatzrechner lassen sich eigene Server einzeln für den Hauptrechner freigeben (Admin → Hosts): sehen, starten, stoppen und bearbeiten, aber nicht löschen; sie zählen nicht zum Budget.
+- „Hilfe & FAQ“ beantwortet häufige Fragen (Backups, Adressen, Zusatzrechner, Updates, Befehle).
 - Admin → Hosts zeigt die Version jedes Zusatzrechners und aktualisiert einzeln oder alle; auf der Konsole `nexuscore cluster update <Name>|alle`.
 - Nur mit Erlaubnis am Zusatzrechner (Haken oder `nexuscore freigabe --updates an`, Standard aus). Er lädt das offizielle Release selbst, höchstens bis zur Version des Hauptrechners. Laufen dort Server, wird vorher nachgefragt.
 - Der Zusatzrechner braucht diese Version einmal von Hand.

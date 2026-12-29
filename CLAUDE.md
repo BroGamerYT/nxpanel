@@ -35,6 +35,9 @@ Die Panel-Tests brauchen Postgres und Redis (`npm run db:up`); die Core-Tests ni
 - **Commits:** lokal, pro fertigem Teil; deutsche Nachricht im Stil `feat(nexuscore): …` / `fix(nexuscore): …`. Eigene Dateien einzeln hinzufügen, nie `git add -A`. Version immer in `nexuscore/src/version.ts`, `package.json` und `package-lock.json` zugleich erhöhen, dazu ein Eintrag im Changelog (ein Test prüft das).
 - **Skripte und Dateien mit Python/PowerShell schreiben:** Das Bash-Werkzeug verschluckt doppelte Backslashes in Heredocs. Skripte mit dem Write-Tool anlegen, Windows-Pfade in `r'…'`. Zeilenenden der vorhandenen Datei beibehalten (viele Dateien sind CRLF, `*.sh` sind LF).
 - **PowerShell 7:** Native Programme melden Fehler nur über `$LASTEXITCODE`; jeden Schritt prüfen. .NET löst relative Pfade vom Prozessordner auf, nicht von `Set-Location`.
+- **Sicherheit regelmäßig prüfen:** vor jedem Release und nach Änderungen an Verbindungen, Ports, Anmeldung oder Cluster. Nur gegen eigene Testinstanzen. Ergebnis getrennt nach Risiken und Warnungen.
+- **Keine privaten Daten:** Vor jedem Commit und Push auf Namen, Adressen, E-Mails, Zugangsdaten und Token prüfen; das gilt auch für Doku, FAQ, Tests und Prüfberichte.
+- Änderungen unter Windows **und** Linux testen.
 - Nach jeder Änderung: Typprüfung und die betroffenen Tests. Vor dem Abschluss die ganze Testsuite.
 
 ## Release (Core)
