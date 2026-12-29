@@ -12,6 +12,9 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Linux: `nxp` als Kurzform für den Konsolenbefehl `nexuscore`, mit Tab-Vervollständigung (Servernamen in einer Root-Shell).
 - Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
 
+### Behoben
+- Speicherplatz je Server und die Kachel „Host“ zeigten feste Platzhalterwerte (1 GB je Server, CPU 5 %, 117 von 488 GB). Jetzt wird gemessen.
+
 ## [0.3.57] – 2026-12-29 – Konsolenbefehle
 
 ### Neu

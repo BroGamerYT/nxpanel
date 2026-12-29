@@ -6,6 +6,9 @@ import { canSeeServer } from '../authz.js';
 import { CORE_FEATURES } from './api-constants.js';
 import { listDocs } from '../../docs.js';
 import { aboutData } from '../../about-data.js';
+import { getSystemMetrics } from '../../system/monitor.js';
+import { dirSizes, type DirSize } from '../../system/dir-size.js';
+import { getServerMeta } from './settings.js';
 import type { ApiContext } from './api-context.js';
 
 /**
@@ -62,12 +65,20 @@ export function registerOverviewRoutes(ctx: ApiContext): void {
             perServer[s.id] = { cpuPercent: 0, memMb: 0, rxRate: 0, txRate: 0 };
           }
         }
-        diskUsed[s.id] = 1024; // MB Dummy
       }),
     );
 
-    const hostRamTotalMb = Math.round(os.totalmem() / (1024 * 1024));
-    const hostRamUsedMb = Math.round((os.totalmem() - os.freemem()) / (1024 * 1024));
+    // Speicher: gemessen wird nebenher, noch nicht Gemessenes fehlt (die Oberflaeche zeigt dann nur die Zuteilung)
+    const measured: DirSize[] = [];
+    for (const c of configs) {
+      const size = c.workingDir ? dirSizes.get(c.workingDir) : null;
+      if (!size) continue;
+      diskUsed[c.id] = size.mb;
+      measured.push(size);
+    }
+    const gameDataMb = measured.reduce((acc, m) => acc + m.mb, 0);
+    const diskAssignedMb = configs.reduce((acc, c) => acc + (getServerMeta(registry, c.id).diskMb ?? 10240), 0);
+    const sys = await getSystemMetrics(registry.dir);
     const hostCores = os.cpus().length;
 
     return {
@@ -76,12 +87,12 @@ export function registerOverviewRoutes(ctx: ApiContext): void {
         running: runningCount,
         ramAssignedMb: configs.reduce((acc, c) => acc + (c.maxMemoryMb ?? 2048), 0),
         cpuAssignedPercent: configs.reduce((acc, c) => acc + (c.maxCpuPercent ?? 100), 0),
-        diskAssignedMb: configs.length * 10240,
+        diskAssignedMb,
         ramUsedMb: totalRamMb,
-        cpuPercent: 5,
+        cpuPercent: Object.values(perServer).reduce((acc, s) => acc + s.cpuPercent, 0),
         rxRate: 0,
         txRate: 0,
-        diskUsedMb: configs.length * 1024,
+        diskUsedMb: gameDataMb,
       },
       perServer,
       diskUsed,
@@ -90,22 +101,22 @@ export function registerOverviewRoutes(ctx: ApiContext): void {
         hostname: os.hostname(),
         cpuModel: os.cpus()[0]?.model ?? 'Desktop Processor',
         cpuCores: hostCores,
-        cpuPercent: 5,
-        load: [0, 0, 0],
-        ramTotalMb: hostRamTotalMb,
-        ramUsedMb: hostRamUsedMb,
-        diskTotalMb: 500000,
-        diskUsedMb: 120000,
+        cpuPercent: sys.cpuUsagePercent,
+        load: os.loadavg().map((n) => Math.round(n * 100) / 100),
+        ramTotalMb: sys.totalMemoryMb,
+        ramUsedMb: sys.usedMemoryMb,
+        diskTotalMb: Math.round(sys.diskTotalGb * 1024),
+        diskUsedMb: Math.round((sys.diskTotalGb - sys.diskFreeGb) * 1024),
         uptimeS: Math.round(os.uptime()),
         assigned: {
           ramMb: configs.reduce((acc, c) => acc + (c.maxMemoryMb ?? 2048), 0),
           cpuPercent: configs.length * 100,
-          diskMb: configs.length * 10240,
+          diskMb: diskAssignedMb,
           servers: configs.length,
         },
         storage: {
-          gameDataMb: configs.length * 1024,
-          measuredAt: Date.now(),
+          gameDataMb,
+          measuredAt: measured.length ? Math.min(...measured.map((m) => m.measuredAt)) : null,
           docker: null,
         },
       },

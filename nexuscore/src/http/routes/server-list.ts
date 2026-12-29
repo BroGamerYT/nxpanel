@@ -7,6 +7,7 @@ import { canSeeServer } from '../authz.js';
 import { getAccess } from '../../store/access.js';
 import { loadEggs } from '../../eggs/loader.js';
 import type { ApiContext } from './api-context.js';
+import { dirSizes } from '../../system/dir-size.js';
 
 /**
  * Serverliste und Serverdetails.
@@ -109,7 +110,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
           bandwidthDownloadKbps: meta.bandwidthDownloadKbps ?? null,
           bandwidthUploadKbps: meta.bandwidthUploadKbps ?? null,
         },
-        diskUsedMb: 1024,
+        diskUsedMb: (c.workingDir ? dirSizes.get(c.workingDir)?.mb : undefined) ?? null,
         autoRestart: meta.autoRestart ?? false,
         autoSleepMinutes: 0,
         tags: meta.tags ?? [],
