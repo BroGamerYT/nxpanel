@@ -22,7 +22,8 @@ function node(opts: { allow?: boolean; running?: number; latest?: string; curren
     const res = await limits.handle({ method: 'POST', url: '/core/v1/update', headers: {}, body: JSON.stringify(body) } as never, async () => { throw new Error('nicht durchreichen'); });
     return { status: res.status, code: (JSON.parse(res.body) as { code?: string }).code };
   };
-  return { post, install };
+  const get = async () => JSON.parse((await limits.handle({ method: 'GET', url: '/core/v1/update', headers: {} } as never, async () => { throw new Error('nicht durchreichen'); })).body) as Record<string, unknown>;
+  return { post, get, install, updater };
 }
 
 describe('Update eines Zusatzrechners ueber den Tunnel', () => {
@@ -51,6 +52,14 @@ describe('Update eines Zusatzrechners ueber den Tunnel', () => {
     expect(t.install).not.toHaveBeenCalled();
     expect((await t.post({ version: '0.3.62', force: true })).status).toBe(202);
     expect(t.install).toHaveBeenCalledOnce();
+  });
+
+  it('gescheiterte Installation: kein Absturz, der Stand ist abfragbar', async () => {
+    const t = node();
+    t.install.mockRejectedValueOnce(new Error('Download kaputt'));
+    expect((await t.post({ version: '0.3.62' })).status).toBe(202);
+    t.updater.status = async () => ({ current: '0.3.61', state: 'failed', message: 'Download kaputt', supported: true, reason: null, updateAvailable: true, latest: { version: '0.3.62' } });
+    expect(await t.get()).toEqual({ current: '0.3.61', state: 'failed', message: 'Download kaputt' });
   });
 
   it('schon aktuell', async () => {

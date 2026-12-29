@@ -809,6 +809,7 @@
     "empty": "No recent warnings or events."
   },
   "nodeUpdate": {
+    "failed": "Update failed there: {message}",
     "manual": "outdated: update there by hand or allow updates",
     "one": "Update to {version}",
     "all": "Update all additional machines",

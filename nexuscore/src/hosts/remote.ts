@@ -416,6 +416,13 @@ export class RemoteHosts {
     return this.request(rec.address, this.tokenOf(id), '/core/v1/update', { method: 'POST', body: { version, force }, keepStatus: true });
   }
 
+  /** Wie weit das angestossene Update auf dem Knoten ist. */
+  async updateStatus(id: string): Promise<{ current: string; state: string; message: string | null }> {
+    const rec = this.require(id);
+    if (rec.kind !== 'tunnel') throw new HostError('Das geht nur bei Zusatzrechnern.', 400, 'not_tunnel');
+    return this.request(rec.address, this.tokenOf(id), '/core/v1/update', { keepStatus: true });
+  }
+
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */
   async createServer(id: string, body: { name: string; eggId: string; ramMb?: number | undefined; cpuPercent?: number | undefined; diskMb?: number | undefined; variables?: Record<string, string> | undefined; imageKey?: string | undefined }): Promise<{ server?: { id: string }; taskId?: string }> {
     const rec = this.require(id);

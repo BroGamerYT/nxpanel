@@ -140,6 +140,11 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     });
   });
 
+  server.get<{ Params: { id: string } }>('/api/v1/admin/hosts/:id/update', async (req, reply) => {
+    if (isLocal(req.params.id)) return localOnly(reply);
+    return guarded(reply, () => remote.updateStatus(req.params.id));
+  });
+
   server.get<{ Params: { id: string } }>('/api/v1/admin/hosts/:id/servers', async (req, reply) => {
     if (isLocal(req.params.id)) {
       const states = new Map((await driver.listServers().catch(() => [])).map((s) => [s.id, s.status]));

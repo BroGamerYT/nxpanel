@@ -809,6 +809,7 @@
     "empty": "Keine neuen Warnungen oder Ereignisse."
   },
   "nodeUpdate": {
+    "failed": "Update dort fehlgeschlagen: {message}",
     "manual": "veraltet: dort von Hand aktualisieren oder Updates erlauben",
     "one": "Auf {version} aktualisieren",
     "all": "Alle Zusatzrechner aktualisieren",

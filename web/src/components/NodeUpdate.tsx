@@ -20,15 +20,31 @@ export function useNodeVersions() {
   };
 }
 
-/** Update anstossen; laufen dort Server, wird vorher gefragt. */
-async function start(host: HostRow): Promise<void> {
+/** Update anstossen; laufen dort Server, wird vorher gefragt. false: abgebrochen. */
+async function start(host: HostRow): Promise<boolean> {
   const call = (force: boolean) => api(`/admin/hosts/${host.id}/update`, { method: 'POST', body: { force } });
   try {
     await call(false);
   } catch (err) {
     if (!(err instanceof ApiError) || err.code !== 'servers_running') throw err;
-    if (window.confirm(t('nodeUpdate.force', { name: host.name, message: err.message }))) await call(true);
+    if (!window.confirm(t('nodeUpdate.force', { name: host.name, message: err.message }))) return false;
+    await call(true);
   }
+  return true;
+}
+
+/** Was der Zusatzrechner zum laufenden Update meldet - auch ein Fehlschlag, sonst bliebe er am Hauptrechner unsichtbar. */
+export function NodeUpdateStatus({ host }: { host: HostRow }) {
+  const q = useQuery({
+    queryKey: ['node-update', host.id],
+    queryFn: () => api<{ state: string; message: string | null }>(`/admin/hosts/${host.id}/update`),
+    retry: false,
+    refetchInterval: 4000,
+  });
+  const s = q.data;
+  if (!s || s.state === 'idle') return null;
+  if (s.state === 'failed') return <ErrorBox>{t('nodeUpdate.failed', { message: s.message ?? '' })}</ErrorBox>;
+  return <p className="text-xs text-dim">{s.message ?? t('nodeUpdate.running')}</p>;
 }
 
 export function NodeUpdateButton({ hosts, label }: { hosts: HostRow[]; label: string }) {
@@ -36,8 +52,12 @@ export function NodeUpdateButton({ hosts, label }: { hosts: HostRow[]; label: st
   const run = useMutation({
     mutationFn: async () => {
       const failed: string[] = [];
-      for (const host of hosts) await start(host).catch((e: Error) => failed.push(`${host.name}: ${e.message}`));
+      let started = 0;
+      for (const host of hosts) {
+        await start(host).then((ok) => (started += ok ? 1 : 0), (e: Error) => failed.push(`${host.name}: ${e.message}`));
+      }
       if (failed.length) throw new Error(failed.join(' · '));
+      return started;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['cluster-nodes'] }),
   });
@@ -46,7 +66,7 @@ export function NodeUpdateButton({ hosts, label }: { hosts: HostRow[]; label: st
       <Button variant="quiet" busy={run.isPending} onClick={() => run.mutate()}>
         <Download className="size-3.5" /> {label}
       </Button>
-      {run.isSuccess && <span className="text-xs text-dim">{t('nodeUpdate.running')}</span>}
+      {run.isSuccess && run.data > 0 && <span className="text-xs text-dim">{t('nodeUpdate.running')}</span>}
       {run.error && <ErrorBox>{(run.error as Error).message}</ErrorBox>}
     </span>
   );

@@ -76,7 +76,8 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
       for (let i = 0; i < 45; i++) {
         await new Promise((resolve) => setTimeout(resolve, 2000));
         const now = await api<{ servers: RemoteServer[] }>(`/admin/hosts/${host.id}/servers`);
-        if (now.servers.find((x) => x.id === s.id)?.status === 'offline') return act('start');
+        const state = now.servers.find((x) => x.id === s.id)?.status;
+        if (state === 'offline' || state === 'error') return act('start');
       }
       throw new Error(t('hostServers.restartTimeout'));
     },

@@ -8,7 +8,7 @@ import { useClusterRole } from '../components/ClusterRole';
 import { t } from '../lib/i18n';
 import type { HostRow } from '../lib/types';
 import { useFeatures } from '../lib/features';
-import { NodeUpdateButton, useNodeVersions } from '../components/NodeUpdate';
+import { NodeUpdateButton, NodeUpdateStatus, useNodeVersions } from '../components/NodeUpdate';
 import { ClusterMembershipCard, ClusterNodesCard } from '../components/ClusterCards';
 import { HostServers } from '../components/HostServers';
 
@@ -151,6 +151,8 @@ function HostCard({
           )}
         </div>
       </div>
+
+      {node.outdated && <NodeUpdateStatus host={host} />}
 
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs">
         <div>
