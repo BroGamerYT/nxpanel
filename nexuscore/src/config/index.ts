@@ -49,6 +49,8 @@ const schema = z
     /** false: der Core fragt nie bei GitHub nach neuen Versionen. */
     NEXUSCORE_UPDATE_CHECK: envBool(true),
     NEXUSCORE_TELEMETRY_URL: z.string().default('https://telemetrie.brogameryt.de/v1'),
+    /** Adresse des Empfaengers; leer = wie NEXUSCORE_HOST. Hinter einem Tunnel auf demselben Rechner: 127.0.0.1. */
+    NEXUSCORE_TELEMETRY_HOST: z.string().default(''),
     NEXUSCORE_TELEMETRY_PORT: z.coerce.number().int().min(0).max(65535).default(0),
     NEXUSCORE_SFTP_PORT: z.coerce.number().int().min(1).max(65535).default(2022),
     NEXUSCORE_SFTP_HOST: z.string().default(''),
@@ -132,6 +134,7 @@ export const config = {
   telemetryUrl: env.NEXUSCORE_TELEMETRY_URL.trim(),
   /** Nur beim Besitzer der Software: Port des Empfaengers (0 = aus). */
   telemetryPort: env.NEXUSCORE_TELEMETRY_PORT,
+  telemetryHost: env.NEXUSCORE_TELEMETRY_HOST.trim(),
   /** Groesste Datei, die der Dateimanager hochladen darf (MB). */
   maxUploadMb: env.NEXUSCORE_MAX_UPLOAD_MB,
   /** Bereich, aus dem der Core Spielports vergibt. */

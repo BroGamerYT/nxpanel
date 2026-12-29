@@ -445,7 +445,7 @@ export async function createCoreServer(
     running: async () => (await driver.listServers()).filter((s) => s.status === 'running').map((s) => s.id),
   });
   const receiver = config.telemetryPort ? new Receiver(registry) : null;
-  if (receiver) await receiver.listen(config.telemetryPort, config.host).catch((err) => logger.warn({ err }, 'Telemetrie-Empfaenger startet nicht'));
+  if (receiver) await receiver.listen(config.telemetryPort, config.telemetryHost || config.host).catch((err) => logger.warn({ err }, 'Telemetrie-Empfaenger startet nicht'));
   telemetry.start();
   server.addHook('onClose', async () => {
     telemetry.stop();
