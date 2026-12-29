@@ -197,7 +197,14 @@ export async function createCoreServer(
   server.addHook('onRequest', async (req, reply) => {
     // Nichts von der vorigen Anfrage uebernehmen (Audit-Name): erst setzt die Anmeldung wieder einen Benutzer
     setIdentity(null);
+    // Ein '#' schickt kein Browser und kein Client mit. Der Router schneidet dort ab, die Pruefung unten tat es nicht:
+    // damit liess sich die Anmeldung umgehen.
+    if (req.url.includes('#')) return reply.status(400).send({ error: 'Ungueltige Anfrage', code: 'invalid_request' });
     const normPath = normalizeRequestPath(req.url);
+    // Die Route, die wirklich ausgefuehrt wird. Ohne Anmeldung nur, wenn BEIDE oeffentlich sind - der Pfad allein
+    // kann anders gelesen werden als vom Router (z. B. kodierte Schraegstriche in Parametern).
+    const matched = req.routeOptions?.url ?? '';
+    const isPublic = isPublicRoute(req.method, normPath) && (!/^\/(api|core)\//.test(matched) || isPublicRoute(req.method, matched));
 
     // 0. DNS-Rebinding: nur bekannte Hostnamen (Block A2). Gilt auch fuer
     //    oeffentliche Routen, sonst liesse sich die Oberflaeche unter einem
@@ -215,7 +222,7 @@ export async function createCoreServer(
 
     // 1. Oeffentliche Routen duerfen ohne Authentifizierung durch - schreibende
     //    aber nur mit eigener oder fehlender Herkunft (Block A2).
-    if (isPublicRoute(req.method, normPath)) {
+    if (isPublic) {
       if (write && !isAllowedOrigin(origin, req.headers.host, cookieToken !== undefined)) {
         return reply.status(403).send({
           error: 'Verboten',
@@ -229,7 +236,7 @@ export async function createCoreServer(
     if (
       config.role === 'node' &&
       req.headers['x-nx-tunnel'] !== tunnelSecret &&
-      (normPath.startsWith('/api/v1') || normPath.startsWith('/api/panel'))
+      [normPath, matched].some((u) => u.startsWith('/api/v1') || u.startsWith('/api/panel'))
     ) {
       return reply.status(403).send({
         error: 'Verboten',
