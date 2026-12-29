@@ -194,7 +194,7 @@ function NotificationBell() {
                       setOpen(false);
                       if (item.serverId) nav(`/server/${item.shortId || item.serverId}`);
                       else if (item.kind.startsWith('auth_')) nav('/admin/audit');
-                      else nav('/admin');
+                      else nav('/admin?tab=wartung');
                     }}
                     className={`w-full text-left px-3 py-2.5 hover:bg-rack-2/60 transition-colors flex items-start gap-2.5 ${isUnread ? 'bg-amber/5' : ''}`}
                   >
@@ -272,7 +272,7 @@ function VersionLink({ mobile = false }: { mobile?: boolean }) {
     </>
   );
   return canOpen ? (
-    <Link to={hasUpdate && isAdmin ? '/admin' : '/hilfe?tab=neu'} title={title} className={className}>{content}</Link>
+    <Link to={hasUpdate && isAdmin ? '/admin?tab=wartung' : '/hilfe?tab=neu'} title={title} className={className}>{content}</Link>
   ) : (
     <div title={title} className={className}>{content}</div>
   );

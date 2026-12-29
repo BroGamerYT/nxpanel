@@ -23,13 +23,26 @@ export function useAccentChoice() {
   return { own: own.data?.accent ?? null, standard };
 }
 
+function paint(accent: Accent): void {
+  const [color, ink] = ACCENTS[accent];
+  document.documentElement.style.setProperty('--color-amber', color);
+  document.documentElement.style.setProperty('--color-amber-ink', ink);
+}
+
+/** Anmeldeseite: Standard des Systems, nie die Farbe des zuletzt Angemeldeten. */
+export function useLoginAccent(): void {
+  useEffect(() => {
+    paint('amber');
+    void fetch('/core/v1/info')
+      .then((r) => r.json())
+      .then((i: { host?: { platform?: string } }) => paint(i.host?.platform === 'win32' ? 'blue' : i.host?.platform === 'darwin' ? 'white' : 'amber'))
+      .catch(() => {});
+  }, []);
+}
+
 /** Setzt die gewaehlte Farbe auf die ganze Oberflaeche. */
 export function useApplyAccent(): void {
   const { own, standard } = useAccentChoice();
   const accent = own && own in ACCENTS ? own : standard;
-  useEffect(() => {
-    const [color, ink] = ACCENTS[accent];
-    document.documentElement.style.setProperty('--color-amber', color);
-    document.documentElement.style.setProperty('--color-amber-ink', ink);
-  }, [accent]);
+  useEffect(() => paint(accent), [accent]);
 }

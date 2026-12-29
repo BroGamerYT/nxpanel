@@ -218,7 +218,10 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="flex-1 min-w-40">
-          {s.name} {badge && <span className="rounded border border-seam bg-rack-2 px-1.5 py-0.5 text-xs text-dim">{badge}</span>}{' '}
+          {host.type === 'tunnel' ? (
+            <button type="button" aria-expanded={manage || showConsole} onClick={() => { const open = manage || showConsole; setManage(!open); setShowConsole(!open); }} className="font-medium hover:text-amber">{s.name}</button>
+          ) : s.name}{' '}
+          {badge && <span className="rounded border border-seam bg-rack-2 px-1.5 py-0.5 text-xs text-dim">{badge}</span>}{' '}
           <span className="text-dim text-xs">{s.game} · {state}</span>
         </span>
         {buttons}

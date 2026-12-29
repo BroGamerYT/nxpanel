@@ -1,6 +1,6 @@
 import { StrictMode, Suspense, lazy, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { Navigate, BrowserRouter, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import { AuthProvider, useAuth } from './lib/auth';
@@ -68,6 +68,7 @@ function App() {
         {me.user.role === 'admin' && <Route path="admin/speicher" element={<FeatureGate feature="storage"><AdminStorage /></FeatureGate>} />}
         {me.user.role === 'admin' && <Route path="admin/webseiten" element={<FeatureGate feature="sites"><AdminSites /></FeatureGate>} />}
         {me.user.role === 'admin' && <Route path="admin/dateien" element={<FeatureGate feature="admin"><AdminFiles /></FeatureGate>} />}
+        <Route path="login" element={<Navigate to="/" replace />} />
         <Route path="*" element={<p className="text-dim">{t('common.notFound')}</p>} />
       </Route>
     </Routes>

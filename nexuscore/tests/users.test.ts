@@ -165,9 +165,14 @@ describe('Server und Sichtbarkeit', () => {
   it('Zeitpläne sind kein Umweg: ohne Befehlsrecht kein Befehls-Zeitplan', async () => {
     const u = await makeUser('planer1');
     const a = ids['alpha']!;
-    await call('PUT', `/api/v1/admin/users/${u.id}/servers/${a}`, admin, { permissions: ['server.view', 'schedule.read', 'schedule.update'] });
-    const res = await call('POST', `/api/v1/servers/${a}/schedules`, u.h, { name: 'x', action: 'command', payload: 'op ich', interval_minutes: 5 });
-    expect(res.statusCode, res.body).toBe(403);
+    const rights = async (permissions: string[]) => expect((await call('PUT', `/api/v1/admin/users/${u.id}/servers/${a}`, admin, { permissions })).statusCode).toBe(200);
+    const create = () => call('POST', `/api/v1/servers/${a}/schedules`, u.h, { name: 'x', action: 'command', payload: 'op ich', interval_minutes: 5 });
+    await rights(['server.view', 'schedule.read', 'schedule.update']);
+    expect((await create()).statusCode).toBe(403);
+    // Gegenprobe: mit dem Befehlsrecht geht derselbe Aufruf durch
+    await rights(['server.view', 'schedule.read', 'schedule.update', 'control.command']);
+    const ok = await create();
+    expect(ok.statusCode, ok.body).toBeLessThan(300);
   });
 
   it('Zuschauer darf mitlesen, aber keine Befehle senden', async () => {

@@ -1,3 +1,4 @@
+import { useLoginAccent } from '../lib/accent';
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../lib/auth';
@@ -23,6 +24,7 @@ import {
  * Passwort-Umschalter, Feststelltasten-Erkennung und interaktivem Core-Logo.
  */
 export function Login() {
+  useLoginAccent();
   const { login, loginWithPasskey } = useAuth();
   // Welche Anmeldewege es gibt (der eigenstaendige Core hat nur Passwort); das Panel kennt die Route nicht - dann gilt alles.
   const methods = useQuery({

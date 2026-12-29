@@ -1,3 +1,4 @@
+import { listDirectory } from '../src/files/files.js';
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -53,5 +54,15 @@ describe('Korrekturen aus der Sicherheitspruefung', () => {
     await restrictDataDir(dir, [], async (_file, args) => void calls.push(args));
     expect(calls[0]).toEqual([path.join(dir, 'servers'), '/grant', '*S-1-5-32-545:(OI)(CI)RX']);
     expect(calls[1]).toEqual([dir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F']);
+  });
+});
+
+describe('Ordner mit Verknuepfung ins Leere', () => {
+  it('laesst sich weiter auflisten', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'nx-dangling-'));
+    await fs.symlink(path.join(root, 'fehlt'), path.join(root, 'tot'), 'junction');
+    await fs.writeFile(path.join(root, 'da.txt'), 'x');
+    expect((await listDirectory(root)).entries.map((e) => e.name).sort()).toEqual(['da.txt', 'tot']);
+    await fs.rm(root, { recursive: true, force: true });
   });
 });
