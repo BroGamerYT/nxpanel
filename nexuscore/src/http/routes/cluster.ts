@@ -101,6 +101,17 @@ export function registerClusterRoutes(server: FastifyInstance, deps: { registry:
     });
   }
 
+  // Eigene Server fuer den Hauptrechner freigeben: ebenfalls nur hier am Rechner, nie ueber den Tunnel
+  for (const path of ['/api/v1/admin/cluster/shared', '/core/v1/cluster/shared']) {
+    server.get(path, async () => ({ servers: limits.shareList() }));
+    server.put<{ Params: { serverId: string }; Body: unknown }>(`${path}/:serverId`, async (req, reply) => {
+      const shared = (req.body as { shared?: unknown } | null)?.shared;
+      if (typeof shared !== 'boolean') return fail(reply, 400, 'shared: true oder false', 'invalid_request');
+      if (!limits.share(req.params.serverId, shared)) return fail(reply, 404, 'Diesen Server gibt es nicht, oder er stammt vom Hauptrechner.', 'not_found');
+      return { servers: limits.shareList() };
+    });
+  }
+
   // ------------------------------------------------------------------ Master-Seite
 
   server.get('/api/v1/admin/cluster/nodes', async (_req, reply) => {

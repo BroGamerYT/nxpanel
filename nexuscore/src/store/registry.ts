@@ -231,8 +231,10 @@ export class ServerRegistry {
     this.db.prepare('DELETE FROM file_revisions WHERE server_id = ?').run(id);
     this.servers.delete(id);
     // IDs entstehen aus dem Namen und werden wieder frei: ein spaeterer Server darf die Cluster-Markierung nicht erben
-    const cluster = this.getSetting<string[]>('cluster.servers');
-    if (cluster?.includes(id)) this.setSetting('cluster.servers', cluster.filter((x) => x !== id));
+    for (const key of ['cluster.servers', 'cluster.shared']) {
+      const ids = this.getSetting<string[]>(key);
+      if (ids?.includes(id)) this.setSetting(key, ids.filter((x) => x !== id));
+    }
     return true;
   }
 

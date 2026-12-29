@@ -827,6 +827,9 @@
     "violet": "Violet"
   },
   "cluster": {
+    "shareTitle": "Share with the main server",
+    "shareHint": "The main server sees ticked servers and may start, stop and edit them, including files and backups. It cannot delete them.",
+    "shareFromMain": "created by the main server",
     "maxRam": "Memory for the cluster (GB)",
     "maxCpu": "CPU for the cluster (%)",
     "maxCpuHint": "100 = one core, 400 = four cores",

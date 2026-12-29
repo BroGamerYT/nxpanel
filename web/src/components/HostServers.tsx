@@ -19,6 +19,7 @@ export interface RemoteServer {
   /** Nur bei Rechnern am Tunnel: oeffentliche Ports am Hauptrechner (leer = nicht freigegeben). */
   public?: number[];
   publicUdp?: boolean;
+  shared?: boolean;
   /** Zuteilung und Messwerte (Zusatzrechner ab 0.3.61). */
   usage?: { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string };
 }
@@ -101,17 +102,19 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
           <Settings2 className="size-3.5" /> {t('manage.open')}
         </Button>
       )}
-      <Button
-        variant="quiet"
-        busy={busy}
-        disabled={!stopped}
-        title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
-        onClick={() => {
-          if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate();
-        }}
-      >
-        <Trash2 className="size-3.5" /> {t('hostServers.remove')}
-      </Button>
+      {!s.shared && (
+        <Button
+          variant="quiet"
+          busy={busy}
+          disabled={!stopped}
+          title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
+          onClick={() => {
+            if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate();
+          }}
+        >
+          <Trash2 className="size-3.5" /> {t('hostServers.remove')}
+        </Button>
+      )}
     </>
   );
   const buttons = (

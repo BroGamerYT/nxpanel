@@ -827,6 +827,9 @@
     "violet": "Violett"
   },
   "cluster": {
+    "shareTitle": "Für den Hauptrechner freigeben",
+    "shareHint": "Angehakte Server sieht der Hauptrechner und darf sie starten, stoppen und bearbeiten, auch Dateien und Backups. Löschen kann er sie nicht.",
+    "shareFromMain": "vom Hauptrechner angelegt",
     "maxRam": "Arbeitsspeicher für den Cluster (GB)",
     "maxCpu": "CPU für den Cluster (%)",
     "maxCpuHint": "100 = ein Kern, 400 = vier Kerne",

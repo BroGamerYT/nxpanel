@@ -260,6 +260,33 @@ function LimitsEditor() {
   );
 }
 
+/** Am Zusatzrechner: welche eigenen Server der Hauptrechner sehen und bedienen darf. */
+function SharedServers() {
+  const qc = useQueryClient();
+  type Entry = { id: string; name: string; shared: boolean; fromMain: boolean };
+  const list = useQuery({ queryKey: ['cluster-shared'], queryFn: () => api<{ servers: Entry[] }>('/admin/cluster/shared') });
+  const set = useMutation({
+    mutationFn: (s: Entry) => api(`/admin/cluster/shared/${s.id}`, { method: 'PUT', body: { shared: !s.shared } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['cluster-shared'] }),
+  });
+  const servers = list.data?.servers ?? [];
+  if (!servers.length) return null;
+  return (
+    <div className="space-y-2 max-w-md">
+      <h3 className="text-sm font-medium">{t('cluster.shareTitle')}</h3>
+      <p className="text-xs text-dim">{t('cluster.shareHint')}</p>
+      {servers.map((s) => (
+        <label key={s.id} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={s.shared || s.fromMain} disabled={s.fromMain || set.isPending} onChange={() => set.mutate(s)} />
+          <span className="truncate">{s.name}</span>
+          {s.fromMain && <span className="text-xs text-dim">{t('cluster.shareFromMain')}</span>}
+        </label>
+      ))}
+      {set.error && <ErrorBox>{(set.error as Error).message}</ErrorBox>}
+    </div>
+  );
+}
+
 export function ClusterMembershipCard() {
   const qc = useQueryClient();
   const data = useQuery({
@@ -335,6 +362,7 @@ export function ClusterMembershipCard() {
         </form>
       )}
       {m.joined && <LimitsEditor />}
+      {m.joined && <SharedServers />}
       {join.error && <ErrorBox>{(join.error as Error).message}</ErrorBox>}
       {leave.error && <ErrorBox>{(leave.error as Error).message}</ErrorBox>}
     </section>

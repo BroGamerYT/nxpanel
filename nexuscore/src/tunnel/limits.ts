@@ -23,6 +23,9 @@ import { dirSizes } from '../system/dir-size.js';
 
 export const LIMITS_SETTING = 'cluster.limits';
 export const SERVERS_SETTING = 'cluster.servers';
+/** Eigene Server, die der Besitzer fuer den Hauptrechner freigegeben hat: sichtbar und bedienbar, zaehlen aber nicht zum Budget. */
+export const SHARED_SETTING = 'cluster.shared';
+export const sharedServerIds = (registry: ServerRegistry): string[] => registry.getSetting<string[]>(SHARED_SETTING) ?? [];
 
 export interface ClusterLimits {
   /** `*`: alle Spiele. Sonst die IDs der erlaubten Spiele. */
@@ -93,11 +96,31 @@ export class NodeLimits {
   clear(): void {
     this.o.registry.deleteSetting(LIMITS_SETTING);
     this.o.registry.deleteSetting(SERVERS_SETTING);
+    this.o.registry.deleteSetting(SHARED_SETTING);
   }
 
   /** Darf der Master diesen Server sehen und steuern? */
   visible(serverId: string): boolean {
-    return clusterServerIds(this.o.registry).includes(serverId) && this.o.registry.get(serverId) !== undefined;
+    return (clusterServerIds(this.o.registry).includes(serverId) || this.shared(serverId)) && this.o.registry.get(serverId) !== undefined;
+  }
+
+  /** Vom Besitzer freigegeben (nicht vom Hauptrechner angelegt). */
+  shared(serverId: string): boolean {
+    return sharedServerIds(this.o.registry).includes(serverId) && !clusterServerIds(this.o.registry).includes(serverId);
+  }
+
+  /** Stand aller Server fuer die Auswahl am Zusatzrechner. */
+  shareList(): Array<{ id: string; name: string; shared: boolean; fromMain: boolean }> {
+    const main = clusterServerIds(this.o.registry);
+    return this.o.registry.list().map((c) => ({ id: c.id, name: c.name, shared: this.shared(c.id), fromMain: main.includes(c.id) }));
+  }
+
+  share(serverId: string, on: boolean): boolean {
+    if (!this.o.registry.get(serverId) || clusterServerIds(this.o.registry).includes(serverId)) return false;
+    const others = sharedServerIds(this.o.registry).filter((x) => x !== serverId);
+    this.o.registry.setSetting(SHARED_SETTING, on ? [...others, serverId] : others);
+    this.o.registry.audit(on ? 'cluster.server_shared' : 'cluster.server_unshared', serverId, 'standalone', {});
+    return true;
   }
 
   private async running(): Promise<Set<string>> {
@@ -154,7 +177,7 @@ export class NodeLimits {
       if (res.status !== 200) return res;
       const body = JSON.parse(res.body) as { servers?: Array<{ id: string }> };
       const shown = (body.servers ?? []).filter((s) => this.visible(s.id));
-      return json(200, { ...body, servers: await Promise.all(shown.map(async (s) => ({ ...s, usage: await this.serverUsage(s.id) }))) });
+      return json(200, { ...body, servers: await Promise.all(shown.map(async (s) => ({ ...s, usage: await this.serverUsage(s.id), ...(this.shared(s.id) ? { shared: true } : {}) }))) });
     }
     if (path === '/core/v1/update' && (method === 'GET' || method === 'POST')) return this.update(method, request);
     if (method === 'POST' && path === '/core/v1/relay') return this.relay(request);
@@ -167,6 +190,7 @@ export class NodeLimits {
     const gone = method === 'DELETE' ? /^\/core\/v1\/servers\/([^/]+)$/.exec(path) : null;
     if (gone) {
       if (!this.visible(gone[1]!)) return refuse('Server nicht gefunden', 'not_found', 404);
+      if (this.shared(gone[1]!)) return refuse('Dieser Server gehört dem Zusatzrechner und lässt sich nur dort löschen.', 'shared_server');
       return this.exclusive(() => inject({ ...request, url: path }));
     }
 
@@ -175,7 +199,8 @@ export class NodeLimits {
     const [, id, action] = match as unknown as [string, string, string];
     // Fremde Server gibt es fuer den Master nicht - dieselbe Antwort wie bei einer unbekannten ID
     if (!this.visible(id)) return refuse('Server nicht gefunden', 'not_found', 404);
-    if (action !== 'start') return inject(request);
+    // Eigene Server des Besitzers: sein Rechner, seine Grenzen
+    if (action !== 'start' || this.shared(id)) return inject(request);
     return this.exclusive(() => this.start(id, request, inject));
   }
 
@@ -253,7 +278,8 @@ export class NodeLimits {
 
   private mayManage(serverId: string): Response | null {
     if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
-    if (this.get().allowManage !== true) return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
+    // Die Freigabe eines eigenen Servers schliesst seine Verwaltung ein
+    if (this.get().allowManage !== true && !this.shared(serverId)) return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
     return null;
   }
 
@@ -277,9 +303,10 @@ export class NodeLimits {
     }
     const verb = request.method.toUpperCase();
     if ((sub === 'files/content' && verb === 'PUT') || (sub === 'backups' && verb === 'POST')) {
-      const full = await this.diskFull();
+      const full = this.shared(serverId) ? null : await this.diskFull();
       if (full) return full;
     }
+    if (target.resources && this.shared(serverId)) return refuse('Grenzen eines freigegebenen Servers stellt man am Zusatzrechner ein.', 'shared_server');
     if (target.resources) return this.exclusive(async () => this.checkResources(serverId, target.body) ?? run());
     if (!target.slow) return run();
     const done = run();
