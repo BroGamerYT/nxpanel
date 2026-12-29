@@ -208,5 +208,6 @@
     "stop": {
       "timeout_seconds": 60
     }
-  }
+  },
+  "version_detect": {"console": true, "file": "AbioticFactor/Saved/Logs/AbioticFactor.log", "regex": "Game version is ([0-9]+(?:\\.[0-9]+)+)"}
 }

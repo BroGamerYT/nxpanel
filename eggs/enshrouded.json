@@ -241,5 +241,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"console": true, "file": "logs/enshrouded_server.log", "regex": "Game Version \\(SVN\\): ([0-9]+)"}
 }

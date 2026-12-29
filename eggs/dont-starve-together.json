@@ -303,5 +303,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"console": true, "regex": "Don't Starve Together: ([0-9]+)"}
 }

@@ -379,5 +379,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"console": true, "regex": "Creating game instance\\(ArmaReforgerScripted\\), version ([0-9]+(?:\\.[0-9]+)+)"}
 }
