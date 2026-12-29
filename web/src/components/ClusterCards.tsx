@@ -146,6 +146,25 @@ export function ClusterNodesCard() {
   );
 }
 
+/** Arbeitsspeicher in GB eingeben, gespeichert wird in MB. */
+function GbInput({ id, mb, onChange }: { id: string; mb: number; onChange: (mb: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <Input
+      id={id}
+      type="number"
+      min={0}
+      step={0.5}
+      value={text ?? Math.round((mb / 1024) * 100) / 100}
+      onChange={(e) => {
+        setText(e.target.value);
+        if (e.target.value !== '') onChange(Math.max(0, Math.round(Number(e.target.value) * 1024)));
+      }}
+      onBlur={() => setText(null)}
+    />
+  );
+}
+
 function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits) => void }) {
   const eggs = useQuery({ queryKey: ['eggs'], queryFn: () => api<{ eggs: { id: string; name: string }[] }>('/eggs') });
   const all = value.eggs === '*';
@@ -155,7 +174,7 @@ function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <Field label={t('cluster.maxRam')} htmlFor="cluster-max-ram">
-          <Input id="cluster-max-ram" type="number" min={0} step={0.5} value={Math.round((value.maxRamMb / 1024) * 100) / 100} onChange={(e) => onChange({ ...value, maxRamMb: Math.max(0, Math.round((Number(e.target.value) || 0) * 1024)) })} />
+          <GbInput id="cluster-max-ram" mb={value.maxRamMb} onChange={(maxRamMb) => onChange({ ...value, maxRamMb })} />
         </Field>
         <Field label={t('cluster.maxCpu')} htmlFor="cluster-max-cpu" hint={t('cluster.maxCpuHint')}>
           <Input id="cluster-max-cpu" type="number" min={0} step={50} value={value.maxCpuPercent} onChange={(e) => onChange({ ...value, maxCpuPercent: number(e.target.value) })} />
@@ -223,7 +242,7 @@ function LimitsEditor() {
       <div>
         <h3 className="text-sm font-medium">{t('cluster.limitsTitle')}</h3>
         <p className="text-sm text-dim">{t('cluster.limitsIntro')}</p>
-        <p className="text-xs text-dim mt-1">{t('cluster.usage', { servers: usage.servers, ram: usage.ramMb, cpu: usage.cpuPercent })}</p>
+        <p className="text-xs text-dim mt-1">{t('cluster.usage', { servers: usage.servers, ram: Math.round((usage.ramMb / 1024) * 10) / 10, cpu: usage.cpuPercent })}</p>
       </div>
       {!canEnforce && <ErrorBox>{t('cluster.cannotEnforce')}</ErrorBox>}
       {nothing && !draft && <p className="text-sm text-amber">{t('cluster.nothingOffered')}</p>}

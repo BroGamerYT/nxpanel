@@ -816,7 +816,7 @@
     "allGames": "Allow all games",
     "limitsTitle": "What this machine offers",
     "limitsIntro": "The master cannot start anything beyond this and only sees the servers it created itself. A change does not stop running servers.",
-    "usage": "Created by the cluster: {servers} servers, {ram} MB, {cpu} % CPU",
+    "usage": "Created by the cluster: {servers} servers, {ram} GB, {cpu} % CPU",
     "saveLimits": "Save limits",
     "nothingOffered": "Nothing is offered right now: the master cannot create a server here.",
     "cannotEnforce": "This machine cannot limit memory and CPU, so it does not accept servers from the cluster.",

@@ -16,7 +16,7 @@ import { DashboardSidebar } from '../components/DashboardSidebar';
 import { Button, ErrorBox, Input, Led, Select, Spinner, StatusLabel } from '../components/ui';
 import { t } from '../lib/i18n';
 import { Tooltip } from '../components/Tooltip';
-import { RemoteServerList, useRemoteHosts } from '../components/RemoteServerList';
+import { RemoteServerList, RemoteTiles, useRemoteHosts } from '../components/RemoteServerList';
 import { ClusterOverview } from '../components/ClusterOverview';
 
 /**
@@ -248,7 +248,7 @@ export function ServerList() {
             </div>
           )}
 
-          {shown.length > 0 && view === 'tiles' && (
+          {(shown.length > 0 || remoteHosts.length > 0) && view === 'tiles' && (
             <ul className={`grid gap-3.5 ${sidebarOpen ? 'sm:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'}`}>
               {shown.map((s) => (
                 <li key={s.id}>
@@ -262,6 +262,7 @@ export function ServerList() {
                   />
                 </li>
               ))}
+              <RemoteTiles hosts={remoteHosts} filter={{ q, status: statusFilter, game, tag: tagFilter }} />
             </ul>
           )}
 
@@ -400,7 +401,7 @@ export function ServerList() {
             </div>
           )}
 
-          <RemoteServerList hosts={remoteHosts} />
+          <RemoteServerList hosts={remoteHosts} notesOnly={view === 'tiles'} />
           {servers.length > 0 && shown.length === 0 && <p className="text-dim text-sm mt-3">{t('servers.noMatch')}</p>}
         </div>
 

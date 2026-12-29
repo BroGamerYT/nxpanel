@@ -10,7 +10,7 @@ function fake(joined = false, answers: string[] | null = []) {
     const route = url.replace('http://x', '');
     if (init?.method !== 'GET') calls.push(`${init?.method} ${route} ${String(init?.body ?? '')}`.trim());
     const body = route === '/core/v1/cluster/membership'
-      ? { membership: { joined: joined || init?.method === 'POST', masterUrl: 'https://haupt.example.org', state: 'connected', detail: null } }
+      ? { membership: { joined: joined || init?.method === 'POST', masterUrl: 'https://haupt.example.org', state: 'online', detail: null } }
       : route === '/api/v1/admin/cluster/nodes' ? { nodes: [node], invites: [] }
         : route === '/api/v1/admin/cluster/invites' ? { invite: { code: 'AAAA-BBBB-CCCC', expiresAt: '2026-01-01T00:00:00Z' } } : { ok: true };
     return new Response(JSON.stringify(body), { status: 200 });

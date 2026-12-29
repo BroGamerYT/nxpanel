@@ -85,7 +85,7 @@ export async function runClusterCli(command: string, args: string[], o: ClusterC
   const show = async (): Promise<void> => {
     const m = await membership();
     if (m?.joined) {
-      print(`Zusatzrechner von ${m.masterUrl}: ${m.state === 'connected' ? 'verbunden' : (m.state ?? 'unbekannt')}${m.detail ? ` (${m.detail})` : ''}`);
+      print(`Zusatzrechner von ${m.masterUrl}: ${m.state === 'online' ? 'verbunden' : (m.state ?? 'unbekannt')}${m.detail ? ` (${m.detail})` : ''}`);
       return;
     }
     const { nodes: list, invites } = await nodes();

@@ -816,7 +816,7 @@
     "allGames": "Alle Spiele erlauben",
     "limitsTitle": "Was dieser Rechner hergibt",
     "limitsIntro": "Der Master kann darüber hinaus nichts starten und sieht nur die Server, die er selbst angelegt hat. Eine Änderung beendet keine laufenden Server.",
-    "usage": "Vom Cluster angelegt: {servers} Server, {ram} MB, {cpu} % CPU",
+    "usage": "Vom Cluster angelegt: {servers} Server, {ram} GB, {cpu} % CPU",
     "saveLimits": "Grenzen speichern",
     "nothingOffered": "Zurzeit ist nichts freigegeben: Der Master kann hier keinen Server anlegen.",
     "cannotEnforce": "Dieser Rechner kann Speicher und CPU nicht begrenzen und nimmt deshalb keine Server vom Cluster an.",

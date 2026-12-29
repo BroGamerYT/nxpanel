@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Play, Square, Trash2, Terminal, Plus, Settings2 } from 'lucide-react';
+import { Play, Square, Trash2, Terminal, Plus, Settings2, Monitor } from 'lucide-react';
 import { api } from '../lib/api';
 import { STATUS } from '../lib/status';
 import type { ServerStatus } from '../lib/types';
@@ -8,6 +8,7 @@ import { t } from '../lib/i18n';
 import type { EggSummary, HostRow } from '../lib/types';
 import { Button, ErrorBox, Field, Input, Spinner } from './ui';
 import { RemoteManage } from './RemoteManage';
+import { GameCover } from './GameCover';
 
 export interface RemoteServer {
   id: string;
@@ -53,8 +54,11 @@ export function HostServers({ host }: { host: HostRow }) {
   );
 }
 
-/** Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste. */
-export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined }) {
+/**
+ * Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste.
+ * Mit `card` erscheint er als Kachel wie die eigenen Server, mit anderer Umrandung.
+ */
+export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined; card?: { egg: EggSummary | undefined } }) {
   const qc = useQueryClient();
   const [showConsole, setShowConsole] = useState(false);
   const [manage, setManage] = useState(false);
@@ -66,42 +70,80 @@ export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow;
   const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
   const installing = s.status === 'installing';
 
+  const state = installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status;
+  const buttons = (
+    <>
+      <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate(stopped ? 'start' : 'stop')}>
+        {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
+      </Button>
+      {host.type === 'tunnel' && (
+        <Button variant="quiet" onClick={() => setShowConsole((v) => !v)}>
+          <Terminal className="size-3.5" /> {t('hostServers.console')}
+        </Button>
+      )}
+      {host.type === 'tunnel' && (
+        <Button variant="quiet" aria-expanded={manage} onClick={() => setManage((v) => !v)}>
+          <Settings2 className="size-3.5" /> {t('manage.open')}
+        </Button>
+      )}
+      <Button
+        variant="quiet"
+        busy={busy}
+        disabled={!stopped}
+        title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
+        onClick={() => {
+          if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate();
+        }}
+      >
+        <Trash2 className="size-3.5" /> {t('hostServers.remove')}
+      </Button>
+    </>
+  );
+  const details = (
+    <>
+      {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
+      {s.public && <PlayerForward host={host} s={s} publicHost={publicHost} />}
+      {manage && <RemoteManage base={`/admin/hosts/${host.id}/servers/${s.id}`} name={s.name} />}
+      {showConsole && <RemoteConsole hostId={host.id} serverId={s.id} />}
+    </>
+  );
+
+  if (card) {
+    const led = STATUS[s.status as ServerStatus]?.led ?? 'bg-seam';
+    return (
+      // Offene Konsole oder Verwaltung braucht Platz: dann nimmt die Kachel die ganze Zeile
+      <li className={showConsole || manage ? 'col-span-full' : ''}>
+        <div className="h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400">
+          {!(showConsole || manage) && <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />}
+          <div className={`h-1 ${led}`} />
+          <div className="p-4 space-y-3">
+            <div className="min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-medium truncate">{s.name}</p>
+                <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300">
+                  <Monitor className="size-3" aria-hidden /> {host.name}
+                </span>
+              </div>
+              <p className="text-xs text-dim mt-1">{state} · {card.egg?.name ?? s.game}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">{buttons}</div>
+            {details}
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="flex-1 min-w-40">
           {s.name} {badge && <span className="rounded border border-seam bg-rack-2 px-1.5 py-0.5 text-xs text-dim">{badge}</span>}{' '}
-          <span className="text-dim text-xs">{s.game} · {installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status}</span>
+          <span className="text-dim text-xs">{s.game} · {state}</span>
         </span>
-        <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate(stopped ? 'start' : 'stop')}>
-          {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
-        </Button>
-        {host.type === 'tunnel' && (
-          <Button variant="quiet" onClick={() => setShowConsole((v) => !v)}>
-            <Terminal className="size-3.5" /> {t('hostServers.console')}
-          </Button>
-        )}
-        {host.type === 'tunnel' && (
-          <Button variant="quiet" aria-expanded={manage} onClick={() => setManage((v) => !v)}>
-            <Settings2 className="size-3.5" /> {t('manage.open')}
-          </Button>
-        )}
-        <Button
-          variant="quiet"
-          busy={busy}
-          disabled={!stopped}
-          title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
-          onClick={() => {
-            if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate();
-          }}
-        >
-          <Trash2 className="size-3.5" /> {t('hostServers.remove')}
-        </Button>
+        {buttons}
       </div>
-      {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
-      {s.public && <PlayerForward host={host} s={s} publicHost={publicHost} />}
-      {manage && <RemoteManage base={`/admin/hosts/${host.id}/servers/${s.id}`} name={s.name} />}
-      {showConsole && <RemoteConsole hostId={host.id} serverId={s.id} />}
+      {details}
     </div>
   );
 }

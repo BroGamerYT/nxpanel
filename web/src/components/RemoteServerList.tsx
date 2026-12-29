@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { t } from '../lib/i18n';
-import type { HostRow } from '../lib/types';
+import type { EggSummary, HostRow } from '../lib/types';
 import { RemoteServerRow, useHostServers } from './HostServers';
 import { ErrorBox } from './ui';
 
@@ -20,8 +20,10 @@ export function useRemoteHosts(enabled: boolean): HostRow[] {
  * Server auf anderen Rechnern, unter der eigenen Liste. Bewusst getrennt: dieselbe Kennung kann es hier und dort geben,
  * und ein nicht erreichbarer Knoten darf die eigene Liste nicht aufhalten - deshalb je Rechner eine eigene Abfrage.
  */
-export function RemoteServerList({ hosts }: { hosts: HostRow[] }) {
+export function RemoteServerList({ hosts, notesOnly = false }: { hosts: HostRow[]; notesOnly?: boolean }) {
   if (!hosts.length) return null;
+  // In der Kachelansicht stehen die Server schon oben im Raster: hier nur, was sonst fehlen wuerde
+  if (notesOnly) return <div className="mt-4 space-y-1">{hosts.map((h) => <HostNote key={h.id} host={h} />)}</div>;
   return (
     <section className="mt-8 space-y-3" aria-label={t('remoteServers.title')}>
       <h2 className="text-sm font-semibold text-dim">{t('remoteServers.title')}</h2>
@@ -30,6 +32,39 @@ export function RemoteServerList({ hosts }: { hosts: HostRow[] }) {
       </div>
     </section>
   );
+}
+
+export interface RemoteFilter { q: string; status: string; game: string; tag: string }
+
+/** Die Server anderer Rechner als Kacheln - gehoert in das Raster der eigenen Server. */
+export function RemoteTiles({ hosts, filter }: { hosts: HostRow[]; filter: RemoteFilter }) {
+  const eggs = useQuery({ queryKey: ['eggs'], queryFn: () => api<{ eggs: EggSummary[] }>('/eggs'), enabled: hosts.length > 0 });
+  return <>{hosts.map((h) => <HostTiles key={h.id} host={h} filter={filter} eggs={eggs.data?.eggs ?? []} />)}</>;
+}
+
+function HostTiles({ host, filter, eggs }: { host: HostRow; filter: RemoteFilter; eggs: EggSummary[] }) {
+  const list = useHostServers(host.id);
+  // Schlagworte gibt es nur bei eigenen Servern
+  if (host.status !== 'online' || filter.tag !== 'alle') return null;
+  const q = filter.q.toLowerCase();
+  return (
+    <>
+      {list.data?.servers.map((s) => {
+        const egg = eggs.find((e) => e.id === s.game || e.name === s.game);
+        const fits = (filter.status === 'alle' || s.status === filter.status)
+          && (filter.game === 'alle' || (egg?.name ?? s.game) === filter.game)
+          && (!q || `${s.name} ${egg?.name ?? s.game} ${host.name}`.toLowerCase().includes(q));
+        return fits ? <RemoteServerRow key={s.id} host={host} s={s} publicHost={list.data?.publicHost} card={{ egg }} /> : null;
+      })}
+    </>
+  );
+}
+
+function HostNote({ host }: { host: HostRow }) {
+  const list = useHostServers(host.id);
+  if (host.status !== 'online') return <p className="text-sm text-dim">{t('remoteServers.offline', { name: host.name })}</p>;
+  if (list.error) return <ErrorBox>{host.name}: {(list.error as Error).message}</ErrorBox>;
+  return list.data?.servers.length === 0 ? <p className="text-sm text-dim">{t('remoteServers.none', { name: host.name })}</p> : null;
 }
 
 function HostGroup({ host }: { host: HostRow }) {
