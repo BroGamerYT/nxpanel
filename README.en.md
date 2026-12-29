@@ -85,7 +85,7 @@ You can then pick the machine when creating a server; the start page shows avail
 
 - The shown ports must be open in the firewall and router of the main machine (port range from the network settings).
 - UDP (ARK, TeamSpeak and many Steam games) is a separate, **experimental** option: latency under packet loss has not been measured yet.
-- The game server sees all players with the same address, so an IP ban would hit everyone.
+- The game server sees all players with the same address, so an IP ban would hit everyone. For Minecraft (Paper/Spigot), set `connection-throttle: -1` in `bukkit.yml`, otherwise players joining in quick succession are rejected.
 - Only game, voice and query ports are shared, never RCON or web panels.
 
 **Files, backups and settings** of such a server can be managed from the main machine (**Manage**) if the additional machine allows it (checkbox when joining / in its share settings, or `sudo nexuscore freigabe --verwaltung an`). Without container isolation, whoever may write files can run programs on that machine.

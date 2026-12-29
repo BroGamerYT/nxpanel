@@ -85,7 +85,7 @@ Danach wählst du beim Anlegen den Rechner aus; die Startseite zeigt Erreichbark
 
 - Am Hauptrechner müssen die angezeigten Ports in Firewall und Router offen sein (Portbereich aus den Netzwerk-Einstellungen).
 - UDP (ARK, TeamSpeak und viele Steam-Spiele) ist ein eigener Haken und **experimentell**: die Verzögerung bei Paketverlust ist noch nicht gemessen.
-- Der Spielserver sieht alle Spieler mit derselben Adresse. Eine IP-Sperre träfe deshalb alle.
+- Der Spielserver sieht alle Spieler mit derselben Adresse. Eine IP-Sperre träfe deshalb alle. Bei Minecraft (Paper/Spigot) kurz hintereinander beitretende Spieler werden sonst abgewiesen („Connection throttled“): in `bukkit.yml` `connection-throttle: -1` setzen.
 - Freigegeben werden nur Spiel-, Sprach- und Abfrage-Ports, nie RCON oder Web-Oberflächen.
 
 **Dateien, Backups und Einstellungen** eines Servers auf dem Zusatzrechner verwaltest du am Hauptrechner über **„Verwalten“**. Dafür muss der Zusatzrechner das erlauben (Haken beim Beitritt bzw. in der Freigabe, oder `sudo nexuscore freigabe --verwaltung an`). Ohne Container kann, wer Dateien schreiben darf, auf diesem Rechner Programme ausführen.
