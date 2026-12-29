@@ -108,6 +108,7 @@ export function registerOverviewRoutes(ctx: ApiContext): void {
         diskTotalMb: Math.round(sys.diskTotalGb * 1024),
         diskUsedMb: Math.round((sys.diskTotalGb - sys.diskFreeGb) * 1024),
         uptimeS: Math.round(os.uptime()),
+        coreUptimeS: Math.round(process.uptime()),
         assigned: {
           ramMb: configs.reduce((acc, c) => acc + (c.maxMemoryMb ?? 2048), 0),
           cpuPercent: configs.length * 100,

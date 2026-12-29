@@ -31,9 +31,9 @@ interface Row {
   startedAt?: string | null;
 }
 
-interface Load { perServer?: Record<string, { cpuPercent: number; memMb: number }>; diskUsed?: Record<string, number> }
+interface Load { host?: { hostname: string; cpuPercent: number | null; coreUptimeS?: number } | null; perServer?: Record<string, { cpuPercent: number; memMb: number }>; diskUsed?: Record<string, number> }
 interface Host { id: string; name: string; type: string; address: string | null; status: string; cpuPercent: number; ramUsedMb: number; ramTotalMb: number; diskUsedMb: number; diskTotalMb: number; servers: number }
-interface Node { nodeId: string; name: string; online: boolean; rttMs: number | null; coreVersion: string | null }
+interface Node { nodeId: string; name: string; online: boolean; rttMs: number | null; coreVersion: string | null; connectedAt?: string | null }
 
 /** Spalten auf gleiche Breite; die Kopfzeile wird unterstrichen. */
 export function table(head: string[], rows: string[][], color = false): string[] {
@@ -132,20 +132,26 @@ export async function runServerCli(command: string, args: string[], o: ServerCli
     for (const line of table(['Server', 'Kennung', 'Rechner', 'Status', 'CPU', 'RAM', 'Speicher', 'Laufzeit', 'Port'], rows, o.color)) print(line);
   };
 
-  const machineTable = async (nodes: Node[]): Promise<void> => {
+  // Zuerst dieser Core selbst, darunter die Zusatzrechner
+  const machineTable = async (nodes: Node[], version: string, role: string): Promise<void> => {
+    const { host } = (await optional<Load>('/api/v1/dashboard')) as Load;
     const { hosts = [] } = await optional<{ hosts: Host[] }>('/api/v1/admin/hosts');
-    const rows = nodes.map((n) => {
+    const usage = (h: Host | undefined): string[] =>
+      h ? [`${Math.round(h.cpuPercent)} %`, `${gb(h.ramUsedMb)} / ${gb(h.ramTotalMb)}`, `${gb(h.diskUsedMb)} / ${gb(h.diskTotalMb)}`] : ['-', '-', '-'];
+    const local = hosts.find((h) => h.type === 'local');
+    const rows = [[
+      `${local?.name ?? host?.hostname ?? 'dieser Rechner'}`, role, 'an', '-', ...usage(local),
+      host?.coreUptimeS !== undefined ? duration(new Date(Date.now() - host.coreUptimeS * 1000).toISOString()) : '-',
+      local ? String(local.servers) : '-', version,
+    ]];
+    for (const n of nodes) {
       const h = hosts.find((x) => x.address === `tunnel://${n.nodeId}`);
-      const up = n.online && h;
-      return [
-        h?.name ?? n.name, n.online ? 'an' : 'aus', n.online && n.rttMs !== null ? `${n.rttMs} ms` : '-',
-        up ? `${Math.round(h.cpuPercent)} %` : '-',
-        up ? `${gb(h.ramUsedMb)} / ${gb(h.ramTotalMb)}` : '-',
-        up ? `${gb(h.diskUsedMb)} / ${gb(h.diskTotalMb)}` : '-',
-        up ? String(h.servers) : '-', n.coreVersion ?? '-',
-      ];
-    });
-    for (const line of table(['Zusatzrechner', 'Status', 'Antwort', 'CPU', 'RAM', 'Speicher', 'Server', 'Version'], rows, o.color)) print(line);
+      rows.push([
+        h?.name ?? n.name, 'Zusatzrechner', n.online ? 'an' : 'aus', n.online && n.rttMs !== null ? `${n.rttMs} ms` : '-',
+        ...usage(n.online ? h : undefined), n.online ? duration(n.connectedAt) : '-', n.online && h ? String(h.servers) : '-', n.coreVersion ?? '-',
+      ]);
+    }
+    for (const line of table(['Core', 'Rolle', 'Status', 'Antwort', 'CPU', 'RAM', 'Speicher', 'Laufzeit', 'Server', 'Version'], rows, o.color)) print(line);
   };
 
   try {
@@ -163,11 +169,10 @@ export async function runServerCli(command: string, args: string[], o: ServerCli
       for (const s of servers) count.set(s.status, (count.get(s.status) ?? 0) + 1);
       print(`Server: ${servers.length}${servers.length ? ` (${[...count].map(([k, n]) => `${n} ${STATUS[k] ?? k}`).join(', ')})` : ''}`);
       print('');
+      const role = membership?.joined ? 'Zusatzrechner' : nodes?.length ? 'Hauptrechner' : 'Core';
+      await machineTable(membership?.joined ? [] : (nodes ?? []), about.current, role);
+      print('');
       await serverTable(servers);
-      if (!membership?.joined && nodes?.length) {
-        print('');
-        await machineTable(nodes);
-      }
       return 0;
     }
     if (command === 'servers' || command === 'list') {
