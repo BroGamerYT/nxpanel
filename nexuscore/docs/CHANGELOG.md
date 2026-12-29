@@ -5,9 +5,13 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ## [0.3.59] – 2026-12-29 – Rechner koppeln von der Konsole
 
 ### Neu
-- `nexuscore einladen`, `koppeln`, `entkoppeln` und `cluster` (auch als `nxp`). Unter Windows im Installationsordner als `.\nexuscore.exe <Befehl>`; das setzt ein gesetztes `NEXUSCORE_TOKEN` voraus, das die MSI noch nicht selbst anlegt.
+- `nexuscore einladen`, `koppeln`, `entkoppeln` und `cluster` (auch als `nxp`). Unter Windows in einem Administrator-Terminal als `& 'C:\Program Files\NexusCore\nexuscore.exe' <Befehl>`.
 - Server auf anderen Rechnern erscheinen in der Kachelansicht als Karten neben den eigenen, mit blauem Rahmen und Rechnername.
 - Arbeitsspeicher für den Cluster wird in der Oberfläche in GB angegeben (Pfeiltasten in 0,5-GB-Schritten).
+
+### Behoben
+- Windows: ohne eigenes `NEXUSCORE_TOKEN` legt der Core eines an (nur für System und Administratoren lesbar). Damit kann eine frische MSI-Installation einem Cluster beitreten.
+- Windows: kein Demo-Server mehr. Er entsteht nur noch bei ausdrücklich gesetztem `NEXUSCORE_MODE=test`; ein vorhandener lässt sich löschen und kommt nicht wieder.
 
 ## [0.3.58] – 2026-12-29 – Zusatzrechner vom Hauptrechner aus nutzen
 

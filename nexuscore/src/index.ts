@@ -1,4 +1,5 @@
 import os from 'node:os';
+import path from 'node:path';
 import { config } from './config/index.js';
 import { logger } from './logger.js';
 import { MockDriver } from './drivers/mock-driver.js';
@@ -11,6 +12,7 @@ import { currentPairingPin, tokenFingerprint } from './protocol/security.js';
 import { createMasterTunnel } from './tunnel/access.js';
 import { limitsPolicy } from './tunnel/limits.js';
 import { watchServiceStdin } from './system/service-mode.js';
+import { ensureLocalToken, readLocalToken } from './system/local-token.js';
 import { applyPendingRestore } from './backups/core-backup.js';
 import { ServerRegistry, RegistryCorruptError } from './store/registry.js';
 import { DatabaseCorruptError } from './store/database.js';
@@ -72,6 +74,15 @@ async function main(): Promise<void> {
     'NexusCore Host Daemon startet',
   );
 
+  // Ohne Token aus der Umgebung (Windows-MSI) ein eigenes anlegen: sonst kein Cluster und keine Konsolenbefehle
+  if (!config.token && !config.allowInsecureAuth) {
+    try {
+      config.token = ensureLocalToken(config.dataDir);
+    } catch (err) {
+      logger.warn({ err }, 'Eigenes Zugriffstoken konnte nicht sicher angelegt werden');
+    }
+  }
+
   const bus = new EventBus();
   const driver = pickDriver();
   await driver.initialize();
@@ -121,9 +132,10 @@ async function main(): Promise<void> {
     }
   }
 
-  // Im Testmodus gibt es immer eine Beispiel-Instanz, damit /core/v1/servers
+  // Im ausdruecklich gesetzten Testmodus gibt es immer eine Beispiel-Instanz, damit /core/v1/servers
   // nicht leer ist und der Smoke-Test etwas zum Starten hat.
-  if (config.mode === 'test' && !registry.get('test-minecraft-01')) {
+  // Nicht schon beim Standardwert: die Windows-Installation setzt keinen Modus und bekaeme sonst einen Demo-Server
+  if (process.env.NEXUSCORE_MODE === 'test' && !registry.get('test-minecraft-01')) {
     // Ein Objekt fuer Treiber und Registry - frueher wurden zwei getrennt
     // aufgebaute Kopien registriert.
     const testInstance: ServerInstanceConfig = {
@@ -210,6 +222,10 @@ async function main(): Promise<void> {
 }
 
 const repairCommand = process.argv[2];
+// Konsolenbefehle brauchen dasselbe Token wie der laufende Core; die .exe findet es auch ausserhalb ihres Ordners
+if (repairCommand && !config.token) {
+  config.token = readLocalToken([config.dataDir, path.join(path.dirname(process.execPath), 'data')], (file) => console.error(`Kein Zugriff auf ${file}: bitte das Terminal als Administrator öffnen.`));
+}
 if (repairCommand === 'backups' || repairCommand === 'restore') {
   void import('./cli-repair.js').then(async (m) => process.exit(await m.runRepairCli(repairCommand, process.argv[3])));
 } else if (repairCommand === 'freigabe') {
