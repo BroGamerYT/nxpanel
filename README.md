@@ -42,6 +42,25 @@
 
 ---
 
+## Telemetrie
+
+Standardmäßig **aus**. Sie läuft nur, wenn ein Administrator sie im Admin-Hub unter „Telemetrie“ einschaltet; dort lässt sie sich jederzeit wieder ausschalten und zeigt genau, was gesendet würde.
+
+**Wofür:** zur Unterstützung und Weiterentwicklung der Software, also um zu sehen, welche Versionen, Systeme und Spiele genutzt werden.
+
+**Was gesendet wird** (höchstens einmal am Tag):
+
+| Feld | Inhalt |
+| --- | --- |
+| `id` | zufällige Kennung, nicht aus der Hardware abgeleitet, wechselt alle 90 Tage |
+| `version`, `os`, `arch`, `runtime` | Core-Version, System, Prozessorart, Treiber |
+| `cores`, `ramGb` | grobe Stufen, z. B. „9-16“ Kerne |
+| `games` | je Spiel Anzahl Server und Laufstunden; eigene (importierte) Spiele nur als `custom` |
+
+**Nicht** gesendet werden Namen, Server- oder Rechnernamen, Pfade, Spieler oder Zugangsdaten. Beim Senden sieht der Empfänger technisch bedingt die IP-Adresse; gespeichert wird davon nur das Land. Meldungen werden nach 30 Tagen ohne neue Meldung gelöscht.
+
+**Wohin:** `https://telemetrie.brogameryt.de/v1`, änderbar oder abschaltbar mit `NEXUSCORE_TELEMETRY_URL` (leer = nie senden). Der gesamte Code dazu liegt in [`nexuscore/src/telemetry/`](nexuscore/src/telemetry/).
+
 ## 🌟 Über NexusPanel
 
 NexusPanel ist eine moderne, leichtgewichtige Gameserver-Verwaltungsplattform auf Basis von OCI-Docker-Containern. Inspiriert von Pterodactyl und AMP, kombiniert es maximale Leistung mit voller Kontrolle, moderner Benutzeroberfläche und nativer Integration für gängige Spieleserver.
