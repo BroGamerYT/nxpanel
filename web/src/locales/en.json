@@ -848,7 +848,9 @@
     "stateOffline": "not connected, retrying",
     "stateRevoked": "access revoked",
     "maxDisk": "Disk space (GB)",
-    "maxDiskHint": "Empty: no limit. Counts what is assigned to the servers; a running game can still grow beyond it."
+    "maxDiskHint": "Empty: no limit. Counts what is assigned to the servers; a running game can still grow beyond it.",
+    "allowManage": "Allow the main machine to manage",
+    "allowManageHint": "Files, backups and settings of the servers it created here. Without container isolation, anyone who can write files can run programs on this machine."
   },
   "sites": {
     "back": "Back to the admin hub",
@@ -954,5 +956,40 @@
     "off": "offline",
     "servers": "Servers: {count}",
     "notLinked": "not yet added as host"
+  },
+  "manage": {
+    "open": "Manage",
+    "files": "Files",
+    "backups": "Backups",
+    "settings": "Settings",
+    "save": "Save",
+    "saved": "Saved.",
+    "close": "Close",
+    "up": "Up one level",
+    "folderName": "Name of the new folder",
+    "newFolder": "New folder",
+    "upload": "Upload",
+    "download": "Download",
+    "rename": "Rename",
+    "renameTo": "New name",
+    "delete": "Delete",
+    "deleteConfirm": "Really delete “{name}”? This cannot be undone.",
+    "backupName": "Name (optional)",
+    "backupCreate": "Create backup",
+    "noBackups": "No backups yet.",
+    "restore": "Restore",
+    "restoreConfirm": "Restore “{name}”? The current state of the server will be overwritten.",
+    "restoreRunning": "The restore is still running on the additional machine.",
+    "status": {
+      "running": "running",
+      "failed": "failed",
+      "restoring": "restoring",
+      "completed": "done"
+    },
+    "autoRestart": "Restart after a crash",
+    "unchanged": "unchanged",
+    "on": "on",
+    "off": "off",
+    "stoppedHint": "Game settings can only be changed while the server is stopped. Empty fields stay as they are."
   }
 }

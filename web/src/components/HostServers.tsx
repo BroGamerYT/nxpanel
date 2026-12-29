@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Play, Square, Trash2, Terminal, Plus } from 'lucide-react';
+import { Play, Square, Trash2, Terminal, Plus, Settings2 } from 'lucide-react';
 import { api } from '../lib/api';
 import { STATUS } from '../lib/status';
 import type { ServerStatus } from '../lib/types';
 import { t } from '../lib/i18n';
 import type { EggSummary, HostRow } from '../lib/types';
 import { Button, ErrorBox, Field, Input, Spinner } from './ui';
+import { RemoteManage } from './RemoteManage';
 
 export interface RemoteServer {
   id: string;
@@ -56,6 +57,7 @@ export function HostServers({ host }: { host: HostRow }) {
 export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined }) {
   const qc = useQueryClient();
   const [showConsole, setShowConsole] = useState(false);
+  const [manage, setManage] = useState(false);
   const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
   const power = useMutation({ mutationFn: (action: 'start' | 'stop') => api(`/admin/hosts/${host.id}/servers/${s.id}/power`, { method: 'POST', body: { action } }), onSuccess: reload });
   const remove = useMutation({ mutationFn: () => api(`/admin/hosts/${host.id}/servers/${s.id}`, { method: 'DELETE' }), onSuccess: reload });
@@ -79,6 +81,11 @@ export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow;
             <Terminal className="size-3.5" /> {t('hostServers.console')}
           </Button>
         )}
+        {host.type === 'tunnel' && (
+          <Button variant="quiet" aria-expanded={manage} onClick={() => setManage((v) => !v)}>
+            <Settings2 className="size-3.5" /> {t('manage.open')}
+          </Button>
+        )}
         <Button
           variant="quiet"
           busy={busy}
@@ -93,6 +100,7 @@ export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow;
       </div>
       {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
       {s.public && <PlayerForward host={host} s={s} publicHost={publicHost} />}
+      {manage && <RemoteManage base={`/admin/hosts/${host.id}/servers/${s.id}`} name={s.name} />}
       {showConsole && <RemoteConsole hostId={host.id} serverId={s.id} />}
     </div>
   );

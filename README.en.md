@@ -79,7 +79,16 @@ Additional machines can be attached to a **main machine**. They dial out to it (
 2. On the additional machine: **Admin → Hosts → join a cluster** (address, code, shared games and limits).
 3. On the main machine, add the new machine **as a host**.
 
-You can then pick the machine when creating a server; the start page shows availability and load, and you can start, stop and use the console of its servers. **Players still connect directly** to the additional machine: from outside it needs a port forward for the game.
+You can then pick the machine when creating a server; the start page shows availability and load, and you can start, stop and use the console of its servers. 
+
+**Players through the main machine:** choose **share with players** on a server of an additional machine. Players then connect to the main machine; the additional machine needs no port forward.
+
+- The shown ports must be open in the firewall and router of the main machine (port range from the network settings).
+- UDP (ARK, TeamSpeak and many Steam games) is a separate, **experimental** option: latency under packet loss has not been measured yet.
+- The game server sees all players with the same address, so an IP ban would hit everyone.
+- Only game, voice and query ports are shared, never RCON or web panels.
+
+**Files, backups and settings** of such a server can be managed from the main machine (**Manage**) if the additional machine allows it (checkbox when joining / in its share settings, or `sudo nexuscore freigabe --verwaltung an`). Without container isolation, whoever may write files can run programs on that machine.
 
 ### Console commands (Linux)
 

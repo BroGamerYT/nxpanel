@@ -2,7 +2,7 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
-## [0.3.58] – 2026-12-29 – Rechner beim Anlegen wählen
+## [0.3.58] – 2026-12-29 – Zusatzrechner vom Hauptrechner aus nutzen
 
 ### Neu
 - Beim Anlegen eines Servers lässt sich der Rechner wählen. Ungeeignete sind ausgegraut mit Grund (Spiel nicht freigegeben, zu wenig RAM/CPU, nicht erreichbar). Dafür braucht auch der Knoten diese Version.
@@ -14,6 +14,8 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Konsole: farbige Ausgabe und `nexuscore help` mit allen Befehlen und Hinweisen.
 - Zusatzrechner: Speicherplatz als Freigabe einstellbar; alles auch per `nexuscore freigabe` in der Konsole.
 - Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
+- Spieler über den Hauptrechner: Server auf Zusatzrechnern lassen sich freigeben, der Zusatzrechner braucht keine Portfreigabe (TCP; UDP als experimenteller Haken). RCON und Web-Oberflächen werden nie freigegeben.
+- Dateien, Backups und Einstellungen von Servern auf Zusatzrechnern vom Hauptrechner aus. Am Zusatzrechner standardmäßig aus (`nexuscore freigabe --verwaltung an`).
 
 ### Behoben
 - Speicherplatz je Server und die Kachel „Host“ zeigten feste Platzhalterwerte (1 GB je Server, CPU 5 %, 117 von 488 GB). Jetzt wird gemessen.

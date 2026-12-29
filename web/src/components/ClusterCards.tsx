@@ -14,7 +14,7 @@ interface ClusterNode { nodeId: string; name: string; fingerprint: string; onlin
 interface Invite { id: string; name: string; expiresAt: string }
 interface Membership { joined: boolean; masterUrl: string | null; nodeId: string | null; state: string | null; detail: string | null }
 
-interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number; maxDiskMb?: number | undefined }
+interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number; maxDiskMb?: number | undefined; allowManage?: boolean | undefined }
 interface LimitsView { limits: Limits; usage: { ramMb: number; cpuPercent: number; servers: number }; canEnforce: boolean }
 const NOTHING: Limits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -185,6 +185,13 @@ function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits
           </div>
         )}
       </fieldset>
+      <label className="flex items-start gap-2 rounded-md border border-led-crash/40 bg-led-crash/10 p-3 text-sm">
+        <input type="checkbox" className="mt-0.5" checked={value.allowManage === true} onChange={(e) => onChange({ ...value, allowManage: e.target.checked })} />
+        <span>
+          {t('cluster.allowManage')}
+          <span className="block text-xs text-dim">{t('cluster.allowManageHint')}</span>
+        </span>
+      </label>
     </div>
   );
 }

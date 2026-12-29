@@ -33,8 +33,9 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [x] Vorarbeit: Tests für den Knoten-Modus, Anlegeweg unter /core/v1 (Master kann heute auf einem Knoten keine Server anlegen)
 - [x] Knoten verbindet sich ausgehend mit dem Master (WSS), Master zeigt ihn an und fragt Status über den Tunnel ab (T1: Grundgerüst, RemoteHosts, Tests und Hosts-Seite stehen)
 - [ ] Start, Stopp, Konsole und Live-Strom eines Knotens über den Tunnel (Start/Stopp und Konsolen-Schnittstelle stehen; Konsolenansicht und Live-Werte fehlen)
-- [ ] Spieler-Verkehr TCP über den Tunnel (Minecraft), mit Messung gegen direkte Verbindung
-- [ ] Spieler-Verkehr UDP über den Tunnel: Messung mit Spielverkehr, danach Entscheidung über den Weg
+- [x] Spieler-Verkehr TCP über den Hauptrechner (0.3.58); offen: Messung gegen direkte Verbindung mit echten Spielern
+- [ ] Spieler-Verkehr UDP: gebaut als experimenteller Haken (0.3.58); Messung mit 0/1/3 % Verlust, danach Entscheidung über den Weg
+- [ ] Mumble über den Hauptrechner: Egg sagt „both“, gespeichert wird nur UDP
 - [x] Einladung per Code: eigenes, widerrufbares Zugangstoken je Knoten, Fehlversuche je Herkunft zählen (0.3.41)
 - [x] Ressourcenbudget je Knoten (Obergrenze RAM/CPU) und Hinweis, was der Master auf dem Rechner ausführen darf (0.3.43)
 - [x] Server auf einem Cluster-Rechner in der Oberfläche anlegen, steuern, löschen (0.3.45)

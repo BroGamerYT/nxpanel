@@ -848,7 +848,9 @@
     "stateOffline": "nicht verbunden, neuer Versuch läuft",
     "stateRevoked": "Zugang widerrufen",
     "maxDisk": "Speicherplatz (GB)",
-    "maxDiskHint": "Leer: keine Grenze. Gezählt wird, was den Servern zugeteilt ist; ein laufendes Spiel kann darüber hinaus wachsen."
+    "maxDiskHint": "Leer: keine Grenze. Gezählt wird, was den Servern zugeteilt ist; ein laufendes Spiel kann darüber hinaus wachsen.",
+    "allowManage": "Verwaltung durch den Hauptrechner erlauben",
+    "allowManageHint": "Dateien, Backups und Einstellungen der Server, die er hier angelegt hat. Ohne Container-Abschottung gilt: Wer Dateien schreiben darf, kann auf diesem Rechner Programme ausführen."
   },
   "sites": {
     "back": "Zurück zum Admin-Hub",
@@ -954,5 +956,40 @@
     "off": "aus",
     "servers": "Server: {count}",
     "notLinked": "noch nicht als Host eingetragen"
+  },
+  "manage": {
+    "open": "Verwalten",
+    "files": "Dateien",
+    "backups": "Backups",
+    "settings": "Einstellungen",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "close": "Schließen",
+    "up": "Eine Ebene höher",
+    "folderName": "Name des neuen Ordners",
+    "newFolder": "Neuer Ordner",
+    "upload": "Hochladen",
+    "download": "Herunterladen",
+    "rename": "Umbenennen",
+    "renameTo": "Neuer Name",
+    "delete": "Löschen",
+    "deleteConfirm": "„{name}“ wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    "backupName": "Name (optional)",
+    "backupCreate": "Backup anlegen",
+    "noBackups": "Noch keine Backups.",
+    "restore": "Wiederherstellen",
+    "restoreConfirm": "„{name}“ wiederherstellen? Der jetzige Stand des Servers wird überschrieben.",
+    "restoreRunning": "Die Wiederherstellung läuft noch auf dem Zusatzrechner.",
+    "status": {
+      "running": "läuft",
+      "failed": "fehlgeschlagen",
+      "restoring": "wird wiederhergestellt",
+      "completed": "fertig"
+    },
+    "autoRestart": "Nach Absturz neu starten",
+    "unchanged": "unverändert",
+    "on": "an",
+    "off": "aus",
+    "stoppedHint": "Spiel-Einstellungen lassen sich nur ändern, wenn der Server gestoppt ist. Leere Felder bleiben, wie sie sind."
   }
 }

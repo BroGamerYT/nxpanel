@@ -20,7 +20,16 @@ Weitere Rechner lassen sich an einen **Hauptrechner** anschließen. Sie wählen 
 2. Auf dem Zusatzrechner: **Admin → Hosts → Einem Cluster beitreten** (Adresse, Code, freigegebene Spiele und Grenzen).
 3. Auf dem Hauptrechner beim neuen Rechner **Als Host eintragen** klicken.
 
-Danach wählst du beim Anlegen den Rechner aus; die Startseite zeigt Erreichbarkeit und Auslastung, und du kannst die Server dort starten, stoppen und per Konsole bedienen. **Spieler verbinden sich weiterhin direkt** mit dem Zusatzrechner: von außen braucht er eine Portfreigabe für das Spiel.
+Danach wählst du beim Anlegen den Rechner aus; die Startseite zeigt Erreichbarkeit und Auslastung, und du kannst die Server dort starten, stoppen und per Konsole bedienen.
+
+**Spieler über den Hauptrechner:** Bei einem Server auf dem Zusatzrechner **„Für Spieler freigeben“** wählen. Spieler verbinden sich dann mit der Adresse des Hauptrechners; der Zusatzrechner braucht keine Portfreigabe.
+
+- Am Hauptrechner müssen die angezeigten Ports in Firewall und Router offen sein (Portbereich aus den Netzwerk-Einstellungen).
+- UDP (ARK, TeamSpeak und viele Steam-Spiele) ist ein eigener Haken und **experimentell**: die Verzögerung bei Paketverlust ist noch nicht gemessen.
+- Der Spielserver sieht alle Spieler mit derselben Adresse. Eine IP-Sperre träfe deshalb alle.
+- Freigegeben werden nur Spiel-, Sprach- und Abfrage-Ports, nie RCON oder Web-Oberflächen.
+
+**Dateien, Backups und Einstellungen** eines Servers auf dem Zusatzrechner verwaltest du am Hauptrechner über **„Verwalten“**. Dafür muss der Zusatzrechner das erlauben (Haken beim Beitritt bzw. in der Freigabe, oder `sudo nexuscore freigabe --verwaltung an`). Ohne Container kann, wer Dateien schreiben darf, auf diesem Rechner Programme ausführen.
 
 ## Befehle in der Konsole (Linux)
 

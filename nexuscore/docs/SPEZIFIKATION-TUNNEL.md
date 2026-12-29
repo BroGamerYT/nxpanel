@@ -159,6 +159,8 @@ und Puffer. Beim Überschreiten wird der **einzelne** Strom geschlossen, nicht d
 
 ## 7. Spieler-Verkehr (Ingress)
 
+**Stand 0.3.58 (weicht vom Entwurf ab):** Jeder Spieler bekommt eine **eigene** ausgehende WSS-Verbindung des Knotens (`/core/v1/tunnel/data`, Knoten-Token und Einmal-Kennung), statt Ströme auf der Steuerleitung zu bündeln. So bremst ein voller Server weder andere Spieler noch die Lebenszeichen, und TCP regelt das Tempo selbst. Derselbe Weg überträgt Dateien und Backups. UDP läuft über dieselbe Verbindungsart und ist standardmäßig aus, bis die Messung aus 7.3 vorliegt.
+
 ### 7.1 Ports
 
 * Der Master reserviert einen eigenen Bereich für Tunnel-Spielports (aus dem vorhandenen öffentlichen Portbereich),
