@@ -68,6 +68,8 @@ describe('Not-Aus ueber die API', () => {
 
     expect((await info(EXTERNAL)).statusCode).toBe(403);
     expect((await info('127.0.0.1')).statusCode).toBe(200);
+    // ein erfundener Tunnel-Kopf oeffnet nichts
+    expect((await server.inject({ method: 'GET', url: '/core/v1/info', remoteAddress: EXTERNAL, headers: { 'x-nx-tunnel': 'erfunden' } })).statusCode).toBe(403);
     expect((await me1(other)).statusCode).toBe(401);
     expect((await me1(me)).statusCode).toBe(200);
 

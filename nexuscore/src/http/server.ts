@@ -113,12 +113,14 @@ export async function createCoreServer(
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
   // Not-Aus zuerst: gesperrte Besucher sollen nichts weiter erreichen
   const panic = new Panic(registry);
+  /** Kennzeichnet Aufrufe, die der eigene Tunnel an sich selbst stellt (nie von aussen bekannt). */
+  const tunnelSecret = crypto.randomBytes(32).toString('hex');
   const sockets = new Set<import('node:net').Socket>();
   server.addHook('onRequest', async (req, reply) => {
     const tunnel = /^\/core\/v1\/tunnel(\/data)?$/.test(req.routeOptions?.url ?? '');
     const cfg = panic.get();
     // Die Zusatzrechner haben eine eigene Anmeldung: sie trennt nur der eigene Haken
-    const refused = tunnel || req.headers['x-nx-tunnel'] !== undefined ? Boolean(cfg?.disconnectNodes) : panic.blocks(req.socket?.remoteAddress ?? '', req.headers);
+    const refused = tunnel || req.headers['x-nx-tunnel'] === tunnelSecret ? Boolean(cfg?.disconnectNodes) : panic.blocks(req.socket?.remoteAddress ?? '', req.headers);
     if (refused) return reply.status(403).send({ error: 'Not-Aus aktiv: kein Zugriff.', code: 'panic' });
     if (!tunnel && String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') {
       sockets.add(req.raw.socket);
@@ -208,8 +210,6 @@ export async function createCoreServer(
    * Der Token darf als Header oder - beim WebSocket - als Query-Parameter
    * kommen, weil der Browser beim WebSocket keine Header setzen kann.
    */
-  /** Kennzeichnet Aufrufe, die der eigene Tunnel an sich selbst stellt (nie von aussen bekannt). */
-  const tunnelSecret = crypto.randomBytes(32).toString('hex');
   const ownHeaders = (): Record<string, string> => ({ host: 'localhost', authorization: `Bearer ${config.token}`, 'x-nx-tunnel': tunnelSecret });
 
   server.addHook('onRequest', async (req, reply) => {
