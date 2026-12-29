@@ -934,6 +934,14 @@
     "none": "{name}: noch keine Server",
     "offline": "{name}: nicht erreichbar"
   },
+  "forward": {
+    "start": "Für Spieler freigeben",
+    "stop": "Freigabe beenden",
+    "udp": "auch UDP (experimentell)",
+    "address": "Adresse für Spieler:",
+    "noAddress": "Freigegeben auf Port {ports}. Am Hauptrechner ist noch keine öffentliche Adresse eingetragen (Netzwerk-Einstellungen).",
+    "hint": "Diese Ports müssen in Firewall und Router des Hauptrechners offen sein, am Zusatzrechner ist nichts nötig. Der Spielserver sieht alle Spieler mit derselben IP-Adresse – eine IP-Sperre trifft alle."
+  },
   "clusterRole": {
     "main": "Hauptrechner",
     "extra": "Zusatzrechner",

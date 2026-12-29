@@ -38,7 +38,7 @@ function HostGroup({ host }: { host: HostRow }) {
   if (host.status !== 'online') return <p className="px-3 py-2.5 text-sm text-dim">{t('remoteServers.offline', { name: host.name })}</p>;
   return (
     <div className="px-3 py-2.5 space-y-2">
-      {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} badge={host.name} />)}
+      {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} badge={host.name} publicHost={list.data?.publicHost} />)}
       {list.data?.servers.length === 0 && <p className="text-sm text-dim">{t('remoteServers.none', { name: host.name })}</p>}
       {list.error && <ErrorBox>{host.name}: {(list.error as Error).message}</ErrorBox>}
     </div>

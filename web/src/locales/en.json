@@ -934,6 +934,14 @@
     "none": "{name}: no servers yet",
     "offline": "{name}: not reachable"
   },
+  "forward": {
+    "start": "Share with players",
+    "stop": "Stop sharing",
+    "udp": "also UDP (experimental)",
+    "address": "Address for players:",
+    "noAddress": "Shared on port {ports}. The main computer has no public address configured yet (network settings).",
+    "hint": "These ports must be open in the main computer's firewall and router; the additional computer needs nothing. The game server sees all players with the same IP address – an IP ban hits everyone."
+  },
   "clusterRole": {
     "main": "Main machine",
     "extra": "Additional machine",

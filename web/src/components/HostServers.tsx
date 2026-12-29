@@ -13,10 +13,13 @@ export interface RemoteServer {
   name: string;
   game: string;
   status: string;
+  /** Nur bei Rechnern am Tunnel: oeffentliche Ports am Hauptrechner (leer = nicht freigegeben). */
+  public?: number[];
+  publicUdp?: boolean;
 }
 
 export function useHostServers(hostId: string) {
-  return useQuery({ queryKey: ['host-servers', hostId], queryFn: () => api<{ servers: RemoteServer[] }>(`/admin/hosts/${hostId}/servers`), refetchInterval: 10_000 });
+  return useQuery({ queryKey: ['host-servers', hostId], queryFn: () => api<{ publicHost?: string; servers: RemoteServer[] }>(`/admin/hosts/${hostId}/servers`), refetchInterval: 10_000 });
 }
 
 /** Server eines gekoppelten Cores oder Cluster-Knotens: auflisten, anlegen, starten, stoppen, loeschen, Konsole. */
@@ -30,7 +33,7 @@ export function HostServers({ host }: { host: HostRow }) {
     <div className="mt-4 border-t border-seam pt-3 space-y-3">
       {list.isLoading && <Spinner />}
       {list.data && list.data.servers.length === 0 && <p className="text-sm text-dim">{t('hostServers.none')}</p>}
-      {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} />)}
+      {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} publicHost={list.data.publicHost} />)}
       {list.error && <ErrorBox>{(list.error as Error).message}</ErrorBox>}
       {adding ? (
         <CreateForm
@@ -50,7 +53,7 @@ export function HostServers({ host }: { host: HostRow }) {
 }
 
 /** Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste. */
-export function RemoteServerRow({ host, s, badge }: { host: HostRow; s: RemoteServer; badge?: string }) {
+export function RemoteServerRow({ host, s, badge, publicHost }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined }) {
   const qc = useQueryClient();
   const [showConsole, setShowConsole] = useState(false);
   const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
@@ -89,7 +92,58 @@ export function RemoteServerRow({ host, s, badge }: { host: HostRow; s: RemoteSe
         </Button>
       </div>
       {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
+      {s.public && <PlayerForward host={host} s={s} publicHost={publicHost} />}
       {showConsole && <RemoteConsole hostId={host.id} serverId={s.id} />}
+    </div>
+  );
+}
+
+/** Fuer Spieler freigeben: der Hauptrechner oeffnet Ports und reicht den Verkehr durch den Tunnel an den Knoten. */
+function PlayerForward({ host, s, publicHost }: { host: HostRow; s: RemoteServer; publicHost?: string | undefined }) {
+  const qc = useQueryClient();
+  const ports = s.public ?? [];
+  const shared = ports.length > 0;
+  const [wantUdp, setWantUdp] = useState(false);
+  const udp = shared ? Boolean(s.publicUdp) : wantUdp;
+  const forward = useMutation({
+    mutationFn: (body: { enabled: boolean; udp: boolean }) => api(`/admin/hosts/${host.id}/servers/${s.id}/forward`, { method: 'POST', body }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['host-servers', host.id] }),
+  });
+  // 127.0.0.1 heisst: am Hauptrechner ist noch keine oeffentliche Adresse eingetragen
+  const known = publicHost && publicHost !== '127.0.0.1';
+
+  return (
+    <div className="space-y-1.5 text-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        {shared && (
+          <span className="text-sm">
+            {known ? (
+              <>
+                {t('forward.address')} <span className="font-mono select-all">{ports.map((p) => `${publicHost}:${p}`).join(', ')}</span>
+              </>
+            ) : (
+              t('forward.noAddress', { ports: ports.join(', ') })
+            )}
+          </span>
+        )}
+        <Button variant="quiet" busy={forward.isPending} onClick={() => forward.mutate({ enabled: !shared, udp })}>
+          {shared ? t('forward.stop') : t('forward.start')}
+        </Button>
+        <label className="flex items-center gap-1.5 text-dim">
+          <input
+            type="checkbox"
+            checked={udp}
+            disabled={forward.isPending}
+            onChange={(e) => {
+              setWantUdp(e.target.checked);
+              if (shared) forward.mutate({ enabled: true, udp: e.target.checked });
+            }}
+          />
+          {t('forward.udp')}
+        </label>
+      </div>
+      {shared && <p className="text-dim">{t('forward.hint')}</p>}
+      {forward.error && <ErrorBox>{(forward.error as Error).message}</ErrorBox>}
     </div>
   );
 }
