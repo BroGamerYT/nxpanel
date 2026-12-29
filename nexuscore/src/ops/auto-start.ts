@@ -47,10 +47,21 @@ export class AutoStart {
     const { bus, driver } = this.o;
     // Stopps kommen auf mehreren Wegen (Oberflaeche, Hauptrechner, Zeitplan, Not-Aus) - alle enden beim Treiber.
     // Das Beenden des Cores nutzt driver.shutdown() und zaehlt damit nicht als Stopp.
-    const { stopServer, killServer } = driver;
+    const { startServer, stopServer, killServer } = driver;
     const wrap = (run: HostDriver['stopServer']): HostDriver['stopServer'] => async (id) => {
       this.want(id, false);
       return run.call(driver, id);
+    };
+    // Schon beim Start merken: die Zustandsabfrage sieht ihn erst Sekunden spaeter, ein Neustart dazwischen wuerde ihn vergessen
+    driver.startServer = async (id) => {
+      const before = this.o.registry.getSetting<boolean>(wantedKey(id)) ?? false;
+      this.want(id, true);
+      try {
+        return await startServer.call(driver, id);
+      } catch (err) {
+        if (!before) this.want(id, false);
+        throw err;
+      }
     };
     driver.stopServer = wrap(stopServer);
     driver.killServer = wrap(killServer);
@@ -72,6 +83,7 @@ export class AutoStart {
     });
     this.off = () => {
       offBus();
+      driver.startServer = startServer;
       driver.stopServer = stopServer;
       driver.killServer = killServer;
     };

@@ -29,7 +29,7 @@ describe('Autostart nach Neustart des Rechners', () => {
       set(id, 'offline');
       return { id, status: 'offline' as const };
     };
-    const driver = { listServers: async () => [...status].map(([id, s]) => ({ id, status: s })), stopServer: end, killServer: end } as unknown as HostDriver;
+    const driver = { listServers: async () => [...status].map(([id, s]) => ({ id, status: s })), startServer: async (id: string) => { if (id === 'kaputt') throw new Error('nein'); return { id, status: 'running' as const }; }, stopServer: end, killServer: end } as unknown as HostDriver;
     current = new AutoStart({
       registry, bus, driver, times: { delay: 5, pause: 1, retry: 5, grace: 40 },
       start: async (id) => {
@@ -93,6 +93,20 @@ describe('Autostart nach Neustart des Rechners', () => {
     expect(registry.getSetting(wantedKey('konsole'))).toBe(false);
     boot();
     await vi.waitFor(() => expect(started).toEqual(['herunter', 'absturz']));
+  });
+
+  it('merkt sich den Start sofort, nicht erst bei der naechsten Zustandsabfrage', async () => {
+    for (const id of ['gerade', 'gestoppt', 'kaputt']) await add(id);
+    const driver = boot();
+    await driver.startServer('gerade');
+    await driver.startServer('gestoppt');
+    await driver.stopServer('gestoppt');
+    await expect(driver.startServer('kaputt')).rejects.toThrow('nein');
+    current!.stop();
+    boot();
+    await vi.waitFor(() => expect(started).toEqual(['gerade']));
+    await sleep(60);
+    expect(started).toEqual(['gerade']);
   });
 
   it('versucht es nach einem Fehler noch einmal, aber nicht endlos', async () => {
