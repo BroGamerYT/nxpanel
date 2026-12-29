@@ -115,6 +115,14 @@
       <RegistryValue Root="HKCU" Key="Software\NexusPanel\NexusCore" Name="desktopShortcut" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
+    <!-- Nur beim Deinstallieren, nicht beim Update: Firewall-Freigaben der Spielserver entfernen, solange nexuscore.exe noch da ist.
+         Scheitert das, laeuft die Deinstallation trotzdem weiter. -->
+    <CustomAction Id="RemoveServerFirewallRules" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]nexuscore.exe&quot; firewall-entfernen"
+                  Execute="deferred" Impersonate="no" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="RemoveServerFirewallRules" After="StopServices" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
     <Feature Id="MainFeature" Title="NexusCore Host Daemon" Level="1">
       <ComponentGroupRef Id="ProductComponents" />
       <ComponentGroupRef Id="WebFiles" />

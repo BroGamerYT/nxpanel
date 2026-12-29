@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import type { Fetcher } from '../http/covers.js';
 import { platformFor, type PlatformInfo } from '../platform/index.js';
 import { CORE_VERSION } from '../version.js';
+import { decodeConsole } from '../system/console-text.js';
 
 /**
  * Update des Cores von GitHub: neueste Version abfragen und - unter Windows - den Installer (MSI) laden und still einspielen.
@@ -198,7 +199,7 @@ export function createWindowsRunner(options: WindowsUpdateOptions = {}): UpdateR
       await writeFile(script, text, 'utf8');
       const run = (args: string[]): Promise<void> =>
         new Promise((resolve, reject) => {
-          execFile('schtasks.exe', args, { windowsHide: true }, (err, _out, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
+          execFile('schtasks.exe', args, { windowsHide: true, encoding: 'buffer' }, (err, _out, stderr) => (err ? reject(new Error((decodeConsole(stderr) || err.message).trim())) : resolve()));
         });
       for (const args of updateTaskArgs(script, options)) await run(args);
     },

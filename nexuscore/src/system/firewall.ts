@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { platformFor } from '../platform/index.js';
+import { decodeConsole } from './console-text.js';
 
 /**
  * Windows-Firewall: eine Freigabe je Spiel-Programm (eingehend, genau diese Datei).
@@ -24,6 +25,11 @@ export interface RuleRecord {
   createdAt: string;
 }
 
+export interface CloseResult {
+  removed: string[];
+  failed: Array<{ name: string; message: string }>;
+}
+
 export class FirewallError extends Error {
   constructor(
     message: string,
@@ -37,10 +43,10 @@ export class FirewallError extends Error {
 
 const defaultRunner: Runner = (args) =>
   new Promise((resolve) => {
-    execFile('netsh', args, { windowsHide: true, timeout: 20_000, encoding: 'utf8' }, (err, stdout, stderr) => {
+    execFile('netsh', args, { windowsHide: true, timeout: 20_000, encoding: 'buffer' }, (err, stdout, stderr) => {
       const raw = (err as { code?: unknown } | null)?.code;
       const code = err ? (typeof raw === 'number' ? raw : 1) : 0;
-      resolve({ code, out: `${stdout ?? ''}${stderr ?? ''}`.trim() });
+      resolve({ code, out: `${decodeConsole(stdout)}${decodeConsole(stderr)}`.trim() });
     });
   });
 
@@ -142,11 +148,20 @@ export class FirewallManager {
    * Alle Regeln dieses Servers wieder entfernen. Wer eine Regel nicht loeschen konnte, behaelt den Eintrag in
    * der Merkliste - so geht sie nicht stillschweigend verloren.
    */
-  async closeServer(serverId: string): Promise<{ removed: string[]; failed: Array<{ name: string; message: string }> }> {
+  closeServer(serverId: string): Promise<CloseResult> {
+    return this.close((r) => r.serverId === serverId);
+  }
+
+  /** Alle Regeln, die der Core angelegt hat (Deinstallation). */
+  closeAll(): Promise<CloseResult> {
+    return this.close(() => true);
+  }
+
+  private async close(which: (r: RuleRecord) => boolean): Promise<CloseResult> {
     const removed: string[] = [];
     const failed: Array<{ name: string; message: string }> = [];
     const all = await this.records();
-    for (const rec of all.filter((r) => r.serverId === serverId)) {
+    for (const rec of all.filter(which)) {
       if (!this.available) {
         failed.push({ name: rec.name, message: 'nur unter Windows' });
         continue;

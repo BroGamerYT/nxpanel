@@ -5,6 +5,7 @@ import path from 'node:path';
 import { extractZip } from '../files/archive.js';
 import { logger } from '../logger.js';
 import { downloadFile, type FetchLike } from './download.js';
+import { ConsoleLines } from '../system/console-text.js';
 
 /**
  * SteamCMD besorgen und ein Spiel damit laden (Block B2, Teil 2).
@@ -36,19 +37,20 @@ export type SteamRunner = (exe: string, args: string[], hooks: { onLine: (line: 
 export const defaultRunner: SteamRunner = (exe, args, hooks) =>
   new Promise((resolve, reject) => {
     const proc = spawn(exe, args, { cwd: path.dirname(exe), windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let carry = '';
     // SteamCMD ueberschreibt Fortschrittszeilen mit "\r" - beides als Zeilenende behandeln
-    const feed = (chunk: Buffer) => {
-      carry += chunk.toString('utf8');
-      const parts = carry.split(/\r\n|\r|\n/);
-      carry = parts.pop() ?? '';
-      for (const line of parts) if (line.trim()) hooks.onLine(line.trim());
-    };
-    proc.stdout.on('data', feed);
-    proc.stderr.on('data', feed);
+    const buffers = [proc.stdout, proc.stderr].map((stream) => {
+      const lines = new ConsoleLines({ carriageReturn: true });
+      stream.on('data', (chunk: Buffer) => {
+        for (const line of lines.push(chunk)) if (line.trim()) hooks.onLine(line.trim());
+      });
+      return lines;
+    });
     proc.on('error', reject);
     proc.on('close', (code) => {
-      if (carry.trim()) hooks.onLine(carry.trim());
+      for (const lines of buffers) {
+        const rest = lines.flush()?.trim();
+        if (rest) hooks.onLine(rest);
+      }
       resolve(code ?? -1);
     });
     hooks.signal?.addEventListener('abort', () => proc.kill(), { once: true });

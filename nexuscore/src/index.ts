@@ -230,6 +230,8 @@ if (repairCommand === 'backups' || repairCommand === 'restore') {
   void import('./cli-repair.js').then(async (m) => process.exit(await m.runRepairCli(repairCommand, process.argv[3])));
 } else if (repairCommand === 'notaus') {
   void import('./cli-panic.js').then(async (m) => process.exit(await m.runPanicCli(process.argv.slice(3))));
+} else if (repairCommand === 'firewall-entfernen') {
+  void import('./cli-firewall.js').then(async (m) => process.exit(await m.runFirewallCli()));
 } else if (repairCommand === 'freigabe') {
   void import('./cli-share.js').then(async (m) => process.exit(await m.runShareCli(process.argv.slice(3))));
 } else if (['einladen', 'koppeln', 'entkoppeln', 'cluster'].includes(repairCommand ?? '')) {

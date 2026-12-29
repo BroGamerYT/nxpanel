@@ -2,6 +2,13 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.65] - 2026-12-29
+
+### Behoben
+
+- Windows: Beim Deinstallieren entfernt der Core jetzt auch die Firewall-Freigaben, die er für Spielserver angelegt hat. Bei einem Update bleiben sie bestehen; andere Regeln fasst er nicht an. Von Hand geht es mit `nexuscore.exe firewall-entfernen`.
+- Windows: Umlaute in Meldungen von Spielen und Windows-Werkzeugen stimmen jetzt auch dann, wenn das Programm kein UTF-8 schreibt. Sonderzeichen gehen außerdem nicht mehr verloren, wenn die Ausgabe mitten im Zeichen in zwei Teilen ankommt.
+
 ## [0.3.64] - 2026-12-29
 
 ### Neu

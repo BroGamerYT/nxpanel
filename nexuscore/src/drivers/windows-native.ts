@@ -5,6 +5,8 @@ import type { HostDriver, LogSink } from './interface.js';
 import type { ServerInstanceConfig, ServerState, ServerStats } from '../types.js';
 import { findJobHelper, wrapLaunch } from './job-helper.js';
 
+import { ConsoleLines } from '../system/console-text.js';
+
 const execFileAsync = promisify(execFile);
 
 /** Haeufige Startfehler, die Windows nur als Zahl meldet. */
@@ -26,29 +28,6 @@ interface ProcessEntry {
   stopRequested: boolean;
   /** nxjob hat gemeldet, dass es das Programm nicht starten oder begrenzen konnte. */
   helperFailed?: boolean;
-}
-
-/**
- * Puffer fuer Zeilen aus einem Datenstrom.
- *
- * Prozesse schreiben nicht zeilenweise, sondern in Brocken. Der Rest einer
- * unvollstaendigen Zeile wandert deshalb in den naechsten Chunk.
- */
-class LineBuffer {
-  private rest = '';
-
-  push(chunk: string): string[] {
-    this.rest += chunk;
-    const parts = this.rest.split(/\r?\n/);
-    this.rest = parts.pop() ?? '';
-    return parts.filter((line) => line.length > 0);
-  }
-
-  flush(): string | null {
-    const rest = this.rest;
-    this.rest = '';
-    return rest.length > 0 ? rest : null;
-  }
 }
 
 /**
@@ -210,16 +189,16 @@ export class WindowsNativeDriver implements HostDriver {
     entry.state.startedAt = new Date().toISOString();
     if (child.pid !== undefined) entry.state.pid = child.pid;
 
-    const stdoutBuffer = new LineBuffer();
-    const stderrBuffer = new LineBuffer();
+    const stdoutBuffer = new ConsoleLines();
+    const stderrBuffer = new ConsoleLines();
 
     child.stdout?.on('data', (data: Buffer) => {
-      for (const line of stdoutBuffer.push(data.toString())) {
+      for (const line of stdoutBuffer.push(data)) {
         this.emit(serverId, line);
       }
     });
     child.stderr?.on('data', (data: Buffer) => {
-      for (const line of stderrBuffer.push(data.toString())) {
+      for (const line of stderrBuffer.push(data)) {
         if (this.helper && line.startsWith('[nxjob]')) entry.helperFailed = true;
         this.emit(serverId, `[STDERR] ${line}`, 'stderr');
       }
