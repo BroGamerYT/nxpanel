@@ -501,7 +501,9 @@
     "you": "You"
   },
   "settings": {
-    "autoRestart": "Auto-Start (Restart automatically up to 5× after a crash)",
+    "autoRestart": "Restart after a crash (up to 5×)",
+    "autoStart": "Start again after the machine reboots",
+    "autoStartHint": "If the server was running before the machine or NexusCore restarted, it starts again by itself. Servers you stopped yourself stay off.",
     "autoRestartHint": "Tries to restart the server up to 5 times after a crash. If it still crashes on the 5th attempt, it stays off and is shown as 'Unstartable' on the panel.",
     "game": "Game settings",
     "gameHint": "Same fields as when creating. Applies from the next start.",
@@ -518,10 +520,10 @@
     "stopFirst": "Game settings, Java version and ports can only be changed while the server is stopped. Saves are kept."
   },
   "status": {
-    "autoStartAttempt": "Auto-Start ({count}/5)",
+    "autoStartAttempt": "Restart ({count}/5)",
     "autoStartHint": "Automatically restarts the server up to 5 times on crash. After 5 failed attempts, it stays off as 'Unstartable'.",
-    "autoStartOff": "Auto-Start: Off",
-    "autoStartOn": "Auto-Start: On",
+    "autoStartOff": "Crash restart: Off",
+    "autoStartOn": "Crash restart: On",
     "crashed": "Crashed",
     "install_failed": "Installation failed",
     "installing": "Installing",

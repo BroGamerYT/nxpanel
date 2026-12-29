@@ -6,6 +6,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ### Neu
 
+- Autostart je Server (Einstellungen, standardmäßig aus): Lief ein Server vor dem Neustart des Rechners oder des Cores, startet er danach von selbst wieder. Selbst gestoppte Server bleiben aus. Der bisherige Schalter „Auto-Start“ heißt jetzt „Absturz-Neustart“, denn genau das tut er.
 - Beitrittskennung: Spiele wie The Bus finden Server nicht über IP und Port, sondern über eine Kennung (GUID). Das Panel liest sie beim Start aus der Konsole und zeigt sie statt der Adresse mit Kopierknopf, auch bei Servern auf Zusatzrechnern. Eigene Spielvorlagen nutzen dafür `join_code`. Solche Spiele verbinden sich direkt mit dem Rechner, auf dem sie laufen; das Panel nennt den Port, der dort am Router frei sein muss.
 
 ### Geändert

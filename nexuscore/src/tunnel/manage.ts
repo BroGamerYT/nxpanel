@@ -26,7 +26,7 @@ const RULES: Rule[] = [
   { method: 'DELETE', sub: new RegExp(`^backups/${BACKUP}$`), fields: [] },
   { method: 'GET', sub: /^startup$/ },
   { method: 'PATCH', sub: /^startup$/, fields: ['variables'] },
-  { method: 'PATCH', sub: /^general$/, to: '', fields: ['name', 'autoRestart'] },
+  { method: 'PATCH', sub: /^general$/, to: '', fields: ['name', 'autoRestart', 'autoStart'] },
   { method: 'PATCH', sub: /^resources$/, fields: ['ramMb', 'cpuPercent', 'diskMb'], resources: true },
 ];
 

@@ -501,7 +501,9 @@
     "you": "Du"
   },
   "settings": {
-    "autoRestart": "Auto-Start (Nach Absturz bis zu 5× automatisch neu starten)",
+    "autoRestart": "Nach einem Absturz neu starten (bis zu 5×)",
+    "autoStart": "Autostart nach Neustart des Rechners",
+    "autoStartHint": "Lief der Server, bevor der Rechner oder NexusCore neu gestartet wurde, startet er danach von selbst wieder. Selbst gestoppte Server bleiben aus.",
     "autoRestartHint": "Versucht den Server bei einem Absturz bis zu 5-mal automatisch neu zu starten. Stürzt er auch beim 5. Mal ab, bleibt er aus und wird direkt am Panel als „Nicht startbar“ angezeigt.",
     "game": "Spiel-Einstellungen",
     "gameHint": "Dieselben Felder wie beim Anlegen. Gilt ab dem nächsten Start.",
@@ -518,10 +520,10 @@
     "stopFirst": "Spiel-Einstellungen, Java-Version und Ports lassen sich nur ändern, solange der Server gestoppt ist. Spielstände bleiben dabei erhalten."
   },
   "status": {
-    "autoStartAttempt": "Auto-Start ({count}/5)",
+    "autoStartAttempt": "Neustart ({count}/5)",
     "autoStartHint": "Startet den Server bei Absturz bis zu 5-mal automatisch neu. Nach 5 Fehlversuchen bleibt er als „Nicht startbar“ ausgeschaltet.",
-    "autoStartOff": "Auto-Start: Aus",
-    "autoStartOn": "Auto-Start: An",
+    "autoStartOff": "Absturz-Neustart: Aus",
+    "autoStartOn": "Absturz-Neustart: An",
     "crashed": "Abgestürzt",
     "install_failed": "Installation fehlgeschlagen",
     "installing": "Installiert",

@@ -49,6 +49,8 @@ export interface ServerMeta {
   /** Domain: Subdomain unter der Hauptdomain, eigene Domain, SRV-Eintrag. */
   /** Nach einem Absturz automatisch neu starten (siehe ops/auto-restart.ts). */
   autoRestart?: boolean;
+  /** Nach einem Neustart des Rechners wieder starten, wenn er vorher lief (siehe ops/auto-start.ts). */
+  autoStart?: boolean;
   subdomain?: string | null;
   customDomain?: string | null;
   srvRecordEnabled?: boolean;
@@ -77,6 +79,7 @@ const patchBody = z.object({
   tags: z.array(z.string().trim().min(1).max(32)).max(20).optional(),
   isFavorite: z.boolean().optional(),
   autoRestart: z.boolean().optional(),
+  autoStart: z.boolean().optional(),
   autoSleepMinutes: z.number().int().min(0).max(1440).optional(),
 });
 
@@ -191,6 +194,7 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
     if (body.data.tags) patch.tags = Array.from(new Set(body.data.tags));
     if (body.data.isFavorite !== undefined) patch.isFavorite = body.data.isFavorite;
     if (body.data.autoRestart !== undefined) patch.autoRestart = body.data.autoRestart;
+    if (body.data.autoStart !== undefined) patch.autoStart = body.data.autoStart;
     if (Object.keys(patch).length > 0) saveServerMeta(registry, c.id, patch);
 
     if (body.data.name !== undefined && body.data.name !== c.name) {
@@ -241,6 +245,7 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
     await registry.remove(c.id);
     registry.deleteSetting(metaKey(c.id));
     forgetJoinCode(registry, c.id);
+    registry.deleteSetting(`server.${c.id}.wanted`);
     registry.deleteSetting(`server.${c.id}.backup_schedule`);
     await deps.onServerDeleted?.(c.id).catch(() => {});
     return { ok: true, filesDeleted: dir !== null };

@@ -220,13 +220,14 @@ function Settings({ base, name }: { base: string; name: string }) {
   const qc = useQueryClient();
   const [newName, setNewName] = useState(name);
   const [autoRestart, setAutoRestart] = useState('');
+  const [autoStart, setAutoStart] = useState('');
   const [limits, setLimits] = useState({ ramMb: '', cpuPercent: '', diskGb: '' });
   const [changed, setChanged] = useState<Record<string, string>>({});
   const startup = useQuery({ queryKey: ['remote-startup', base], queryFn: () => api<{ variables: Variable[] }>(`${base}/manage/startup`), retry: false });
   // Nur abschicken, was wirklich ausgefuellt oder geaendert ist
   const save = useMutation({
     mutationFn: async () => {
-      const general = { ...(newName.trim() && newName.trim() !== name ? { name: newName.trim() } : {}), ...(autoRestart ? { autoRestart: autoRestart === 'on' } : {}) };
+      const general = { ...(newName.trim() && newName.trim() !== name ? { name: newName.trim() } : {}), ...(autoRestart ? { autoRestart: autoRestart === 'on' } : {}), ...(autoStart ? { autoStart: autoStart === 'on' } : {}) };
       const resources = {
         ...(limits.ramMb ? { ramMb: Number(limits.ramMb) } : {}),
         ...(limits.cpuPercent ? { cpuPercent: Number(limits.cpuPercent) } : {}),
@@ -262,6 +263,13 @@ function Settings({ base, name }: { base: string; name: string }) {
         </Field>
         <Field label={t('manage.autoRestart')}>
           <Select value={autoRestart} onChange={(e) => setAutoRestart(e.target.value)} aria-label={t('manage.autoRestart')}>
+            <option value="">{t('manage.unchanged')}</option>
+            <option value="on">{t('manage.on')}</option>
+            <option value="off">{t('manage.off')}</option>
+          </Select>
+        </Field>
+        <Field label={t('settings.autoStart')}>
+          <Select value={autoStart} onChange={(e) => setAutoStart(e.target.value)} aria-label={t('settings.autoStart')}>
             <option value="">{t('manage.unchanged')}</option>
             <option value="on">{t('manage.on')}</option>
             <option value="off">{t('manage.off')}</option>

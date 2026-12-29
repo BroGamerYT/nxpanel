@@ -304,6 +304,17 @@ function General({ detail }: { detail: ServerDetail }) {
         </label>
 )}
 
+        {server.autoStart !== undefined && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1 accent-amber size-4" checked={server.autoStart} disabled={!has('startup.update') || save.isPending}
+              onChange={(e) => save.mutate({ autoStart: e.target.checked })} />
+            <span>
+              <span className="block text-ink">{t('settings.autoStart')}</span>
+              <span className="block text-dim">{t('settings.autoStartHint')}</span>
+            </span>
+          </label>
+        )}
+
         {features.has('autosleep') && (
 <div className="rounded-lg border border-seam bg-rack/40 p-3.5 space-y-2">
           <div className="flex items-center gap-2">

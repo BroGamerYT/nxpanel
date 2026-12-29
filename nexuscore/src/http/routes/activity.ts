@@ -51,6 +51,8 @@ function describeAuditEvent(
     case 'server.power_failed': return { kind: 'power_failed', severity: 'error', summary: `Power-Aktion fehlgeschlagen${errSuffix}`, notify: true };
     case 'server.crash': return { kind: 'server_crashed', severity: 'error', summary: `Server abgestürzt${detail?.['exitCode'] != null ? ` (Code ${String(detail['exitCode'])})` : ''}`, notify: true };
     case 'server.crash_loop': return { kind: 'crash_loop', severity: 'error', summary: 'Crash-Schleife erkannt – Auto-Neustart gestoppt', notify: true };
+    case 'server.auto_start': return { kind: 'auto_start', severity: 'info', summary: 'Autostart nach Neustart des Rechners', notify: false };
+    case 'server.auto_start_failed': return { kind: 'auto_start_failed', severity: 'error', summary: `Autostart fehlgeschlagen${errSuffix}`, notify: true };
     case 'server.auto_restart': return { kind: 'auto_restart', severity: 'warn', summary: 'Automatischer Neustart nach Absturz', notify: true };
     case 'server.auto_restart_failed': return { kind: 'auto_restart_failed', severity: 'error', summary: `Auto-Neustart fehlgeschlagen${errSuffix}`, notify: true };
     case 'server.create': return { kind: 'server_created', severity: 'info', summary: 'Server angelegt' };

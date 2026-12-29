@@ -114,6 +114,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         },
         diskUsedMb: (c.workingDir ? dirSizes.get(c.workingDir)?.mb : undefined) ?? null,
         autoRestart: meta.autoRestart ?? false,
+        autoStart: meta.autoStart ?? false,
         autoSleepMinutes: 0,
         tags: meta.tags ?? [],
         isFavorite: meta.isFavorite ?? false,

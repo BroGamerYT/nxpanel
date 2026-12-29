@@ -63,6 +63,8 @@ export interface ServerDetail {
     limits: { ramMb: number; swapMb: number; cpuPercent: number; diskMb: number; bandwidthDownloadKbps: number | null; bandwidthUploadKbps: number | null };
     diskUsedMb?: number | null;
     containerLayerMb?: number | null;
+    /** Fehlt beim alten Panel: dort gibt es den Autostart nicht. */
+    autoStart?: boolean;
     autoRestart: boolean; crashCount?: number; unstartable?: boolean; autoSleepMinutes?: number; suspended: boolean; publicHost: string | null;
     ports?: Array<{ port: number; protocol: string; ref: string | null; is_primary: boolean }>;
     joinCode?: string | null;

@@ -86,6 +86,7 @@ interface Detail {
   ports: Array<{ port: number; protocol: string }>;
   limits: { ramMb: number; cpuPercent: number };
   autoRestart: boolean;
+  autoStart?: boolean;
 }
 
 export async function runServerCli(command: string, args: string[], o: ServerCliOptions = defaults()): Promise<number> {
@@ -203,6 +204,7 @@ export async function runServerCli(command: string, args: string[], o: ServerCli
       print(`Ports:     ${d.ports.map((p) => `${p.port}/${p.protocol}`).join(', ') || '-'}`);
       print(`Grenzen:   ${d.limits.ramMb} MB RAM, ${d.limits.cpuPercent} % CPU`);
       print(`Neustart bei Absturz: ${d.autoRestart ? 'an' : 'aus'}`);
+      print(`Autostart nach Rechner-Neustart: ${d.autoStart ? 'an' : 'aus'}`);
     } else if (command === 'update') {
       await call(`${path}/update-game`, 'POST', {});
       print(`${server.name}: Update gestartet (mit Sicherung). Der Fortschritt steht im Panel in der Konsole des Servers.`);

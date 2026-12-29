@@ -68,6 +68,7 @@ import { CoreBackups } from '../../backups/core-backup.js';
 import { registerStorageTargetRoutes } from './storage-targets.js';
 import { registerDnsRoutes } from './dns.js';
 import { AutoRestart } from '../../ops/auto-restart.js';
+import { AutoStart } from '../../ops/auto-start.js';
 import { RemoteHosts } from '../../hosts/remote.js';
 import { tokenFingerprint } from '../../protocol/security.js';
 import { registerSteamAccountRoutes } from './steam-accounts.js';
@@ -236,6 +237,7 @@ export function registerApiV1Routes(
     start: (id) => power.start(id),
     isCrashed: async (id) => (await stateOf(id))?.status === 'error',
   });
+  const autoStart = new AutoStart({ registry, bus, driver, start: (id) => power.start(id) });
   const scheduler = new Scheduler(registry, {
     restart: async (id) => void (await power.restart(id)),
     command: (id, line) => power.command(id, line),
@@ -254,6 +256,7 @@ export function registerApiV1Routes(
     discord.start();
     dns.start();
     autoRestart.start();
+    autoStart.start();
     remoteHosts.start();
     gaming.start();
     server.addHook('onClose', async () => {
@@ -261,6 +264,7 @@ export function registerApiV1Routes(
       discord.stop();
       dns.stop();
       autoRestart.stop();
+      autoStart.stop();
       remoteHosts.stop();
       scheduler.stop();
       backups.stop();
