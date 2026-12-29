@@ -4,6 +4,7 @@ set -euo pipefail
 case "${1:-}" in
   version|update|reset-password|backups|restore|list|servers|status|start|stop|restart|kill|delete) ;;
   *)
+    echo "Kurzform: sudo nxp ... (dasselbe wie sudo nexuscore ...)"
     echo "Aufruf:  sudo nexuscore version"
     echo "         sudo nexuscore update                      (Core)"
     echo "         sudo nexuscore list                        (alle Spielserver)"

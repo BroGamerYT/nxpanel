@@ -89,6 +89,12 @@ run install -m 0755 "$HERE/apply-update.sh" "$APP_DIR/deploy/apply-update.sh"
 run chown -R root:root "$APP_DIR"
 # Konsolenbefehl: sudo nexuscore reset-password [Benutzer] | backups | restore <Kennung>
 run install -m 0755 "$HERE/nexuscore-cli.sh" /usr/local/bin/nexuscore
+# Kurzform "nxp" - ein fremdes Programm dieses Namens wird nicht ueberschrieben
+if [ -L /usr/local/bin/nxp ] || ! command -v nxp >/dev/null 2>&1; then
+  run ln -sfn nexuscore /usr/local/bin/nxp
+else
+  warn "Es gibt schon einen Befehl 'nxp' - die Kurzform wird nicht angelegt."
+fi
 run install -d -m 0750 -o nexuscore -g nexuscore "$DATA_DIR/updates"
 
 # --- Einstellungen ---------------------------------------------------------------------------------------------

@@ -28,6 +28,8 @@ Gefragt wird unter anderem nach dem Benutzernamen des Administrators (ohne Einga
 
 ## Befehle in der Konsole (Linux)
 
+Statt `nexuscore` geht auch kurz `nxp`, z. B. `sudo nxp list`.
+
 ```bash
 sudo nexuscore version                      # Version und ob es ein Update gibt
 sudo nexuscore update                       # Core aktualisieren
