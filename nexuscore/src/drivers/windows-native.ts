@@ -55,6 +55,15 @@ class LineBuffer {
  * erzwungen beendet. Ein echter "sanfter" Stopp (z. B. ueber die Konsole des
  * Spiels) ist derzeit nicht moeglich und wird nirgends vorgetaeuscht.
  */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class WindowsNativeDriver implements HostDriver {
   readonly name = 'windows-native';
   private readonly instances = new Map<string, ProcessEntry>();
@@ -265,10 +274,10 @@ export class WindowsNativeDriver implements HostDriver {
 
     // 2) Fenster schliessen lassen, 3) hart beenden.
     this.emit(serverId, `[WindowsNative] Beende Prozessbaum ${pid} (taskkill /T)...`);
-    await this.taskkill(pid, false);
+    await this.taskkill(pid, false, serverId);
     if (!(await this.waitForExit(entry, 5000))) {
       this.emit(serverId, `[WindowsNative] Prozess reagiert nicht - breche ab (taskkill /T /F)...`);
-      await this.taskkill(pid, true);
+      await this.taskkill(pid, true, serverId);
       await this.waitForExit(entry, 3000);
     }
 
@@ -295,7 +304,7 @@ export class WindowsNativeDriver implements HostDriver {
     }
 
     this.emit(serverId, `[WindowsNative] Breche Prozessbaum ${pid} ab (taskkill /T /F)...`);
-    await this.taskkill(pid, true);
+    await this.taskkill(pid, true, serverId);
 
     entry.state.status = 'offline';
     delete entry.state.pid;
@@ -361,7 +370,7 @@ export class WindowsNativeDriver implements HostDriver {
     for (const entry of this.instances.values()) {
       const pid = entry.state.pid;
       if (pid !== undefined) {
-        await this.taskkill(pid, true);
+        await this.taskkill(pid, true, entry.config.id);
       }
     }
   }
@@ -382,16 +391,21 @@ export class WindowsNativeDriver implements HostDriver {
    * `taskkill /T` raeumt den ganzen Baum ab - ein Gameserver startet oft
    * Hilfsprozesse, die sonst als Waisen zurueckbleiben.
    */
-  private async taskkill(pid: number, force: boolean): Promise<void> {
+  private async taskkill(pid: number, force: boolean, serverId: string): Promise<void> {
     const args = ['/PID', String(pid), '/T'];
     if (force) args.push('/F');
     try {
       await execFileAsync('taskkill', args, { windowsHide: true });
     } catch (err) {
-      // Prozess schon weg - kein Fehler, das ist der Normalfall nach einem Stopp.
-      const code = (err as { code?: number }).code;
-      if (code !== 128 && code !== 1) {
-        this.emit(String(pid), `[WindowsNative] taskkill fehlgeschlagen: ${(err as Error).message}`);
+      // Ohne /F lehnt taskkill Konsolenprogramme ab, und ein schon beendeter Prozess ist auch kein Fehler
+      if (!force || !isAlive(pid)) return;
+      // taskkill braucht WMI; ist das gestoert, liefe der Server sonst ewig auf "stoppt". Direkt beenden geht ohne -
+      // endet das Hilfsprogramm nxjob, beendet sein Job-Objekt den ganzen Baum mit.
+      this.emit(serverId, `[WindowsNative] taskkill fehlgeschlagen (${(err as Error).message.split('\n')[0]}) - beende den Prozess direkt. Ist WMI gestört, hilft ein Neustart des Rechners.`);
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch (killError) {
+        this.emit(serverId, `[WindowsNative] Beenden fehlgeschlagen: ${(killError as Error).message}`);
       }
     }
   }
