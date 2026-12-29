@@ -11,6 +11,7 @@ import { runAs } from '../store/identity.js';
 import { logger } from '../logger.js';
 import { flagsFor, type AccessPolicy, type RequestActor } from '../http/authz.js';
 import { resolveInstanceDir } from '../files/instance-dir.js';
+import { diskBudget, type DiskScope } from '../files/disk-budget.js';
 import { FileAccessError, resolveEntry } from '../files/files.js';
 import type { ServerFlag } from '../auth/permissions.js';
 
@@ -161,7 +162,7 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
     let user: AccountUser | null = null;
     /** Gewuenschter Server aus dem Anmeldenamen ("benutzer.kurzid"). */
     let direct: string | null = null;
-    const files = new Map<string, { handle: fs.FileHandle; write: boolean; size: number; serverId: string }>();
+    const files = new Map<string, { handle: fs.FileHandle; write: boolean; size: number; serverId: string; scope: DiskScope; grown: number }>();
     const dirs = new Map<string, Array<{ filename: string; longname: string; attrs: ReturnType<typeof attrsOf> }>>();
     live.add(client);
 
@@ -354,9 +355,11 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
           if (isRootOfServer(t.rel)) return void sftp.status(reqid, STATUS_CODE.FAILURE);
           if (dirs.size + files.size >= MAX_HANDLES) return void sftp.status(reqid, STATUS_CODE.FAILURE);
           const full = await resolveEntry(t.server.root, t.rel);
+          const scope: DiskScope = { registry, id: t.server.instance.id, root: t.server.root, admin: account.get(user!.id)?.role === 'admin' };
+          if (write) await diskBudget.check(scope);
           const handle = await fs.open(full, flagsToString(flags) || 'r');
           const id = newHandle();
-          files.set(id.toString('hex'), { handle, write, size: 0, serverId: t.server.instance.id });
+          files.set(id.toString('hex'), { handle, write, size: write ? (await handle.stat()).size : 0, serverId: t.server.instance.id, scope, grown: 0 });
           if (write) audit('sftp.write', { server: t.server.instance.name, file: t.rel.slice(0, 200) });
           sftp.handle(reqid, id);
         }),
@@ -381,6 +384,13 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
           // Rechte koennen sich waehrend der Verbindung aendern
           if (!(await stillAllowed(f.serverId, 'file.write'))) return void sftp.status(reqid, STATUS_CODE.PERMISSION_DENIED);
           if (offset + data.length > deps.maxUploadMb * 1024 * 1024) return void sftp.status(reqid, STATUS_CODE.FAILURE);
+          const end = offset + data.length;
+          if (end > f.size) {
+            const grown = end - f.size;
+            diskBudget.add(f.scope, grown);
+            f.size = end;
+            f.grown += grown;
+          }
           await f.handle.write(data, 0, data.length, offset);
           sftp.status(reqid, STATUS_CODE.OK);
         }),
@@ -392,7 +402,10 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
           const f = files.get(key);
           files.delete(key);
           dirs.delete(key);
-          if (f) await f.handle.close().catch(() => {});
+          if (f) {
+            await f.handle.close().catch(() => {});
+            diskBudget.done(f.scope.root, f.grown);
+          }
           sftp.status(reqid, STATUS_CODE.OK);
         }),
       );
@@ -460,7 +473,10 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
 
     const cleanup = (): void => {
       live.delete(client);
-      for (const f of files.values()) void f.handle.close().catch(() => {});
+      for (const f of files.values()) {
+        void f.handle.close().catch(() => {});
+        diskBudget.done(f.scope.root, f.grown);
+      }
       files.clear();
       dirs.clear();
     };

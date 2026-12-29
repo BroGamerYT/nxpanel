@@ -1,7 +1,8 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import crypto from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import {
@@ -16,7 +17,8 @@ import {
   writeFileContent,
 } from '../../files/files.js';
 import { resolveInstanceDir } from '../../files/instance-dir.js';
-import { createZip, extractArchive } from '../../files/archive.js';
+import { createZip, DEFAULT_LIMITS, extractArchive } from '../../files/archive.js';
+import { diskBudget, type DiskScope } from '../../files/disk-budget.js';
 import { cleanRelative, resolveEntry } from '../../files/files.js';
 import type { ServerRegistry } from '../../store/registry.js';
 import type { ServerInstanceConfig } from '../../types.js';
@@ -123,6 +125,8 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
     }
   }
 
+  const scope = (req: FastifyRequest, t: { instance: ServerInstanceConfig; root: string }): DiskScope => ({ registry, id: t.instance.id, root: t.root, admin: req.actor?.role === 'admin' });
+
   const base = '/api/v1/servers/:id/files';
 
   server.get<{ Params: { id: string }; Querystring: { path?: string } }>(base, async (req, reply) => {
@@ -158,7 +162,10 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
       const body = contentBody.safeParse(req.body);
       if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
       try {
-        await writeFileContent(t.root, body.data.path, body.data.content);
+        const bytes = Buffer.byteLength(body.data.content);
+        await diskBudget.check(scope(req, t), bytes);
+        diskBudget.add(scope(req, t), bytes);
+        await writeFileContent(t.root, body.data.path, body.data.content).finally(() => diskBudget.done(t.root, bytes));
         saveRevision(t.instance.id, body.data.path, body.data.content, 'Im Editor gespeichert');
         registry.audit('file.edit', t.instance.id, 'standalone', { path: body.data.path, bytes: Buffer.byteLength(body.data.content) });
         return { ok: true, path: body.data.path };
@@ -241,6 +248,7 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
     let destination: string;
     try {
       destination = await resolveUploadTarget(t.root, req.query?.path ?? '', part.filename);
+      await diskBudget.check(scope(req, t), Number(req.headers['content-length']) || 1);
     } catch (err) {
       // Den Rest der Anfrage verwerfen, sonst bleibt die Verbindung haengen.
       part.file.resume();
@@ -250,13 +258,27 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
     // Erst in eine Temp-Datei, dann umbenennen: ein abgebrochener Upload
     // hinterlaesst keine halbe Datei unter dem echten Namen.
     const temp = `${destination}.upload-${crypto.randomBytes(4).toString('hex')}`;
+    let written = 0;
     try {
-      await pipeline(part.file, createWriteStream(temp));
+      const counted = new Transform({
+        transform(chunk: Buffer, _enc, cb) {
+          try {
+            diskBudget.add(scope(req, t), chunk.length);
+            written += chunk.length;
+            cb(null, chunk);
+          } catch (err) {
+            cb(err as Error);
+          }
+        },
+      });
+      await pipeline(part.file, counted, createWriteStream(temp));
       if (part.file.truncated) throw Object.assign(new Error('zu gross'), { statusCode: 413 });
       await rename(temp, destination);
     } catch (err) {
       await rm(temp, { force: true }).catch(() => {});
       return sendFileError(reply, err);
+    } finally {
+      diskBudget.done(t.root, written);
     }
 
     const uploaded = destination.slice(t.root.length + 1).replace(/\\/g, '/');
@@ -272,7 +294,8 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
     const body = compressBody.safeParse(req.body);
     if (!body.success) return fail(reply, 400, body.error.issues[0]?.message ?? 'Ungültige Anfrage', 'invalid_request');
     try {
-      const result = await createZip(t.root, body.data.paths, body.data.destination);
+      await diskBudget.check(scope(req, t));
+      const result = await createZip(t.root, body.data.paths, body.data.destination).finally(() => diskBudget.forget(t.root));
       registry.audit('file.compress', t.instance.id, 'standalone', { destination: result.path, files: body.data.paths.length });
       return { ok: true, ...result };
     } catch (err) {
@@ -290,8 +313,10 @@ export function registerFileRoutes(server: FastifyInstance, deps: FileRouteDeps)
       const dest = await resolveEntry(t.root, body.data.destination);
       const info = await stat(archive).catch(() => null);
       if (!info?.isFile()) return fail(reply, 404, `Archiv „${body.data.path}“ existiert nicht`, 'not_found');
+      const room = await diskBudget.check(scope(req, t));
       await mkdir(dest, { recursive: true });
-      const result = await extractArchive(archive, dest);
+      const limits = { ...DEFAULT_LIMITS, bytes: Math.min(DEFAULT_LIMITS.bytes, room) };
+      const result = await extractArchive(archive, dest, limits).finally(() => diskBudget.forget(t.root));
       registry.audit('file.decompress', t.instance.id, 'standalone', { path: body.data.path, files: result.filesCount, skipped: result.skipped });
       return { ok: true, ...result };
     } catch (err) {

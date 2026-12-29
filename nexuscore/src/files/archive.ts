@@ -49,7 +49,7 @@ class Sink {
 
   addBytes(n: number): void {
     this.bytes += n;
-    if (this.bytes > this.limits.bytes) throw bad('Das entpackte Archiv wäre zu groß (Schutz vor Archivbomben)');
+    if (this.bytes > this.limits.bytes) throw bad('Das entpackte Archiv wäre zu groß (Speicherlimit des Servers oder Schutz vor Archivbomben)');
   }
 
   /** Zielpfad eines Eintrags; legt fehlende Ordner an. null = ueberspringen. */

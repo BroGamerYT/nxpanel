@@ -14,6 +14,7 @@ import { PathOutsideRootError, isInside, resolveInsideRoot } from '../protocol/p
 
 export type FileErrorCode =
   | 'invalid_path'
+  | 'disk_full'
   | 'forbidden'
   | 'not_found'
   | 'conflict'

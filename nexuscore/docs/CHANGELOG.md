@@ -7,12 +7,13 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ### Geändert
 
 - Konsole zu einem Server auf einem Zusatzrechner prüft laufend, ob die Sitzung noch gilt (nicht nur beim Verbindungsaufbau) - bei Sperre, Abmeldung oder Not-Aus schließt sie sofort.
-- Ohne eingeschaltete Verwaltung (`nexuscore freigabe --verwaltung an`) darf der Hauptrechner an einem freigegebenen eigenen Server nur noch lesen (Dateien ansehen, Backups auflisten), nicht mehr schreiben, löschen oder wiederherstellen.
+- Ohne eingeschaltete Verwaltung (`nexuscore freigabe --verwaltung an`) kann der Hauptrechner an einem freigegebenen eigenen Server Dateien, Backups und Einstellungen nicht mehr ändern, löschen oder wiederherstellen. Lesen bleibt erlaubt, auch das Herunterladen von Dateien und Backups und die Startvariablen; Start, Stopp und Konsole ebenso.
 - Der automatische Spieletest schliesst beim Aufräumen eines Testservers jetzt auch dessen Firewall-Freigabe; vorher blieben nach jedem Testlauf verwaiste "erlaubt für dieses Programm"-Regeln liegen.
 - Server auf einem Zusatzrechner haben eine eigene Serverseite (Konsole, Dateien, Backups, Einstellungen) wie eigene Server; die Kachel klappt nichts mehr auf.
 
 ### Behoben
 
+- Speicherlimit eines Servers gilt jetzt auch beim Hochladen, Bearbeiten und Entpacken im Dateimanager und über SFTP (nicht für Administratoren). Auf dem Laufwerk bleibt dabei immer 1 GB frei.
 - Telemetrie-Empfaenger: Cloudflare-Kopfzeilen gelten nur noch hinter einem Proxy im eigenen Netz; die Begrenzung je Absender hat eine Obergrenze im Speicher.
 - Live-Verbindung eines Servers endet nach Abmeldung, Sperre oder Rechteentzug auch dann, wenn der Server selbst nichts ausgibt; vorher liefen die Auslastungsdaten weiter.
 - UDP-Weiterleitung für Spieler: Absender, die nie auf eine Antwort reagieren (z. B. gefälschte Adressen), halten ihren Platz nur noch 15 statt 60 Sekunden und weichen bei voller Weiterleitung neuen Spielern.
