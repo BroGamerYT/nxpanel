@@ -22,4 +22,4 @@ set -a
 # shellcheck disable=SC1091
 . /etc/nexuscore/nexuscore.env
 set +a
-NEXUSCORE_LOG_LEVEL=error exec node /opt/nexuscore/dist/index.js "$@"
+NEXUSCORE_LOG_LEVEL=error exec node --disable-warning=ExperimentalWarning /opt/nexuscore/dist/index.js "$@"
