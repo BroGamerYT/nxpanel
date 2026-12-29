@@ -10,10 +10,12 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Seitenleiste, Hosts-Seite und `nexuscore status` zeigen, ob ein Rechner Hauptrechner oder Zusatzrechner ist.
 - Linux-Einzeiler: der Benutzername des Administrators ist wählbar (ohne Eingabe `admin`).
 - Linux: `nxp` als Kurzform für den Konsolenbefehl `nexuscore`, mit Tab-Vervollständigung (Servernamen in einer Root-Shell).
+- Zusatzrechner: Speicherplatz als Freigabe einstellbar; alles auch per `nexuscore freigabe` in der Konsole.
 - Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
 
 ### Behoben
 - Speicherplatz je Server und die Kachel „Host“ zeigten feste Platzhalterwerte (1 GB je Server, CPU 5 %, 117 von 488 GB). Jetzt wird gemessen.
+- Die beim Anlegen gewählte Speichergröße wird gespeichert.
 - Wechselt der Spielbenutzer eines Eggs (`run_as`), übergibt der Core auch die vorhandenen Dateien, nicht nur den obersten Ordner.
 
 ## [0.3.57] – 2026-12-29 – Konsolenbefehle

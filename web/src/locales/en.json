@@ -165,7 +165,8 @@
       "ram": "not enough free memory ({free})",
       "cpu": "not enough free CPU ({free} %)",
       "name": "On other machines the name may only contain letters, digits, spaces and . _ -",
-      "steam": "Steam accounts of this machine are not available to other machines."
+      "steam": "Steam accounts of this machine are not available to other machines.",
+      "disk": "not enough free disk space ({free})"
     }
   },
   "danger": {
@@ -845,7 +846,9 @@
     "leaveConfirm": "Leave the cluster? The master loses access to this machine immediately.",
     "stateOnline": "connected",
     "stateOffline": "not connected, retrying",
-    "stateRevoked": "access revoked"
+    "stateRevoked": "access revoked",
+    "maxDisk": "Disk space (GB)",
+    "maxDiskHint": "Empty: no limit. Counts what is assigned to the servers; a running game can still grow beyond it."
   },
   "sites": {
     "back": "Back to the admin hub",

@@ -165,7 +165,8 @@
       "ram": "zu wenig Arbeitsspeicher frei ({free})",
       "cpu": "zu wenig CPU frei ({free} %)",
       "name": "Auf anderen Rechnern sind im Namen nur Buchstaben, Ziffern, Leerzeichen und . _ - erlaubt.",
-      "steam": "Steam-Konten von diesem Rechner stehen anderen Rechnern nicht zur Verfügung."
+      "steam": "Steam-Konten von diesem Rechner stehen anderen Rechnern nicht zur Verfügung.",
+      "disk": "zu wenig Speicherplatz frei ({free})"
     }
   },
   "danger": {
@@ -845,7 +846,9 @@
     "leaveConfirm": "Cluster verlassen? Der Master verliert sofort den Zugriff auf diesen Rechner.",
     "stateOnline": "verbunden",
     "stateOffline": "nicht verbunden, neuer Versuch läuft",
-    "stateRevoked": "Zugang widerrufen"
+    "stateRevoked": "Zugang widerrufen",
+    "maxDisk": "Speicherplatz (GB)",
+    "maxDiskHint": "Leer: keine Grenze. Gezählt wird, was den Servern zugeteilt ist; ein laufendes Spiel kann darüber hinaus wachsen."
   },
   "sites": {
     "back": "Zurück zum Admin-Hub",

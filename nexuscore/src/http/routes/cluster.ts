@@ -20,6 +20,7 @@ const limitsBody = z.object({
   eggs: z.union([z.literal('*'), z.array(z.string().min(1).max(100)).max(500)]),
   maxRamMb: z.number().int().min(0).max(1_048_576),
   maxCpuPercent: z.number().int().min(0).max(102_400),
+  maxDiskMb: z.number().int().min(0).max(1_073_741_824).optional(),
 });
 const membershipBody = z.object({
   limits: limitsBody.optional(),

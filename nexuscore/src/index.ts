@@ -212,6 +212,8 @@ async function main(): Promise<void> {
 const repairCommand = process.argv[2];
 if (repairCommand === 'backups' || repairCommand === 'restore') {
   void import('./cli-repair.js').then(async (m) => process.exit(await m.runRepairCli(repairCommand, process.argv[3])));
+} else if (repairCommand === 'freigabe') {
+  void import('./cli-share.js').then(async (m) => process.exit(await m.runShareCli(process.argv.slice(3))));
 } else if (['list', 'servers', 'status', 'start', 'stop', 'restart', 'kill', 'delete'].includes(repairCommand ?? '') || (repairCommand === 'update' && process.argv[3])) {
   void import('./cli-servers.js').then(async (m) => process.exit(await m.runServerCli(repairCommand!, process.argv.slice(3))));
 } else if (repairCommand === 'version' || repairCommand === 'update') {

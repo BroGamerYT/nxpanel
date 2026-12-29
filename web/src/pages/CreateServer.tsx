@@ -286,6 +286,7 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
     if (!h.offer.eggs.includes(egg.id)) return t('create.host.noGame');
     if (h.offer.freeRamMb < ramMb) return t('create.host.ram', { free: formatMb(h.offer.freeRamMb) });
     if (h.offer.freeCpuPercent < cpu) return t('create.host.cpu', { free: h.offer.freeCpuPercent });
+    if (h.offer.freeDiskMb != null && h.offer.freeDiskMb < diskGb * 1024) return t('create.host.disk', { free: formatMb(h.offer.freeDiskMb) });
     return null;
   };
   const remoteProblem = !host ? null
@@ -295,7 +296,7 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
     mutationFn: () => api<{ server?: { id: string; shortId: string } }>(host ? `/admin/hosts/${host.id}/servers` : '/servers', {
       method: 'POST',
       body: {
-        name, eggId: egg.id, ramMb, cpuPercent: cpu, ...(host ? {} : { diskMb: diskGb * 1024 }),
+        name, eggId: egg.id, ramMb, cpuPercent: cpu, diskMb: diskGb * 1024,
         ...(imageKey !== defaultImage ? { imageKey } : {}),
         ...(preset ? { importFile: preset.file } : {}),
         ...(selectedSteamAccountId ? { steamAccountId: selectedSteamAccountId } : {}),
@@ -369,12 +370,12 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
               {[100, 200, 300, 400, 600, 800].map((c) => <option key={c} value={c}>{t('res.cores', { count: c / 100 })} ({c} %)</option>)}
             </Select>
           </Field>
-          {!host && <Field label={t('res.disk')} htmlFor="disk" hint={minDisk ? t('create.diskMin', { gb: minDisk }) : undefined}
+          <Field label={t('res.disk')} htmlFor="disk" hint={minDisk ? t('create.diskMin', { gb: minDisk }) : undefined}
             error={minDisk && diskGb < minDisk ? t('create.diskTooSmall') : undefined}>
             <Select id="disk" value={diskGb} onChange={(e) => setDiskGb(Number(e.target.value))}>
               {diskOptions.map((d) => <option key={d} value={d}>{d} GB{d < minDisk ? ` (${t('create.tooSmall')})` : ''}</option>)}
             </Select>
-          </Field>}
+          </Field>
         </div>
         {hosts.length > 0 && !preset && !pack && (
           <Field label={t('create.host.label')} htmlFor="host" hint={t('create.host.hint')} error={remoteProblem ?? undefined}>
@@ -472,7 +473,7 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
       {create.error && !(create.error instanceof ApiError && create.error.issues) && <ErrorBox>{(create.error as Error).message}</ErrorBox>}
       {uploadErr && <ErrorBox>{uploadErr}</ErrorBox>}
       <div className="flex items-center justify-between gap-4 border-t border-seam pt-5">
-        <p className="text-sm text-dim">{formatMb(ramMb)} RAM · {t('res.cores', { count: cpu / 100 })} {host ? `· ${host.name}` : `· ${diskGb} GB`}</p>
+        <p className="text-sm text-dim">{formatMb(ramMb)} RAM · {t('res.cores', { count: cpu / 100 })} · {diskGb} GB{host ? ` · ${host.name}` : ''}</p>
         <Button type="submit" variant="primary" busy={create.isPending} disabled={!!remoteProblem}>{preset ? t('create.submitImport') : t('create.submit')}</Button>
       </div>
     </form>

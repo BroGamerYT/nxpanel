@@ -32,6 +32,7 @@ const serverBody = z.object({
   eggId: z.string().trim().min(1).max(100),
   ramMb: z.number().int().min(64).max(1_048_576).optional(),
   cpuPercent: z.number().int().min(1).max(10_000).optional(),
+  diskMb: z.number().int().min(64).max(1_048_576).optional(),
   variables: z.record(z.string()).optional(),
   imageKey: z.string().trim().max(100).optional(),
 });

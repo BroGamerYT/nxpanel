@@ -14,7 +14,7 @@ interface ClusterNode { nodeId: string; name: string; fingerprint: string; onlin
 interface Invite { id: string; name: string; expiresAt: string }
 interface Membership { joined: boolean; masterUrl: string | null; nodeId: string | null; state: string | null; detail: string | null }
 
-interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number }
+interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number; maxDiskMb?: number | undefined }
 interface LimitsView { limits: Limits; usage: { ramMb: number; cpuPercent: number; servers: number }; canEnforce: boolean }
 const NOTHING: Limits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -159,6 +159,9 @@ function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits
         </Field>
         <Field label={t('cluster.maxCpu')} htmlFor="cluster-max-cpu" hint={t('cluster.maxCpuHint')}>
           <Input id="cluster-max-cpu" type="number" min={0} step={50} value={value.maxCpuPercent} onChange={(e) => onChange({ ...value, maxCpuPercent: number(e.target.value) })} />
+        </Field>
+        <Field label={t('cluster.maxDisk')} htmlFor="cluster-max-disk" hint={t('cluster.maxDiskHint')}>
+          <Input id="cluster-max-disk" type="number" min={0} step={10} value={value.maxDiskMb === undefined ? '' : Math.round(value.maxDiskMb / 1024)} onChange={(e) => onChange({ ...value, maxDiskMb: e.target.value === '' ? undefined : number(e.target.value) * 1024 })} />
         </Field>
       </div>
       <fieldset className="space-y-2">

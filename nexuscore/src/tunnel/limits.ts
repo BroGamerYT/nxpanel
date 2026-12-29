@@ -4,6 +4,8 @@ import { initialValue, isUserVariable, validateVariables } from '../eggs/rules.j
 import { normalizeRequestPath } from '../protocol/security.js';
 import type { ServerRegistry } from '../store/registry.js';
 import type { InjectRequest } from './client.js';
+import { getServerMeta } from '../http/routes/settings.js';
+import { dirSizes } from '../system/dir-size.js';
 
 /**
  * Was dieser Rechner einem Cluster hergibt (Spezifikation 5, T6). Alles, was aus dem Tunnel kommt, laeuft hier durch:
@@ -24,6 +26,8 @@ export interface ClusterLimits {
   maxRamMb: number;
   /** Prozent EINES Kerns, wie ueberall im Core (400 = vier Kerne). */
   maxCpuPercent: number;
+  /** Speicherplatz fuer Server des Clusters. Fehlt der Wert, gibt es keine Grenze. */
+  maxDiskMb?: number | undefined;
 }
 export const NOTHING: ClusterLimits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -61,7 +65,7 @@ export class NodeLimits {
     return this.o.registry.getSetting<ClusterLimits>(LIMITS_SETTING) ?? NOTHING;
   }
   set(limits: ClusterLimits): ClusterLimits {
-    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent };
+    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}) };
     this.o.registry.setSetting(LIMITS_SETTING, clean);
     this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent });
     return clean;
@@ -86,9 +90,11 @@ export class NodeLimits {
   }
 
   /** Belegung durch die Server des Clusters (angelegt = reserviert). */
-  usage(): { ramMb: number; cpuPercent: number; servers: number } {
+  usage(): { ramMb: number; cpuPercent: number; diskMb: number; servers: number } {
     const ids = clusterServerIds(this.o.registry).filter((id) => this.o.registry.get(id) !== undefined);
-    return { ...this.sum(ids), servers: ids.length };
+    // Speicher: zugeteilt wie beim Arbeitsspeicher, nicht gemessen
+    const diskMb = ids.reduce((n, id) => n + (getServerMeta(this.o.registry, id).diskMb ?? 10240), 0);
+    return { ...this.sum(ids), diskMb, servers: ids.length };
   }
 
   private allows(eggId: string): boolean {
@@ -142,6 +148,7 @@ export class NodeLimits {
       eggs: (await this.o.loadEggs()).map((e) => e.id).filter((id) => this.allows(id)),
       freeRamMb: Math.max(0, limits.maxRamMb - used.ramMb),
       freeCpuPercent: Math.max(0, limits.maxCpuPercent - used.cpuPercent),
+      freeDiskMb: limits.maxDiskMb === undefined ? null : Math.max(0, limits.maxDiskMb - used.diskMb),
       canEnforce: this.o.canEnforce(),
     };
     return json(200, { ...(JSON.parse(res.body) as Record<string, unknown>), offer });
@@ -156,6 +163,11 @@ export class NodeLimits {
     const used = this.sum([...clusterServerIds(this.o.registry).filter((x) => x !== id && running.has(x)), id]);
     if (used.ramMb > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (${limits.maxRamMb} MB).`, 'budget_ram');
     if (used.cpuPercent > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (${limits.maxCpuPercent} %).`, 'budget_cpu');
+    if (limits.maxDiskMb !== undefined) {
+      // Gemessene Belegung aller Server des Clusters; was noch nicht gemessen ist, zaehlt hier nicht
+      const taken = clusterServerIds(this.o.registry).reduce((n, x) => n + (dirSizes.get(this.o.registry.get(x)?.workingDir ?? '')?.mb ?? 0), 0);
+      if (taken > limits.maxDiskMb) return refuse(`Die Server des Clusters belegen mehr Speicherplatz als freigegeben (${taken} von ${limits.maxDiskMb} MB).`, 'budget_disk');
+    }
     return inject(request);
   }
 
@@ -172,6 +184,8 @@ export class NodeLimits {
     const cpuPercent = body.cpuPercent ?? 100;
     if (typeof name !== 'string' || !SERVER_NAME.test(name) || typeof eggId !== 'string') return refuse('Name (Buchstaben, Ziffern, Leerzeichen, . _ -) und Spiel sind erforderlich.', 'invalid_request', 400);
     if (!isInt(ramMb, 64) || !isInt(cpuPercent, 1)) return refuse('Arbeitsspeicher (ab 64 MB) und CPU (ab 1 %) müssen ganze Zahlen sein.', 'invalid_request', 400);
+    const diskMb = body.diskMb ?? 10240;
+    if (!isInt(diskMb, 64)) return refuse('Der Speicherplatz muss eine ganze Zahl in MB sein.', 'invalid_request', 400);
     if (body.steamAccountId || body.importFile) return refuse('Steam-Konten und Dateien dieses Rechners stehen dem Cluster nicht zur Verfügung.', 'not_offered');
 
     const egg = (await this.o.loadEggs()).find((e) => e.id === eggId);
@@ -182,6 +196,8 @@ export class NodeLimits {
     const used = this.usage();
     if (used.ramMb + ramMb > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (frei: ${Math.max(0, limits.maxRamMb - used.ramMb)} MB).`, 'budget_ram');
     if (used.cpuPercent + cpuPercent > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (frei: ${Math.max(0, limits.maxCpuPercent - used.cpuPercent)} %).`, 'budget_cpu');
+
+    if (limits.maxDiskMb !== undefined && used.diskMb + diskMb > limits.maxDiskMb) return refuse(`Speicherplatz-Grenze dieses Rechners erreicht (frei: ${Math.max(0, limits.maxDiskMb - used.diskMb)} MB).`, 'budget_disk');
 
     // Nur die Variablen, die das Spiel fuer Spieler vorsieht - wie bei einem Benutzer ohne Verwalterrechte
     const defs = egg.raw.variables ?? [];
@@ -195,7 +211,7 @@ export class NodeLimits {
     const res = await inject({
       ...request,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, eggId, ramMb, cpuPercent, variables: checked.values, ...(typeof imageKey === 'string' ? { imageKey } : {}) }),
+      body: JSON.stringify({ name, eggId, ramMb, cpuPercent, diskMb, variables: checked.values, ...(typeof imageKey === 'string' ? { imageKey } : {}) }),
     });
     // Auch wenn das Anlegen mittendrin scheitert: ein dabei entstandener Server zaehlt zum Cluster (Budget, loeschbar)
     const created =

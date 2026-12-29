@@ -40,7 +40,7 @@ Format: `- [ ] Aufgabe` offen, `- [x] Aufgabe (0.3.2)` erledigt mit der Version,
 - [x] Server auf einem Cluster-Rechner in der Oberfläche anlegen, steuern, löschen (0.3.45)
 - [x] Cluster: der Master kann seine Server löschen und damit das Budget freigeben (0.3.45)
 - [ ] Cluster: beim Anlegen vom Master aus die Variablen des Spiels eingeben (bisher nur Vorgaben)
-- [ ] Cluster: Speicherplatz je Rechner begrenzen
+- [x] Cluster: Speicherplatz je Rechner begrenzen (0.3.58, nach Zuteilung)
 - [ ] Windows-Test zur Speicher-Statistik schlägt zeitweise fehl (misst dann nur das Hilfsprogramm, 4 MB; seit 0.3.44 wird eine gescheiterte Abfrage verworfen, ob das die Ursache war, ist offen: danach noch ein Fehlschlag ohne festgehaltene Meldung)
 - [ ] Lastverteilung: Server auf Wunsch oder automatisch auf dem Knoten mit der geringsten Last anlegen
 - [ ] Failover mit Pacht und Spielstand-Sicherung (erst nach eigener Spezifikation und Freigabe)

@@ -92,6 +92,7 @@ sudo nexuscore start <server>               # also: stop, restart, kill
 sudo nexuscore update <server>              # update the game (with backup)
 sudo nexuscore delete <server>              # asks for the name; stop it first
 sudo nexuscore reset-password [user]        # new password, --2fa-aus disables 2FA
+sudo nexuscore freigabe [--ram MB] [--cpu %] [--speicher GB] [--spiele alle]   # what this machine shares
 sudo nexuscore backups                      # Core backups
 sudo nexuscore restore latest               # restore (first: sudo systemctl stop nexuscore)
 ```

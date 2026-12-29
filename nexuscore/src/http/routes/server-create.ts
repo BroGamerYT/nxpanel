@@ -39,7 +39,10 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
     steamAccountId?: string;
   };
   const createServerHandler = async (req: FastifyRequest<{ Body: CreateBody }>, reply: FastifyReply) => {
-    const { name, eggId, ramMb, cpuPercent, variables, imageKey, importFile, steamAccountId } = req.body;
+    const { name, eggId, ramMb, cpuPercent, variables, imageKey, importFile, steamAccountId, diskMb } = req.body;
+    const keepDisk = (serverId: string): void => {
+      if (typeof diskMb === 'number' && Number.isInteger(diskMb) && diskMb > 0) saveServerMeta(registry, serverId, { diskMb });
+    };
     if (!name || !eggId) {
       return reply.status(400).send({ error: 'Name und Game sind erforderlich.' });
     }
@@ -164,6 +167,7 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
         install: { state: 'installing', kind: plan.kind, ...(plan.steam ? { steam: plan.steam } : {}), ...installData, ...steamLink },
       };
       await registry.add(installing);
+      keepDisk(id);
       if (!creator.master) setOwner(registry, id, creator.id);
       registry.audit('server.create', id, 'standalone', { name, game: eggId, port, install: plan.kind });
       const task = installs.start(id, { kind: plan.kind, ...(plan.steam ? { steam: plan.steam } : {}), ...installData, ...steamLink });
@@ -186,6 +190,7 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
       const containerPlan = installs ? containerInstallPlan(egg.raw) : null;
       if (installs && containerPlan) {
         await registry.add({ ...instance, install: { state: 'installing', kind: 'container', ...installData, ...steamLink } });
+        keepDisk(id);
         if (!creator.master) setOwner(registry, id, creator.id);
         registry.audit('server.create', id, 'standalone', { name, game: eggId, port, image: instance.container?.image, install: 'container' });
         const task = installs.start(id, { kind: 'container', ...installData, ...steamLink });
@@ -194,6 +199,7 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
       }
       await driver.registerServer(instance);
       await registry.add(instance);
+      keepDisk(id);
       if (!creator.master) setOwner(registry, id, creator.id);
       registry.audit('server.create', id, 'standalone', { name, game: eggId, port, image: instance.container?.image });
       bus.emit({ type: 'state', serverId: id, state: { id, status: 'offline' }, ts: new Date().toISOString() });
@@ -225,6 +231,7 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
 
     await driver.registerServer(serverConfig);
     await registry.add(serverConfig);
+    keepDisk(id);
     if (!creator.master) setOwner(registry, id, creator.id);
     registry.audit('server.create', id, 'standalone', { name, game: eggId, port });
 

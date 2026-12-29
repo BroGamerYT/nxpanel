@@ -37,6 +37,8 @@ export interface NodeOffer {
   eggs: string[];
   freeRamMb: number;
   freeCpuPercent: number;
+  /** null oder fehlend: keine Grenze */
+  freeDiskMb?: number | null;
   canEnforce: boolean;
 }
 
@@ -373,7 +375,7 @@ export class RemoteHosts {
   }
 
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */
-  async createServer(id: string, body: { name: string; eggId: string; ramMb?: number | undefined; cpuPercent?: number | undefined; variables?: Record<string, string> | undefined; imageKey?: string | undefined }): Promise<{ server?: { id: string }; taskId?: string }> {
+  async createServer(id: string, body: { name: string; eggId: string; ramMb?: number | undefined; cpuPercent?: number | undefined; diskMb?: number | undefined; variables?: Record<string, string> | undefined; imageKey?: string | undefined }): Promise<{ server?: { id: string }; taskId?: string }> {
     const rec = this.require(id);
     type Created = { server?: { id: string }; taskId?: string };
     const token = this.tokenOf(id);
