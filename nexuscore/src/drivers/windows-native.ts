@@ -7,6 +7,12 @@ import { findJobHelper, wrapLaunch } from './job-helper.js';
 
 const execFileAsync = promisify(execFile);
 
+/** Haeufige Startfehler, die Windows nur als Zahl meldet. */
+const EXIT_HINTS: Record<number, string> = {
+  0xc0000135: 'Dem Spiel fehlt eine Windows-Bibliothek (DLL). Meist hilft es, die passende "Microsoft Visual C++ Redistributable" zu installieren; ältere Spiele brauchen auch ältere Ausgaben (z. B. Terraria: 2010, x86).',
+  0xc000001d: 'Der Prozessor kennt einen Befehl nicht, den das Spiel braucht (z. B. AVX2).',
+};
+
 interface ProcessEntry {
   config: ServerInstanceConfig;
   state: ServerState;
@@ -16,6 +22,8 @@ interface ProcessEntry {
   lastCpuSample?: { totalSeconds: number; at: number };
   /** Der Start ist gescheitert - dann bleibt der Zustand "error", auch wenn der Prozess danach endet. */
   failed: boolean;
+  /** Stopp oder Abbruch war gewollt: das Ende ist dann kein Absturz. */
+  stopRequested: boolean;
   /** nxjob hat gemeldet, dass es das Programm nicht starten oder begrenzen konnte. */
   helperFailed?: boolean;
 }
@@ -115,6 +123,7 @@ export class WindowsNativeDriver implements HostDriver {
       stdoutRest: '',
       stderrRest: '',
       failed: false,
+      stopRequested: false,
     });
     return state;
   }
@@ -193,6 +202,9 @@ export class WindowsNativeDriver implements HostDriver {
     entry.stdoutRest = '';
     entry.stderrRest = '';
     entry.failed = false;
+    entry.stopRequested = false;
+    delete entry.state.exitCode;
+    delete entry.state.exitedAt;
     entry.helperFailed = false;
     entry.state.status = 'running';
     entry.state.startedAt = new Date().toISOString();
@@ -219,16 +231,16 @@ export class WindowsNativeDriver implements HostDriver {
       const restErr = stderrBuffer.flush();
       if (restErr) this.emit(serverId, `[STDERR] ${restErr}`, 'stderr');
 
+      // Ein aelterer Prozess endet erst, nachdem der Server schon wieder laeuft: sein Ende zaehlt nicht mehr
+      if (entry.process && entry.process !== child) return;
+
       // Das Hilfsprogramm kann das Programm nicht starten oder die Grenze nicht setzen (Code 3/4): ein Startfehler,
       // genau wie wenn der Prozess direkt nicht startet.
       if (entry.helperFailed && (code === 3 || code === 4)) entry.failed = true;
       entry.helperFailed = false;
-      if (entry.failed) entry.state.status = 'error';
-      // Ein gescheiterter Start bleibt "error" - das close-EVENT darf den
-      // Fehlerzustand nicht wieder ueberschreiben.
-      if (!entry.failed) {
-        entry.state.status = 'offline';
-      }
+      // Gewollt beendet (oder sauber mit Code 0) ist offline; alles andere ein Absturz, wie beim Docker-Treiber.
+      // Ein gescheiterter Start bleibt "error".
+      entry.state.status = !entry.failed && (entry.stopRequested || code === 0) ? 'offline' : 'error';
       if (code !== null && code !== undefined) entry.state.exitCode = code;
       entry.state.exitedAt = new Date().toISOString();
       delete entry.state.pid;
@@ -238,6 +250,8 @@ export class WindowsNativeDriver implements HostDriver {
         serverId,
         `[WindowsNative] Prozess beendet (Code ${code ?? 'unbekannt'}${signal ? `, Signal ${signal}` : ''})`,
       );
+      const hint = code !== null && !entry.stopRequested ? EXIT_HINTS[code >>> 0] : undefined;
+      if (hint) this.emit(serverId, `[WindowsNative] ${hint}`, 'stderr');
     });
 
     child.on('error', (err) => {
@@ -258,6 +272,7 @@ export class WindowsNativeDriver implements HostDriver {
       return entry.state;
     }
 
+    entry.stopRequested = true;
     entry.state.status = 'stopping';
 
     // 1) Sauber: der Stopp-Befehl des Spiels an stdin. Ein Minecraft-Server
@@ -303,6 +318,7 @@ export class WindowsNativeDriver implements HostDriver {
       return entry.state;
     }
 
+    entry.stopRequested = true;
     this.emit(serverId, `[WindowsNative] Breche Prozessbaum ${pid} ab (taskkill /T /F)...`);
     await this.taskkill(pid, true, serverId);
 
@@ -370,6 +386,7 @@ export class WindowsNativeDriver implements HostDriver {
     for (const entry of this.instances.values()) {
       const pid = entry.state.pid;
       if (pid !== undefined) {
+        entry.stopRequested = true;
         await this.taskkill(pid, true, entry.config.id);
       }
     }

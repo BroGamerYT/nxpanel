@@ -171,7 +171,7 @@ describe.skipIf(!windows)('WindowsNativeDriver mit Hilfsprogramm', () => {
     driver.setLimitsPolicy(() => true);
     await driver.registerServer(config('lim-on', script, { maxMemoryMb: 100 }));
     await driver.startServer('lim-on');
-    expect(await waitFor(async () => (await driver.getServerState('lim-on')).status === 'offline', 20_000)).toBe(true);
+    expect(await waitFor(async () => (await driver.getServerState('lim-on')).status === 'error', 20_000)).toBe(true);
     expect(lines).not.toContain('ALLOK');
     expect(lines.some((l) => l.includes('Grenzen aktiv: RAM 100 MB'))).toBe(true);
     driver.setLimitsPolicy(() => false);
@@ -187,7 +187,7 @@ describe.skipIf(!windows)('WindowsNativeDriver mit Hilfsprogramm', () => {
     lines.length = 0;
     await driver.registerServer(config('cluster-1', script, { maxMemoryMb: 100 }));
     await driver.startServer('cluster-1');
-    expect(await waitFor(async () => (await driver.getServerState('cluster-1')).status === 'offline', 20_000)).toBe(true);
+    expect(await waitFor(async () => (await driver.getServerState('cluster-1')).status === 'error', 20_000)).toBe(true);
     expect(lines).not.toContain('ALLOK');
     driver.setLimitsPolicy(() => false);
   }, 60_000);

@@ -17,6 +17,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ### Behoben
 
+- Windows: Stürzt ein Spielserver ab, erkennt der Core das jetzt als Absturz (wie unter Linux). Vorher galt er als normal gestoppt; der automatische Neustart und die Absturz-Meldung blieben aus. Fehlt dem Spiel eine Windows-Bibliothek oder ein Prozessorbefehl, steht das verständlich in der Konsole.
 - Speicherlimit eines Servers gilt jetzt auch beim Hochladen, Bearbeiten und Entpacken im Dateimanager und über SFTP (nicht für Administratoren). Auf dem Laufwerk bleibt dabei immer 1 GB frei.
 - Telemetrie-Empfaenger: Cloudflare-Kopfzeilen gelten nur noch hinter einem Proxy im eigenen Netz; die Begrenzung je Absender hat eine Obergrenze im Speicher.
 - Live-Verbindung eines Servers endet nach Abmeldung, Sperre oder Rechteentzug auch dann, wenn der Server selbst nichts ausgibt; vorher liefen die Auslastungsdaten weiter.
