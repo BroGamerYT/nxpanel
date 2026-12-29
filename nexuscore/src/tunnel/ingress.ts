@@ -36,7 +36,7 @@ export interface IngressOptions {
 }
 
 interface Listener { close(): void }
-interface Pending { nodeId: string; accept: (ws: WebSocket) => void }
+interface Pending { nodeId: string; url: string; accept: (ws: WebSocket) => void }
 
 export class IngressError extends Error {
   constructor(message: string, readonly code = 'ingress_failed') {
@@ -165,7 +165,8 @@ export class PlayerIngress {
   /** Bittet den Knoten um eine eigene Verbindung (Spieler oder Datei); der Auftrag traegt eine Einmal-Kennung. */
   connect(nodeId: string, url: string, job: Record<string, unknown>): Promise<WebSocket> {
     let dialing = 0;
-    for (const waiting of this.pending.values()) if (waiting.nodeId === nodeId) dialing++;
+    // Spieler und Dateien getrennt: eine Flut von Spielern darf die Verwaltung nicht aussperren
+    for (const waiting of this.pending.values()) if (waiting.nodeId === nodeId && waiting.url === url) dialing++;
     if (dialing >= this.o.maxDialing) return Promise.reject(new IngressError('Zu viele Verbindungsversuche zugleich.'));
     const ticket = crypto.randomBytes(24).toString('base64url');
     return new Promise<WebSocket>((resolve, reject) => {
@@ -178,6 +179,7 @@ export class PlayerIngress {
       timer.unref();
       this.pending.set(ticket, {
         nodeId,
+        url,
         accept: (ws) => {
           clearTimeout(timer);
           keepAlive(ws);
@@ -239,7 +241,7 @@ export class PlayerIngress {
     const server = net.createServer((player) => {
       const source = player.remoteAddress ?? '';
       const used = sources.get(source) ?? 0;
-      if (!allowed() || sockets.size >= this.o.maxPerForward || used >= this.o.maxPerSource) return void player.destroy();
+      if (sockets.size >= this.o.maxPerForward || used >= this.o.maxPerSource || !allowed()) return void player.destroy();
       sockets.add(player);
       sources.set(source, used + 1);
       player.setNoDelay(true);
@@ -304,12 +306,13 @@ export class PlayerIngress {
       s.idle.unref();
     };
     server.on('message', (msg, from) => {
+      if (!from.port) return; // gefaelschtes Paket: dorthin liesse sich nicht antworten
       const key = `${from.address}:${from.port}`;
       let s = sessions.get(key);
       if (!s) {
         let same = 0;
         for (const other of sessions.values()) if (other.source === from.address) same++;
-        if (!allowed() || sessions.size >= this.o.maxPerForward || same >= this.o.maxPerSource) return;
+        if (sessions.size >= this.o.maxPerForward || same >= this.o.maxPerSource || !allowed()) return;
         const session: Session = { ws: null, early: [], idle: setTimeout(() => {}, 0), source: from.address };
         s = session;
         sessions.set(key, session);

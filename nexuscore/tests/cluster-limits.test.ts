@@ -373,6 +373,7 @@ describe('Grenzen des Knotens', () => {
     expect((await call('PATCH', 'resources', { ramMb: 2048 })).statusCode).toBe(200);
     expect(nodeRegistry.get(id)!.maxMemoryMb).toBe(2048);
 
+    expect((await call('PATCH', 'general', { name: 'a"; boese' })).statusCode).toBe(400);
     // Alles andere am Server bleibt zu
     for (const sub of ['allocations', 'reallocate', 'access', 'files/compress']) expect((await call('POST', sub, {})).statusCode, sub).toBeGreaterThanOrEqual(400);
     expect(isTunnelAllowed('GET', '/core/v1/servers/x/manage/../../admin')).toBe(false);

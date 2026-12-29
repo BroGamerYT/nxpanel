@@ -18,12 +18,13 @@ export const DRAIN_MS = 10_000;
 
 /** Tote Verbindungen (Kabel weg, Proxy) erkennen und abbauen. Bei Rueckstau (pausiert) gilt die Leitung als lebendig. */
 export function keepAlive(ws: WebSocket, everyMs = 25_000): void {
-  let alive = true;
-  ws.on('pong', () => (alive = true));
+  let missed = 0;
+  ws.on('pong', () => (missed = 0));
   const timer = setInterval(() => {
     if (ws.readyState !== WebSocket.OPEN) return;
-    if (!alive && !ws.isPaused) return ws.terminate();
-    alive = false;
+    // Waehrend viele Daten anstehen, steht der Ping hinten in der Schlange: erst mehrere ausgebliebene Antworten zaehlen
+    if (missed >= 3 && !ws.isPaused && ws.bufferedAmount === 0) return ws.terminate();
+    missed++;
     ws.ping();
   }, everyMs);
   timer.unref();

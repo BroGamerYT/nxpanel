@@ -208,12 +208,30 @@ export class NodeLimits {
       if (Buffer.byteLength(JSON.stringify(res.body)) > 900_000) return refuse('Zu groß für die Anzeige über den Verbund – bitte die Datei herunterladen.', 'too_large');
       return res;
     };
+    // Umbenennen: dieselbe Regel wie beim Anlegen (der Name landet in Konfigurationen und Umgebung)
+    if (sub === 'general') {
+      const name = (JSON.parse(target.body ?? '{}') as { name?: unknown }).name;
+      if (name !== undefined && (typeof name !== 'string' || !SERVER_NAME.test(name))) return refuse('Name: Buchstaben, Ziffern, Leerzeichen, . _ -', 'invalid_request', 400);
+    }
+    const verb = request.method.toUpperCase();
+    if ((sub === 'files/content' && verb === 'PUT') || (sub === 'backups' && verb === 'POST')) {
+      const full = this.diskFull();
+      if (full) return full;
+    }
     if (target.resources) return this.exclusive(async () => this.checkResources(serverId, target.body) ?? run());
     if (!target.slow) return run();
     const done = run();
     done.catch(() => {});
     const later = new Promise<Response>((resolve) => setTimeout(() => resolve(json(202, { ok: true, running: true })), 5000).unref());
     return Promise.race([done, later]);
+  }
+
+  /** Belegen die Server des Clusters schon mehr als freigegeben, wird nichts mehr geschrieben. */
+  private diskFull(): Response | null {
+    const max = this.get().maxDiskMb;
+    if (max === undefined) return null;
+    const taken = clusterServerIds(this.o.registry).reduce((n, x) => n + (dirSizes.get(this.o.registry.get(x)?.workingDir ?? '')?.mb ?? 0), 0);
+    return taken >= max ? refuse(`Die Server des Clusters belegen schon den freigegebenen Speicherplatz (${taken} von ${max} MB).`, 'budget_disk') : null;
   }
 
   /** Neue Grenzen eines Servers duerfen zusammen mit den anderen das Budget nicht ueberziehen. */
@@ -246,7 +264,12 @@ export class NodeLimits {
     const denied = this.mayManage(serverId);
     if (denied) return denied;
     const base = `/api/v1/servers/${encodeURIComponent(serverId)}`;
-    const dir = typeof path === 'string' && path.length <= 1000 ? path : '';
+    if (path !== undefined && (typeof path !== 'string' || path.length > 1000)) return refuse('Der Pfad ist zu lang.', 'invalid_request', 400);
+    const dir = typeof path === 'string' ? path : '';
+    if (kind === 'upload') {
+      const full = this.diskFull();
+      if (full) return full;
+    }
     let job: TransferJob | null = null;
     if (kind === 'file' && dir) job = { ticket, direction: 'download', url: `${base}/files/download?path=${encodeURIComponent(dir)}` };
     else if (kind === 'backup' && typeof backupId === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(backupId)) job = { ticket, direction: 'download', url: `${base}/backups/${backupId}/download` };

@@ -11,6 +11,17 @@ import { IngressError, type PlayerIngress } from '../../tunnel/ingress.js';
  */
 interface Params { id: string; serverId: string; '*'?: string }
 const BASE = '/api/v1/admin/hosts/:id/servers/:serverId';
+interface NodeReply { status: number; size?: number; disposition?: string; message?: string; path?: string }
+
+/** Die Meldung kommt vom anderen Rechner: nie ungeprueft lesen - ein Fehler hier wuerde den ganzen Core beenden. */
+function nodeReply(data: Buffer): NodeReply | null {
+  try {
+    const v = JSON.parse(data.toString('utf8')) as NodeReply | null;
+    return v && typeof v === 'object' && typeof v.status === 'number' ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
 
@@ -54,6 +65,8 @@ export function registerHostFileRoutes(server: FastifyInstance, deps: { registry
       throw err;
     }
     const out = new PassThrough();
+    // Abbrueche duerfen nie unbehandelt bleiben
+    out.on('error', () => {});
     out.on('drain', () => ws.resume());
     out.on('close', () => ws.terminate());
     const head = await new Promise<{ status: number; size?: number; disposition?: string; message?: string }>((resolve) => {
@@ -63,8 +76,9 @@ export function registerHostFileRoutes(server: FastifyInstance, deps: { registry
       ws.on('error', () => ws.terminate());
       ws.on('message', (data: Buffer, isBinary: boolean) => {
         if (!isBinary) {
+          const info = nodeReply(data);
+          if (!info || started) return ws.terminate();
           started = true;
-          const info = JSON.parse(data.toString('utf8')) as { status: number; size?: number };
           size = info.size ?? -1;
           resolve(info);
         } else {
@@ -106,7 +120,10 @@ export function registerHostFileRoutes(server: FastifyInstance, deps: { registry
     const answer = new Promise<{ status: number; message?: string; path?: string }>((resolve) => {
       ws.on('error', () => ws.terminate());
       ws.on('message', (data: Buffer, isBinary: boolean) => {
-        if (!isBinary) resolve(JSON.parse(data.toString('utf8')) as { status: number });
+        if (isBinary) return;
+        const info = nodeReply(data);
+        if (info) resolve(info);
+        else ws.terminate();
       });
       ws.on('close', () => resolve({ status: 502, message: 'Die Verbindung zum Zusatzrechner ist abgebrochen.' }));
     });
