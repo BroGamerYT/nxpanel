@@ -101,7 +101,7 @@ export function MarkdownViewer({
 
       return { html: sanitized, headings: extractedHeadings };
     } catch {
-      return { html: `<pre>${content}</pre>`, headings: [] };
+      return { html: `<pre>${content.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`, headings: [] };
     }
   }, [content]);
 
