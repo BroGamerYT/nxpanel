@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+import { isPrivateIp } from '../http/client-ip.js';
 import crypto from 'node:crypto';
 import type { ServerRegistry } from '../store/registry.js';
 import type { SecretStore } from '../store/secrets.js';
@@ -98,6 +100,8 @@ export interface RemoteServer {
 export interface ServerUsage { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string }
 
 /** Angaben eines Knotens sind nicht vertrauenswuerdig: nur endliche, nicht negative Zahlen und ein Zeitstempel. */
+const SAFE_ID = /^(?!\.+$)[A-Za-z0-9_.-]{1,100}$/;
+
 function cleanUsage(raw: unknown): ServerUsage | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const given = raw as Record<string, unknown>;
@@ -134,7 +138,17 @@ export function normalizeAddress(address: string): string {
   if (!/^https?:$/.test(u.protocol)) throw new HostError('Die Adresse muss mit http:// oder https:// beginnen.', 400, 'invalid_address');
   if (u.username || u.password) throw new HostError('Zugangsdaten gehören nicht in die Adresse - das Token wird getrennt eingetragen.', 400, 'invalid_address');
   if ((u.pathname !== '/' && u.pathname !== '') || u.search || u.hash) throw new HostError('Die Adresse besteht nur aus Rechner und Port, z. B. http://192.168.1.50:8443', 400, 'invalid_address');
+  if (u.protocol === 'http:' && !isLocalName(u.hostname)) {
+    throw new HostError('Über das Internet nur mit https:// - mit http:// ginge das Zugriffstoken im Klartext.', 400, 'insecure_address');
+  }
   return u.origin;
+}
+
+/** Eigenes Netz, VPN (auch Tailscale 100.64/10) oder ein Name ohne Domain. */
+function isLocalName(hostname: string): boolean {
+  const name = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (isIP(name)) return isPrivateIp(name) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(name);
+  return !name.includes('.') || /\.(local|lan|home|internal|localhost|test|ts\.net|fritz\.box|home\.arpa)$/.test(name);
 }
 
 /** Knoten-IDs, die als Tunnel-Host eingetragen sind. */
@@ -244,7 +258,7 @@ export class RemoteHosts {
     }
     // Immer: ein erfolgreicher Zugriff auf eine geschuetzte Route bestaetigt das Token
     await this.request(address, token, '/core/v1/servers');
-    const info = await this.request<Info>(address, null, '/core/v1/info').catch(() => ({}) as Info);
+    const info = await this.request<Info>(address, token, '/core/v1/info').catch(() => ({}) as Info);
     const own = this.io.ownFingerprint?.();
     if (own && info.core?.tokenFingerprint && info.core.tokenFingerprint === own) throw new HostError('Das ist dieser Core selbst - bitte die Adresse eines anderen Rechners angeben.', 400, 'self');
     return this.metricsOf(info);
@@ -328,7 +342,7 @@ export class RemoteHosts {
     const rec = this.require(id);
     let next: Rec;
     try {
-      const info = await this.request<Info>(rec.address, null, '/core/v1/info');
+      const info = await this.request<Info>(rec.address, this.tokenOf(id), '/core/v1/info');
       // Ein Core, der das Token nicht mehr akzeptiert, ist nicht "online" im Sinn dieses Cores
       await this.request(rec.address, this.tokenOf(id), '/core/v1/servers');
       next = { ...rec, ...this.metricsOf(info), status: 'online', lastSeenAt: new Date().toISOString() };
@@ -361,13 +375,15 @@ export class RemoteHosts {
     type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[]; usage?: unknown; shared?: unknown };
     // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
     const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
-    const entries = core.servers ?? [];
+    // Die Kennungen landen in Adressen: ein Knoten darf damit nicht auf andere Server zeigen
+    const safe = (s: { id: unknown }): boolean => typeof s.id === 'string' && SAFE_ID.test(s.id);
+    const entries = (core.servers ?? []).filter(safe);
     let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}), ...(cleanUsage(s.usage) ? { usage: cleanUsage(s.usage)! } : {}), ...(s.shared === true ? { shared: true } : {}) }));
     if (entries.some((s) => s.name === undefined)) {
       // Aelterer Core: sein Kernprotokoll nennt keine Namen - die Anzeige-Liste liefert sie, wenn es sie gibt
       try {
         const body = await this.request<{ servers?: Entry[] }>(rec.address, token, '/api/v1/servers');
-        list = (body.servers ?? []).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}) }));
+        list = (body.servers ?? []).filter(safe).map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}) }));
       } catch (err) {
         if (!(err instanceof HostError)) throw err;
         // ohne Namen weiterarbeiten

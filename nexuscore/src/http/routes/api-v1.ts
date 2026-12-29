@@ -268,7 +268,7 @@ export function registerApiV1Routes(
     });
   }
 
-  registerScheduleRoutes(server, { registry, find: findServer, scheduler });
+  registerScheduleRoutes(server, { registry, find: findServer, scheduler, policy });
   registerBackupRoutes(server, { find: findServer, backups });
   const tester = new GameTester({
     registry,

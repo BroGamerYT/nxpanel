@@ -176,7 +176,7 @@ export class WindowsNativeDriver implements HostDriver {
     try {
       child = spawn(launch.command, launch.args, {
         cwd: entry.config.workingDir || process.cwd(),
-        env: { ...process.env, ...(entry.config.env ?? {}) },
+        env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^NEXUSCORE_/i.test(k))), ...(entry.config.env ?? {}) },
         // Kein shell: sonst wuerde die Kommandozeile zerlegt und ein Argument
         // mit Leerzeichen oder Anfuehrungszeichen koennte Code ausfuehren.
         shell: false,

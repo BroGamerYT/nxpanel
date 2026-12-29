@@ -6,6 +6,7 @@ import {
   validatePairingPin,
 } from '../../protocol/security.js';
 import { CORE_VERSION } from './info.js';
+import { rateOrigin } from './cluster.js';
 
 /**
  * Kopplung des Panels mit diesem Core.
@@ -27,8 +28,8 @@ export function registerPairRoutes(server: FastifyInstance): void {
       });
     }
 
-    if (!validatePairingPin(pin)) {
-      const remaining = pairingAttemptsRemaining();
+    if (!validatePairingPin(pin, rateOrigin(req))) {
+      const remaining = pairingAttemptsRemaining(rateOrigin(req));
       if (remaining === 0) {
         return reply.status(429).send({
           error: 'Zu viele Fehlversuche',

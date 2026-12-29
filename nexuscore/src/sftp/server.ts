@@ -161,7 +161,7 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
     let user: AccountUser | null = null;
     /** Gewuenschter Server aus dem Anmeldenamen ("benutzer.kurzid"). */
     let direct: string | null = null;
-    const files = new Map<string, { handle: fs.FileHandle; write: boolean; size: number }>();
+    const files = new Map<string, { handle: fs.FileHandle; write: boolean; size: number; serverId: string }>();
     const dirs = new Map<string, Array<{ filename: string; longname: string; attrs: ReturnType<typeof attrsOf> }>>();
     live.add(client);
 
@@ -338,6 +338,12 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
         sftp.name(reqid, items.splice(0, 64));
       });
 
+      /** Offene Dateien: Konto, Freigabe und Recht gelten zum Zeitpunkt des Zugriffs, nicht des Oeffnens. */
+      const stillAllowed = async (serverId: string, flag: ServerFlag): Promise<boolean> => {
+        const server = (await accessible())?.find((a) => a.instance.id === serverId);
+        return server !== undefined && need({ server }, flag);
+      };
+
       sftp.on('OPEN', (reqid: number, filename: string, flags: number) =>
         guard(reqid, async () => {
           const t = await resolveTarget(filename);
@@ -350,7 +356,7 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
           const full = await resolveEntry(t.server.root, t.rel);
           const handle = await fs.open(full, flagsToString(flags) || 'r');
           const id = newHandle();
-          files.set(id.toString('hex'), { handle, write, size: 0 });
+          files.set(id.toString('hex'), { handle, write, size: 0, serverId: t.server.instance.id });
           if (write) audit('sftp.write', { server: t.server.instance.name, file: t.rel.slice(0, 200) });
           sftp.handle(reqid, id);
         }),
@@ -360,6 +366,7 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
         guard(reqid, async () => {
           const f = files.get(handle.toString('hex'));
           if (!f) return void sftp.status(reqid, STATUS_CODE.FAILURE);
+          if (!(await stillAllowed(f.serverId, 'file.read'))) return void sftp.status(reqid, STATUS_CODE.PERMISSION_DENIED);
           const buf = Buffer.alloc(Math.min(length, 256 * 1024));
           const { bytesRead } = await f.handle.read(buf, 0, buf.length, offset);
           if (bytesRead === 0) return void sftp.status(reqid, STATUS_CODE.EOF);
@@ -372,8 +379,7 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
           const f = files.get(handle.toString('hex'));
           if (!f?.write) return void sftp.status(reqid, STATUS_CODE.FAILURE);
           // Rechte koennen sich waehrend der Verbindung aendern
-          const list = await accessible();
-          if (!list) return void sftp.status(reqid, STATUS_CODE.PERMISSION_DENIED);
+          if (!(await stillAllowed(f.serverId, 'file.write'))) return void sftp.status(reqid, STATUS_CODE.PERMISSION_DENIED);
           if (offset + data.length > deps.maxUploadMb * 1024 * 1024) return void sftp.status(reqid, STATUS_CODE.FAILURE);
           await f.handle.write(data, 0, data.length, offset);
           sftp.status(reqid, STATUS_CODE.OK);

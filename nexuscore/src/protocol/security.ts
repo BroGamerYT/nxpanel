@@ -4,6 +4,7 @@ import { config } from '../config/index.js';
 
 const PIN_TTL_MS = 10 * 60 * 1000;
 const MAX_PAIR_ATTEMPTS = 5;
+const MAX_PAIR_ATTEMPTS_TOTAL = 30;
 const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
 const PIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -18,7 +19,7 @@ export interface AuthValidationResult {
 
 let activePin = config.pairingPin.toUpperCase();
 let pinCreatedAt = Date.now();
-const attempts: number[] = [];
+const attempts: { at: number; origin: string }[] = [];
 
 /** Eine Sitzung der Standalone-Oberflaeche gilt 7 Tage, danach ist eine neue Anmeldung noetig. */
 export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -301,22 +302,16 @@ export function currentPairingPin(): string {
  * zehn Minuten. Nach einer erfolgreichen Kopplung wird die PIN verbraucht
  * und eine neue erzeugt.
  */
-export function validatePairingPin(pin: string): boolean {
+export function validatePairingPin(pin: string, origin = ''): boolean {
   const now = Date.now();
-  while (attempts.length > 0 && now - attempts[0]! > ATTEMPT_WINDOW_MS) {
-    attempts.shift();
-  }
-  if (attempts.length >= MAX_PAIR_ATTEMPTS) {
-    return false;
-  }
+  while (attempts.length > 0 && now - attempts[0]!.at > ATTEMPT_WINDOW_MS) attempts.shift();
+  if (pairingAttemptsRemaining(origin) === 0) return false;
 
   const normalized = (pin ?? '').trim().toUpperCase();
-  if (!normalized) {
-    return false;
-  }
+  if (!normalized) return false;
 
   const ok = timingSafeEqualString(normalized, currentPairingPin());
-  attempts.push(now);
+  attempts.push({ at: now, origin });
 
   if (ok) {
     attempts.length = 0;
@@ -325,8 +320,10 @@ export function validatePairingPin(pin: string): boolean {
   return ok;
 }
 
-export function pairingAttemptsRemaining(): number {
-  return Math.max(0, MAX_PAIR_ATTEMPTS - attempts.length);
+/** Je Herkunft wenige Versuche, damit niemand die Kopplung fuer alle blockiert; insgesamt begrenzt gegen Erraten. */
+export function pairingAttemptsRemaining(origin = ''): number {
+  const mine = attempts.filter((a) => a.origin === origin).length;
+  return Math.max(0, Math.min(MAX_PAIR_ATTEMPTS - mine, MAX_PAIR_ATTEMPTS_TOTAL - attempts.length));
 }
 
 // ---------------------------------------------------------------------------

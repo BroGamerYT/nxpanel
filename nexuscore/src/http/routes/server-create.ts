@@ -40,6 +40,10 @@ export function registerServerCreateRoutes(ctx: ApiContext): void {
   };
   const createServerHandler = async (req: FastifyRequest<{ Body: CreateBody }>, reply: FastifyReply) => {
     const { name, eggId, ramMb, cpuPercent, variables, imageKey, importFile, steamAccountId, diskMb } = req.body;
+      // 0 hiesse bei Docker "keine Grenze"
+      if ((ramMb !== undefined && !(ramMb >= 128)) || (cpuPercent !== undefined && !(cpuPercent >= 5))) {
+        return reply.status(400).send({ error: 'RAM mindestens 128 MB, CPU mindestens 5 %.', code: 'invalid_resources' });
+      }
     const keepDisk = (serverId: string): void => {
       if (typeof diskMb === 'number' && Number.isInteger(diskMb) && diskMb > 0) saveServerMeta(registry, serverId, { diskMb });
     };

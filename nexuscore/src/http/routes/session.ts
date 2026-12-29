@@ -3,6 +3,7 @@ import { createSessionToken, isValidSessionToken, revokeSessionToken, revokeUser
 import { runAs } from '../../store/identity.js';
 import { FLAG_LABELS, PRESETS, SERVER_FLAGS } from '../../auth/permissions.js';
 import { clientIp } from '../client-ip.js';
+import { rateOrigin } from './cluster.js';
 import type { ApiContext } from './api-context.js';
 
 /**
@@ -31,7 +32,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       }
       const login = typeof req.body?.login === 'string' ? req.body.login : '';
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
-      const origin = clientIp(req);
+      const origin = rateOrigin(req);
 
       const locked = account.lockedForSeconds(origin);
       if (locked > 0) {
@@ -99,7 +100,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
       }
       const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
       const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
-      const origin = clientIp(req);
+      const origin = rateOrigin(req);
       if (!(await account.checkPassword(actor.id, current, origin))) {
         registry.audit('auth.password_change_failed', null, 'standalone', { origin });
         return reply.status(401).send({ error: 'Das aktuelle Passwort stimmt nicht.', code: 'invalid_credentials' });

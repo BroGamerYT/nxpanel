@@ -52,7 +52,13 @@ describe('HTTP-Routen', () => {
     const body = res.json();
     expect(body.status).toBe('ok');
     expect(body.host.platform).toBe(process.platform);
-    expect(body.core.tokenFingerprint).not.toContain(TOKEN);
+    // ohne Anmeldung nichts Vertrauliches
+    expect(body.core.tokenFingerprint).toBeUndefined();
+    expect(body.core.dataDir).toBeUndefined();
+    expect(body.host.name).toBeUndefined();
+    const own = (await server.inject({ method: 'GET', url: '/core/v1/info', headers: { authorization: `Bearer ${TOKEN}` } })).json();
+    expect(own.core.tokenFingerprint).not.toContain(TOKEN);
+    expect(own.host.name).toBeTruthy();
   });
 
   it('geschuetzte Routen verlangen einen Token', async () => {

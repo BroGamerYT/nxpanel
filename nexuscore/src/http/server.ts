@@ -58,6 +58,7 @@ import { serverExists } from './routes/actions.js';
 import { SecretStore } from '../store/secrets.js';
 import { CORE_VERSION } from '../version.js';
 import { registerPeerGuard } from './peer-guard.js';
+import { restrictDataDir, runsAsSystem } from '../platform/restrict-file.js';
 import { Panic } from './panic.js';
 import { registerPanicRoutes } from './routes/panic.js';
 import { registerLockoutRoutes } from './routes/lockouts.js';
@@ -111,6 +112,14 @@ export async function createCoreServer(
   // Die Benutzer gibt es nur im Standalone-Modus - im Knoten-Modus
   // steuert ausschliesslich das Panel ueber /core/v1.
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
+  if (runsAsSystem() && !registry.getSetting<boolean>('security.dataDirRestricted')) {
+    try {
+      restrictDataDir(registry.dir);
+      registry.setSetting('security.dataDirRestricted', true);
+    } catch (err) {
+      logger.warn({ err }, 'Datenordner liess sich nicht absichern');
+    }
+  }
   // Not-Aus zuerst: gesperrte Besucher sollen nichts weiter erreichen
   const panic = new Panic(registry);
   /** Kennzeichnet Aufrufe, die der eigene Tunnel an sich selbst stellt (nie von aussen bekannt). */
@@ -129,6 +138,12 @@ export async function createCoreServer(
   });
 
   const peerGuard = registerPeerGuard(server);
+  let cutSessions: () => void = () => {};
+  server.addHook('onResponse', async (req, reply) => {
+    // Nach Aenderungen an Konten, Rechten oder Freigaben gelten alte Verbindungen nicht weiter: sie bauen sich neu auf
+    const url = req.routeOptions?.url ?? '';
+    if (req.method !== 'GET' && reply.statusCode < 300 && /\/(admin\/users|subusers|cluster\/shared)(\/|$)/.test(url)) cutSessions();
+  });
 
   const policy = accessPolicyFor(driver.name);
 
@@ -155,7 +170,8 @@ export async function createCoreServer(
     });
   }
 
-  await server.register(websocket);
+  // Ein Tunnelrahmen ist hoechstens gut 1 MB; ohne Grenze liesse sich unangemeldet Speicher fuellen
+  await server.register(websocket, { options: { maxPayload: 2 * 1024 * 1024 } });
   // Datei-Uploads des Dateimanagers: eine Datei je Anfrage, mit Obergrenze.
   await server.register(multipart, {
     limits: { fileSize: config.maxUploadMb * 1024 * 1024, files: 1, fields: 8, parts: 12 },
@@ -264,7 +280,8 @@ export async function createCoreServer(
     }
 
     // 3. Token ermitteln: Header > Query (WebSockets) > Cookie (Standalone UI)
-    const queryToken = (req.query as Record<string, unknown> | undefined)?.token;
+    const isSocket = String(req.headers.upgrade ?? '').toLowerCase() === 'websocket';
+    const queryToken = isSocket ? (req.query as Record<string, unknown> | undefined)?.token : undefined;
 
     const header =
       req.headers.authorization ??
@@ -327,8 +344,12 @@ export async function createCoreServer(
    */
   server.addHook('preHandler', async (req, reply) => {
     const actor = req.actor;
-    if (!actor) return; // oeffentliche Route
     const pattern = req.routeOptions?.url;
+    if (!actor) {
+      // Zweite Schicht: ohne Anmeldung nur, was die getroffene Route selbst oeffentlich macht
+      if (pattern && /^\/(api|core)\//.test(pattern) && !isPublicRoute(req.method, pattern)) return reply.status(401).send({ error: 'Nicht autorisiert' });
+      return;
+    }
     if (!pattern) return; // unbekannte Route: es antwortet das 404
     const { need } = classify(req.method, pattern);
     const idParam = (req.params as { id?: unknown } | undefined)?.id;
@@ -401,6 +422,10 @@ export async function createCoreServer(
   let coreUpdater: import('../update/core-update.js').CoreUpdater | undefined;
   let stopAll: () => Promise<number> = async () => 0;
   let cutSftp: () => void = () => {};
+  cutSessions = () => {
+    // SFTP prueft seine Rechte selbst bei jedem Zugriff
+    for (const s of sockets) s.destroy();
+  };
   registerPanicRoutes(server, {
     panic,
     registry,

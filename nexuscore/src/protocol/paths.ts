@@ -39,7 +39,7 @@ export function isInside(root: string, target: string): boolean {
  * wieder angehaengt. So faellt auch ein Link auf, der mitten im Pfad nach
  * draussen zeigt.
  */
-async function realpathOfExisting(target: string): Promise<string> {
+async function realpathOfExisting(target: string, depth = 0): Promise<string> {
   const rest: string[] = [];
   let current = target;
   for (;;) {
@@ -49,6 +49,12 @@ async function realpathOfExisting(target: string): Promise<string> {
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;
       if (code !== 'ENOENT' && code !== 'ENOTDIR') throw err;
+      // Ein Link ins Leere sieht wie "gibt es nicht" aus, Schreiben folgt ihm aber: seinem Ziel nachgehen
+      const link = await fs.readlink(current).catch(() => null);
+      if (link !== null) {
+        if (depth >= 20) throw new PathOutsideRootError('Verknuepfung');
+        return realpathOfExisting(path.resolve(path.dirname(current), link, ...rest.reverse()), depth + 1);
+      }
       const parent = path.dirname(current);
       if (parent === current) return target;
       rest.push(path.basename(current));

@@ -196,6 +196,7 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
           rest += data.toString('utf8');
           const lines = rest.split('\n');
           rest = lines.pop() ?? '';
+          if (rest.length > 65_536) rest = '';
           for (const l of lines) if (l.trim()) socket.send(l.replace(/^\{"t":/, '{"type":'));
           ack();
         },

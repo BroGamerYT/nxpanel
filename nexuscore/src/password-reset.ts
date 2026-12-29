@@ -31,11 +31,12 @@ export async function requestPasswordReset(dataDir: string, wanted: string | und
   const request: ResetRequest = { username: user.username, passwordHash: await hashPassword(password), disableTotp };
   const file = path.join(dataDir, REQUEST);
   await fs.rm(file, { force: true });
-  await fs.writeFile(file, JSON.stringify(request), { mode: 0o600 });
+  await fs.rm(file, { force: true });
+  await fs.writeFile(file, JSON.stringify(request), { mode: 0o600, flag: 'wx' });
   // Mit sudo gestartet gehoert die Datei root - der Core (eigener Benutzer) muss sie lesen koennen
   if (process.getuid?.() === 0) {
     const owner = await fs.stat(dataDir);
-    await fs.chown(file, owner.uid, owner.gid);
+    await fs.lchown(file, owner.uid, owner.gid);
   }
   return { username: user.username, password };
 }

@@ -329,6 +329,13 @@ export function Login() {
                   </div>
                 );
               }
+              if (err === 'steam_2fa' || err === 'steam_host') {
+                return (
+                  <div className="p-3 rounded-lg bg-amber/15 border border-amber/40 text-amber text-xs">
+                    {t(err === 'steam_2fa' ? 'login.steam2fa' : 'login.steamHost')}
+                  </div>
+                );
+              }
               if (err === 'steam_verify_failed') {
                 return (
                   <div className="p-3 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs">

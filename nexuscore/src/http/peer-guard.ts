@@ -34,8 +34,13 @@ export function registerPeerGuard(server: FastifyInstance, now: () => number = D
     reply.header('retry-after', String(wait));
     return reply.status(429).send({ error: `Zu viele Fehlversuche. Bitte in ${Math.ceil(wait / 60)} Minuten erneut versuchen.`, code: 'too_many_attempts' });
   });
+  const asksForCode = new WeakSet<object>();
+  server.addHook('onSend', async (req, _reply, payload) => {
+    if (typeof payload === 'string' && payload.includes('"totp_required"')) asksForCode.add(req);
+    return payload;
+  });
   server.addHook('onResponse', async (req, reply) => {
-    if (reply.statusCode !== 401 || !guarded(req.method, req.routeOptions?.url)) return;
+    if (asksForCode.has(req) || reply.statusCode !== 401 || !guarded(req.method, req.routeOptions?.url)) return;
     const peer = normalizeIp(req.socket?.remoteAddress ?? '');
     failures.set(peer, [...recent(peer), now()]);
   });
