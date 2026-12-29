@@ -1,3 +1,4 @@
+import { OsBadge } from './OsBadge';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -374,6 +375,9 @@ export function Shell() {
             <NotificationBell />
           </div>
         </div>
+        <div className="-mt-2 mb-3">
+          <OsBadge />
+        </div>
 
         <button
           type="button"
@@ -520,6 +524,9 @@ export function Shell() {
                 >
                   <X className="size-5" />
                 </button>
+              </div>
+              <div className="-mt-2 mb-3">
+                <OsBadge mobile />
               </div>
 
               <nav className="flex flex-col gap-1">

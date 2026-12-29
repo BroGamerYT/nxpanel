@@ -817,6 +817,15 @@
     "force": "{name}: {message} Update anyway? Running servers may be stopped.",
     "current": "Version {version}"
   },
+  "osBadge": {
+    "color": "change colour",
+    "yellow": "Yellow",
+    "blue": "Blue",
+    "white": "White",
+    "green": "Green",
+    "red": "Red",
+    "violet": "Violet"
+  },
   "cluster": {
     "maxRam": "Memory for the cluster (GB)",
     "maxCpu": "CPU for the cluster (%)",

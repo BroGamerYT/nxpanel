@@ -817,6 +817,15 @@
     "force": "{name}: {message} Trotzdem aktualisieren? Laufende Server können dabei beendet werden.",
     "current": "Version {version}"
   },
+  "osBadge": {
+    "color": "Farbe ändern",
+    "yellow": "Gelb",
+    "blue": "Blau",
+    "white": "Weiß",
+    "green": "Grün",
+    "red": "Rot",
+    "violet": "Violett"
+  },
   "cluster": {
     "maxRam": "Arbeitsspeicher für den Cluster (GB)",
     "maxCpu": "CPU für den Cluster (%)",
