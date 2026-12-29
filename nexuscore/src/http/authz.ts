@@ -199,6 +199,7 @@ const RULES: readonly Rule[] = [
   // Nur Administratoren: wer Benutzer verwalten darf, koennte sich sonst selbst zum Administrator machen
   { methods: '*', pattern: /^\/api\/v1\/admin\/users(\/|$)/, need: { kind: 'admin' } },
   { methods: '*', pattern: /^\/api\/v1\/admin\/lockouts(\/|$)/, need: { kind: 'admin' } },
+  { methods: '*', pattern: /^\/(api\/v1\/admin|core\/v1)\/panic$/, need: { kind: 'admin' } },
   { methods: GET, pattern: /^\/api\/v1\/admin\/audit$/, need: perm('admin.audit') },
   { methods: '*', pattern: /^\/api\/v1\/admin\/test-(report|games)(\/|$)/, need: perm('admin.test_report') },
   { methods: '*', pattern: /^\/api\/v1\/admin\/files(\/|$)/, need: perm('admin.files') },

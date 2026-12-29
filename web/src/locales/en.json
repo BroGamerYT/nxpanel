@@ -1032,5 +1032,22 @@
     "open": "not locked",
     "unlock": "Unlock",
     "reset": "Reset counter"
+  },
+  "panic": {
+    "title": "Emergency stop",
+    "hint": "Choose what should happen. From the machine itself (also via SSH) the core stays reachable. Running games stay reachable for players unless stopped; your websites stay online.",
+    "blockExternal": "Block access from outside (web UI, API, SFTP)",
+    "logoutOthers": "Sign out all other sessions",
+    "disconnectNodes": "Disconnect additional machines",
+    "stopServers": "Stop all game servers",
+    "allowLan": "Keep allowing the home network",
+    "allow": "More allowed addresses or networks (e.g. VPN), comma separated",
+    "yourAddress": "Your address",
+    "proxy": "A reverse proxy or tunnel has to pass on the visitor address, otherwise the emergency stop does not block through it.",
+    "confirm": "Trigger the emergency stop now?",
+    "on": "Trigger emergency stop",
+    "off": "End emergency stop",
+    "active": "Emergency stop active since",
+    "lanAllowed": "home network allowed"
   }
 }

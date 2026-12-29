@@ -3,10 +3,11 @@ _nexuscore() {
   local cur="${COMP_WORDS[COMP_CWORD]}" cmd="${COMP_WORDS[1]:-}" name
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    mapfile -t COMPREPLY < <(compgen -W "help version update list status start stop restart kill delete freigabe einladen koppeln entkoppeln cluster reset-password backups restore" -- "$cur")
+    mapfile -t COMPREPLY < <(compgen -W "help version update list status start stop restart kill delete freigabe einladen koppeln entkoppeln cluster reset-password backups restore notaus" -- "$cur")
     return 0
   fi
   case "$cmd" in
+    notaus) mapfile -t COMPREPLY < <(compgen -W "status aus an" -- "$cur") ;;
     freigabe) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung --updates" -- "$cur") ;;
     koppeln) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung --updates --ja" -- "$cur") ;;
     cluster) [ "$COMP_CWORD" -eq 2 ] && mapfile -t COMPREPLY < <(compgen -W "host entfernen update" -- "$cur") ;;

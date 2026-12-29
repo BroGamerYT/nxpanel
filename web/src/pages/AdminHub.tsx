@@ -28,6 +28,7 @@ import { Spinner } from '../components/ui';
 import { CoreUpdateCard } from '../components/CoreUpdateCard';
 import { CoreBackupCard } from '../components/CoreBackupCard';
 import { LockoutsCard } from '../components/LockoutsCard';
+import { PanicCard } from '../components/PanicCard';
 
 interface AdminOverviewData {
   version: string;
@@ -274,6 +275,7 @@ export function AdminHub() {
       {isAdmin && <CoreUpdateCard />}
       {isAdmin && <CoreBackupCard />}
       {isAdmin && <LockoutsCard />}
+      {isAdmin && <PanicCard />}
 
       {/* Module Kacheln */}
       <div className="space-y-4">

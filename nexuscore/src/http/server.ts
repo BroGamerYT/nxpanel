@@ -58,6 +58,8 @@ import { serverExists } from './routes/actions.js';
 import { SecretStore } from '../store/secrets.js';
 import { CORE_VERSION } from '../version.js';
 import { registerPeerGuard } from './peer-guard.js';
+import { Panic } from './panic.js';
+import { registerPanicRoutes } from './routes/panic.js';
 import { registerLockoutRoutes } from './routes/lockouts.js';
 import { LocalAccount } from '../store/account.js';
 import { applyPasswordReset } from '../password-reset.js';
@@ -109,6 +111,21 @@ export async function createCoreServer(
   // Die Benutzer gibt es nur im Standalone-Modus - im Knoten-Modus
   // steuert ausschliesslich das Panel ueber /core/v1.
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
+  // Not-Aus zuerst: gesperrte Besucher sollen nichts weiter erreichen
+  const panic = new Panic(registry);
+  const sockets = new Set<import('node:net').Socket>();
+  server.addHook('onRequest', async (req, reply) => {
+    const tunnel = /^\/core\/v1\/tunnel(\/data)?$/.test(req.routeOptions?.url ?? '');
+    const cfg = panic.get();
+    // Die Zusatzrechner haben eine eigene Anmeldung: sie trennt nur der eigene Haken
+    const refused = tunnel || req.headers['x-nx-tunnel'] !== undefined ? Boolean(cfg?.disconnectNodes) : panic.blocks(req.socket?.remoteAddress ?? '', req.headers);
+    if (refused) return reply.status(403).send({ error: 'Not-Aus aktiv: kein Zugriff.', code: 'panic' });
+    if (!tunnel && String(req.headers.upgrade ?? '').toLowerCase() === 'websocket') {
+      sockets.add(req.raw.socket);
+      req.raw.socket.once('close', () => sockets.delete(req.raw.socket));
+    }
+  });
+
   const peerGuard = registerPeerGuard(server);
 
   const policy = accessPolicyFor(driver.name);
@@ -382,8 +399,23 @@ export async function createCoreServer(
     server.addHook('onClose', async () => ingress.stop());
   }
   let coreUpdater: import('../update/core-update.js').CoreUpdater | undefined;
+  let stopAll: () => Promise<number> = async () => 0;
+  let cutSftp: () => void = () => {};
+  registerPanicRoutes(server, {
+    panic,
+    registry,
+    cutConnections: () => {
+      for (const s of sockets) s.destroy();
+      cutSftp();
+    },
+    dropNodes: () => options.tunnel?.dropAll('Not-Aus'),
+    stopServers: () => stopAll(),
+  });
   if (account) registerLockoutRoutes(server, { account, guard: peerGuard, registry });
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
+    onStopAll: (fn) => {
+      stopAll = fn;
+    },
     onUpdater: (u) => {
       coreUpdater = u;
     },
@@ -399,7 +431,8 @@ export async function createCoreServer(
   // SFTP gibt es nur mit Benutzerkonten (Standalone) und nur, wenn es eingeschaltet ist
   const sftpWanted = options.sftp !== undefined ? options.sftp : config.sftpEnabled ? { host: config.sftpHost, port: config.sftpPort } : null;
   if (sftpWanted && account) {
-    const sftp = await startSftp({ account, registry, policy, host: sftpWanted.host, port: sftpWanted.port, maxUploadMb: config.maxUploadMb });
+    const sftp = await startSftp({ account, registry, policy, host: sftpWanted.host, port: sftpWanted.port, maxUploadMb: config.maxUploadMb, blocked: (ip) => panic.blocks(ip, {}) });
+    cutSftp = () => sftp.cut();
     server.decorate('sftp', sftp);
     server.addHook('onClose', async () => {
       await sftp.close();

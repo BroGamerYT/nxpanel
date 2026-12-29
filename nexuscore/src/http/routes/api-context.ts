@@ -20,6 +20,8 @@ export interface ApiOptions {
   /** Spieler-Verkehr zu Zusatzrechnern (nur am Hauptrechner). */
   ingress?: import('../../tunnel/ingress.js').PlayerIngress | undefined;
   /** Meldet den Update-Dienst zurueck, damit der Tunnel ihn anstossen kann. */
+  /** Gibt dem Not-Aus die Funktion, die alle laufenden Server stoppt. */
+  onStopAll?: (stop: () => Promise<number>) => void;
   onUpdater?: (updater: import('../../update/core-update.js').CoreUpdater) => void;
   fetchImpl?: Fetcher;
   scheduler?: boolean;

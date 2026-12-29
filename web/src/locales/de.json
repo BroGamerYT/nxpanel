@@ -1032,5 +1032,22 @@
     "open": "nicht gesperrt",
     "unlock": "Entsperren",
     "reset": "Zähler löschen"
+  },
+  "panic": {
+    "title": "Not-Aus",
+    "hint": "Wähle, was passieren soll. Vom Rechner selbst (auch per SSH) bleibt der Core immer erreichbar. Laufende Spiele bleiben für Spieler erreichbar, solange sie nicht gestoppt werden; eigene Webseiten bleiben online.",
+    "blockExternal": "Zugriff von außen sperren (Oberfläche, API, SFTP)",
+    "logoutOthers": "Alle anderen Sitzungen abmelden",
+    "disconnectNodes": "Zusatzrechner trennen",
+    "stopServers": "Alle Spielserver stoppen",
+    "allowLan": "Heimnetz weiter erlauben",
+    "allow": "Weitere erlaubte Adressen oder Netze (z. B. VPN), mit Komma getrennt",
+    "yourAddress": "Deine Adresse",
+    "proxy": "Mit Reverse-Proxy oder Tunnel muss dieser die Besucheradresse mitschicken, sonst sperrt der Not-Aus darüber nicht.",
+    "confirm": "Not-Aus jetzt auslösen?",
+    "on": "Not-Aus auslösen",
+    "off": "Not-Aus beenden",
+    "active": "Not-Aus aktiv seit",
+    "lanAllowed": "Heimnetz erlaubt"
   }
 }

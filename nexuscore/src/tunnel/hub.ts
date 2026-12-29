@@ -272,6 +272,14 @@ export class TunnelHub {
     s.socket.close(CloseCode.UNAUTHORIZED, 'Zugang widerrufen');
   }
 
+  /** Alle trennen, ohne Widerruf: die Knoten verbinden sich spaeter von selbst wieder. */
+  dropAll(reason: string): void {
+    for (const s of [...this.sessions.values()]) {
+      this.drop(s, reason);
+      s.socket.close(CloseCode.GOING_AWAY, reason);
+    }
+  }
+
   isOnline(nodeId: string): boolean {
     return this.sessions.has(nodeId);
   }

@@ -212,6 +212,12 @@ export function registerApiV1Routes(
     beforeStart: (id) => firewallAuto.ensure(id),
     busy: (id) => (imports.isImporting(id) ? 'Es läuft gerade ein Import.' : null),
   });
+  options.onStopAll?.(async () => {
+    const known = new Set(registry.list().map((c) => c.id));
+    const running = (await driver.listServers()).filter((s) => known.has(s.id) && s.status !== 'offline' && s.status !== 'error');
+    const results = await Promise.allSettled(running.map((s) => power.stop(s.id)));
+    return results.filter((r) => r.status === 'fulfilled').length;
+  });
   const gaming = new GamingMode({ registry, driver, power, bus });
   // Backups gibt es im Core noch nicht: dann lehnt der Planer solche Zeitplaene ab.
   const backups = new BackupManager({

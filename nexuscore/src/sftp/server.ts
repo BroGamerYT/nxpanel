@@ -31,6 +31,8 @@ const { STATUS_CODE, OPEN_MODE, flagsToString } = utils.sftp;
 const MAX_HANDLES = 64;
 
 export interface SftpDeps {
+  /** Not-Aus: diese Adresse darf sich nicht verbinden. */
+  blocked?: (ip: string) => boolean;
   account: LocalAccount;
   registry: ServerRegistry;
   policy: AccessPolicy;
@@ -41,6 +43,8 @@ export interface SftpDeps {
 }
 
 export interface SftpService {
+  /** Alle offenen Verbindungen beenden. */
+  cut(): void;
   port: number;
   /** SHA-256-Fingerabdruck des Host-Schluessels (so wie ihn ein SFTP-Programm anzeigt). */
   fingerprint: string;
@@ -143,12 +147,17 @@ function statusFor(err: unknown): number {
 // -------------------------------------------------------------------- Server
 
 export async function startSftp(deps: SftpDeps): Promise<SftpService> {
-  const { account, registry, policy } = deps;
+  const { account, registry, policy, blocked } = deps;
   const { key, fingerprint } = loadHostKey(registry.dir);
   const live = new Set<{ end: () => void }>();
 
   const server = new Server({ hostKeys: [key] }, (client, info) => {
     const ip = info?.ip ?? 'unbekannt';
+    if (blocked?.(ip)) {
+      client.on('error', () => {});
+      client.end();
+      return;
+    }
     let user: AccountUser | null = null;
     /** Gewuenschter Server aus dem Anmeldenamen ("benutzer.kurzid"). */
     let direct: string | null = null;
@@ -468,6 +477,9 @@ export async function startSftp(deps: SftpDeps): Promise<SftpService> {
   return {
     port,
     fingerprint,
+    cut: () => {
+      for (const c of live) c.end();
+    },
     close: () =>
       new Promise<void>((resolve) => {
         for (const c of live) c.end();
