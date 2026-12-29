@@ -4,6 +4,10 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ## [0.3.64] - 2026-12-29
 
+### Neu
+
+- Beitrittskennung: Spiele wie The Bus finden Server nicht über IP und Port, sondern über eine Kennung (GUID). Das Panel liest sie beim Start aus der Konsole und zeigt sie statt der Adresse mit Kopierknopf, auch bei Servern auf Zusatzrechnern. Eigene Spielvorlagen nutzen dafür `join_code`. Solche Spiele verbinden sich direkt mit dem Rechner, auf dem sie laufen; das Panel nennt den Port, der dort am Router frei sein muss.
+
 ### Geändert
 
 - Konsole zu einem Server auf einem Zusatzrechner prüft laufend, ob die Sitzung noch gilt (nicht nur beim Verbindungsaufbau) - bei Sperre, Abmeldung oder Not-Aus schließt sie sofort.

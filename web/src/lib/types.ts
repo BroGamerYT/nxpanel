@@ -37,6 +37,8 @@ export interface Me { user: User; permissions: Record<string, boolean> }
 export interface ServerListItem {
   id: string; shortId: string; name: string; status: ServerStatus; ownerName: string; eggName: string; eggId?: string; cover?: CoverInfo;
   ramMb: number; cpuPercent: number; diskMb: number; autoRestart?: boolean; crashCount?: number; unstartable?: boolean;
+  /** Kennung zum Beitreten; null = noch nicht bekannt, fehlt = das Spiel nutzt eine Adresse. */
+  joinCode?: string | null;
   suspended: boolean; primaryPort: number | null; publicHost: string | null;
   isOwner: boolean; permissions: string[];
   startedAt?: string | null;
@@ -63,6 +65,7 @@ export interface ServerDetail {
     containerLayerMb?: number | null;
     autoRestart: boolean; crashCount?: number; unstartable?: boolean; autoSleepMinutes?: number; suspended: boolean; publicHost: string | null;
     ports?: Array<{ port: number; protocol: string; ref: string | null; is_primary: boolean }>;
+    joinCode?: string | null;
     image?: string; startup?: string;
     rcon?: { port: number; password?: string | null } | null;
     gameVersion?: string | null;

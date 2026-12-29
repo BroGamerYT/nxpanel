@@ -73,6 +73,8 @@ export interface RawEggFile {
   };
   /** Datei im Server-Ordner oder `console: true`, dazu ein Muster (erste Klammer = Version), siehe games/detect-version.ts. */
   version_detect?: { file?: string; console?: boolean; regex: string };
+  /** Spieler treten ueber eine Kennung statt IP:Port bei: Muster fuer die Konsolenzeile (erste Klammer = Kennung), siehe games/join-code.ts. */
+  join_code?: { regex: string };
   /** Ordner mit Logdateien im Server-Ordner (Standard: logs). */
   log_dirs?: string[];
   /** Steam-Store-ID fuer das Titelbild. */

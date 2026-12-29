@@ -2,10 +2,11 @@ import { publicPorts } from '../../tunnel/public-ports.js';
 import type { FastifyInstance } from 'fastify';
 import type { HostDriver } from '../../drivers/interface.js';
 import type { ServerRegistry } from '../../store/registry.js';
-import type { ServerInstanceConfig } from '../../types.js';
+import type { ServerInstanceConfig, ServerState } from '../../types.js';
 import { serverConfigSchema } from './schema.js';
 import { PathOutsideRootError, resolveInstancePaths, serverRootFor } from '../../protocol/paths.js';
 import { loadEggs } from '../../eggs/loader.js';
+import { joinCodeOf } from '../../games/join-code.js';
 
 /**
  * Serververwaltung: Liste und Registrierung.
@@ -24,9 +25,10 @@ export function registerServerRoutes(
     const eggs = await loadEggs();
     // Name und Spiel kommen aus der Registry: der Master zeigt sie an, ohne /api/v1 zu brauchen
     // (im Knoten-Modus gesperrt). Der Status der dem Treiber bekannten Server bleibt unveraendert.
-    const describe = (base: { id: string; status: string }, c: ServerInstanceConfig | undefined) => {
+    const describe = (base: { id: string; status: string; startedAt?: string }, c: ServerInstanceConfig | undefined) => {
       const eggName = c?.game ? (eggs.find((e) => e.id === c.game)?.name ?? c.game) : undefined;
-      return { ...base, ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}), ...(c ? { ports: publicPorts(c.ports) } : {}) };
+      const joinCode = c ? joinCodeOf(registry, c, eggs, base as ServerState) : undefined;
+      return { ...base, ...(joinCode !== undefined ? { joinCode } : {}), ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}), ...(c ? { ports: publicPorts(c.ports) } : {}) };
     };
     const known = new Set(states.map((s) => s.id));
     // Ein Server in der Installation ist beim Treiber noch nicht angemeldet, steht aber in der Registry

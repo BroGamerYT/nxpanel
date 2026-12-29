@@ -11,6 +11,7 @@ import { heapMb } from '../../install/minecraft.js';
 import { resolveInstanceDir } from '../../files/instance-dir.js';
 import { allocatePort, isPortFree } from '../../protocol/ports.js';
 import type { ServerRegistry } from '../../store/registry.js';
+import { forgetJoinCode } from '../../games/join-code.js';
 import type { ServerInstanceConfig, ServerPort } from '../../types.js';
 
 /**
@@ -239,6 +240,7 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
     await unregisterable.unregisterServer?.(c.id);
     await registry.remove(c.id);
     registry.deleteSetting(metaKey(c.id));
+    forgetJoinCode(registry, c.id);
     registry.deleteSetting(`server.${c.id}.backup_schedule`);
     await deps.onServerDeleted?.(c.id).catch(() => {});
     return { ok: true, filesDeleted: dir !== null };

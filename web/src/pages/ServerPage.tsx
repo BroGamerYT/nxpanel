@@ -1,3 +1,4 @@
+import { JoinCode } from '../components/JoinCode';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -273,7 +274,8 @@ function Loaded({ detail }: { detail: ServerDetail }) {
                   </Tooltip>
                 )
               )}
-              {primary && (
+              {server.joinCode !== undefined && <JoinCode code={server.joinCode} />}
+              {server.joinCode === undefined && primary && (
                 <Address
                   port={primary.port}
                   host={server.publicHost}

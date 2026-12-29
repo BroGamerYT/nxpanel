@@ -904,6 +904,13 @@
     "noFiles": "Noch keine Dateien.",
     "noBackup": "Die Core-Sicherung enthält diese Dateien nicht. Behalte sie auch auf deinem PC."
   },
+  "joinCode": {
+    "direct": "Spieler verbinden sich bei diesem Spiel direkt mit {host}, nicht über den Hauptrechner. Dafür muss am Router von {host} Port {ports} auf diesen Rechner freigegeben sein, mit derselben Portnummer außen und innen.",
+    "label": "Kennung:",
+    "hint": "Kennung kopieren. Im Spiel unter „Server hinzufügen“ einfügen, nicht IP und Port",
+    "pending": "Beitritt über eine Kennung: erscheint, sobald der Server gestartet ist",
+    "copied": "Kopiert"
+  },
   "hostServers": {
     "restart": "Neu starten",
     "restartTimeout": "Der Server ließ sich nicht rechtzeitig stoppen.",

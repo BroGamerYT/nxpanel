@@ -904,6 +904,13 @@
     "noFiles": "No files yet.",
     "noBackup": "The core backup does not include these files. Keep a copy on your PC."
   },
+  "joinCode": {
+    "direct": "In this game players connect directly to {host}, not through the main computer. The router at {host} must forward port {ports} to that machine, using the same port number outside and inside.",
+    "label": "Code:",
+    "hint": "Copy the code. Paste it in the game under “Add server” instead of IP and port",
+    "pending": "Players join with a code: it appears once the server has started",
+    "copied": "Copied"
+  },
   "hostServers": {
     "restart": "Restart",
     "restartTimeout": "The server did not stop in time.",

@@ -11,6 +11,7 @@ import type { EggSummary, HostRow } from '../lib/types';
 import { Button, ErrorBox, Field, Input, Spinner } from './ui';
 import { RemoteManage } from './RemoteManage';
 import { GameCover } from './GameCover';
+import { JoinCode } from './JoinCode';
 
 export interface RemoteServer {
   id: string;
@@ -21,6 +22,10 @@ export interface RemoteServer {
   public?: number[];
   publicUdp?: boolean;
   shared?: boolean;
+  /** Ports auf dem anderen Rechner. */
+  ports?: Array<{ port: number; protocol: string }>;
+  /** Kennung zum Beitreten; null = noch nicht bekannt, fehlt = das Spiel nutzt eine Adresse. */
+  joinCode?: string | null;
   /** Zuteilung und Messwerte (Zusatzrechner ab 0.3.61). */
   usage?: { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string };
 }
@@ -183,7 +188,9 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
                 {uptime && <span className="text-emerald-400 font-mono"> ({uptime})</span>} · {card.egg?.name ?? s.game}
               </p>
             </div>
-            {address ? (
+            {s.joinCode !== undefined ? (
+              <JoinCode code={s.joinCode} />
+            ) : address ? (
               <button type="button" onClick={() => void navigator.clipboard?.writeText(address)} title={t('hostServers.copyAddress')} className="inline-flex items-center gap-2 font-mono text-sm hover:text-amber">
                 {address} <Copy className="size-3.5 text-dim" aria-hidden />
               </button>
@@ -243,6 +250,22 @@ export function PlayerForward({ host, s, publicHost }: { host: HostRow; s: Remot
   });
   // 127.0.0.1 heisst: am Hauptrechner ist noch keine oeffentliche Adresse eingetragen
   const known = publicHost && publicHost !== '127.0.0.1';
+
+  // Mit Kennung verbindet sich das Spiel direkt mit dem Anschluss des Zusatzrechners: die Weiterleitung hilft nicht
+  if (s.joinCode !== undefined) {
+    const own = (s.ports ?? []).slice(0, 1).map((p) => `${p.port} (${p.protocol.toUpperCase()})`).join(', ');
+    return (
+      <div className="space-y-1.5 text-xs">
+        <p className="text-dim">{t('joinCode.direct', { host: host.name, ports: own || '–' })}</p>
+        {shared && (
+          <Button variant="quiet" busy={forward.isPending} onClick={() => forward.mutate({ enabled: false, udp })}>
+            {t('forward.stop')}
+          </Button>
+        )}
+        {forward.error && <ErrorBox>{(forward.error as Error).message}</ErrorBox>}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1.5 text-xs">

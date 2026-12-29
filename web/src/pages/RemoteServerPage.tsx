@@ -7,6 +7,7 @@ import { t } from '../lib/i18n';
 import { STATUS, formatMb, formatUptime } from '../lib/status';
 import type { EggSummary, HostRow, ServerStatus } from '../lib/types';
 import { PlayerForward, useHostServers, useRemoteActions, type RemoteServer } from '../components/HostServers';
+import { JoinCode } from '../components/JoinCode';
 import { RemoteManage } from '../components/RemoteManage';
 import { Console, type ConsoleHandle } from '../components/Console';
 import { useRemoteHosts } from '../components/RemoteServerList';
@@ -67,7 +68,8 @@ function Loaded({ host, s, publicHost }: { host: HostRow; s: RemoteServer; publi
             {state}
             {uptime && <span className="text-emerald-400 font-mono"> ({uptime})</span>} · {egg?.name ?? s.game}
           </p>
-          {address && (
+          {s.joinCode !== undefined && <div className="mt-1"><JoinCode code={s.joinCode} /></div>}
+          {s.joinCode === undefined && address && (
             <button type="button" onClick={() => void navigator.clipboard?.writeText(address)} title={t('hostServers.copyAddress')} className="inline-flex items-center gap-2 font-mono text-sm mt-1 hover:text-amber">
               {address} <Copy className="size-3.5 text-dim" aria-hidden />
             </button>

@@ -26,6 +26,9 @@
     "method": "SIGTERM",
     "timeout_seconds": 60
   },
+  "join_code": {
+    "regex": "\\(SERVER_GUID\\) with value \\(([0-9A-Fa-f]{32})\\)"
+  },
   "ready_check": {
     "kind": "done",
     "regex": "Start Session Success|Server can be reached with the GUID|Game server connected|Listening on|SetState to Ready",

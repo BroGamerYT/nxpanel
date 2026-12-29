@@ -1,5 +1,6 @@
 import { getServerMeta } from './settings.js';
 import { detectVersion, seenVersion } from '../../games/detect-version.js';
+import { joinCodeOf } from '../../games/join-code.js';
 import { queriedVersion } from '../../games/query-version.js';
 import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
@@ -46,6 +47,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         diskMb: meta.diskMb ?? 10240,
         suspended: false,
         primaryPort: c.ports[0]?.hostPort ?? 25565,
+        joinCode: joinCodeOf(registry, c, eggs, state),
         publicHost: publicHostOf(registry),
         isOwner: isOwnerOf(c.id, actor),
         permissions: permissionsFor(c.id, actor),
@@ -128,6 +130,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
           ref: p.name || null,
           is_primary: idx === 0,
         })),
+        joinCode: joinCodeOf(registry, c, await loadEggs(), state ?? undefined),
         startup: `${c.executable} ${c.args.join(' ')}`,
         variables: { ...(c.env ?? {}), ...(c.install?.variables ?? {}) },
       },
