@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { isPrivateIp } from '../http/client-ip.js';
 import type { ServerRegistry } from '../store/registry.js';
 import { receivedSchema, type Report } from './report.js';
 
@@ -14,6 +15,7 @@ interface Store { entries: Record<string, Entry>; days: Record<string, Record<st
 const KEY = 'telemetry.received';
 const MAX_BYTES = 16_384;
 const MAX_ENTRIES = 20_000;
+const MAX_PEERS = 50_000;
 const KEEP = 30 * 86_400_000;
 const day = (t: number): string => new Date(t).toISOString().slice(0, 10);
 
@@ -32,12 +34,13 @@ export class Receiver {
     return s;
   }
 
-  /** false = zu viele Meldungen von dieser Gegenstelle. */
+  /** false = zu viele Meldungen von dieser Gegenstelle, oder zu viele verschiedene Gegenstellen in dieser Stunde. */
   private allow(peer: string, now: number): boolean {
     if (now - this.hitsSince > 3_600_000) {
       this.hits.clear();
       this.hitsSince = now;
     }
+    if (!this.hits.has(peer) && this.hits.size >= MAX_PEERS) return false;
     const n = (this.hits.get(peer) ?? 0) + 1;
     this.hits.set(peer, n);
     return n <= 20;
@@ -82,7 +85,9 @@ export class Receiver {
     this.server = http.createServer((req, res) => {
       const end = (status: number): void => void res.writeHead(status).end();
       if (req.method !== 'POST' || req.url !== '/v1') return end(404);
-      const header = (name: string): string => String(req.headers[name] ?? '');
+      // Cloudflare-Kopfzeilen nur hinter einem Proxy im eigenen Netz glauben, sonst kann jeder sie erfinden
+      const proxied = isPrivateIp(req.socket.remoteAddress);
+      const header = (name: string): string => (proxied ? String(req.headers[name] ?? '') : '');
       if (!this.allow(header('cf-connecting-ip') || req.socket.remoteAddress || '?', Date.now())) return end(429);
       let body = '';
       req.setEncoding('utf8');

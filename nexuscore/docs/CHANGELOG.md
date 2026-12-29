@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.64] - 2026-12-29
+
+### Behoben
+
+- Telemetrie-Empfaenger: Cloudflare-Kopfzeilen gelten nur noch hinter einem Proxy im eigenen Netz; die Begrenzung je Absender hat eine Obergrenze im Speicher.
+
 ## [0.3.63] - 2026-12-29
 
 ### Neu

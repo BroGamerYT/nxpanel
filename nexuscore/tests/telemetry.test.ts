@@ -68,6 +68,16 @@ describe('Telemetrie', () => {
     expect(r.summary(t0 + 80 * 24 * h).groups['hours']).toEqual({});
   });
 
+  it('Empfaenger: begrenzt je Absender und die Zahl der Absender', () => {
+    const r = new Receiver(registry) as unknown as { allow(peer: string, now: number): boolean };
+    const t = Date.now();
+    for (let i = 0; i < 20; i++) expect(r.allow('a', t)).toBe(true);
+    expect(r.allow('a', t)).toBe(false);
+    for (let i = 0; i < 49_999; i++) r.allow(`p${i}`, t);
+    expect(r.allow('neu', t)).toBe(false);
+    expect(r.allow('neu', t + 3_700_000)).toBe(true);
+  });
+
   it('Empfaenger-Port nimmt nur POST /v1 an', async () => {
     const r = new Receiver(registry);
     await r.listen(0, '127.0.0.1');
