@@ -26,7 +26,7 @@ if systemctl list-unit-files nexuscore.service >/dev/null 2>&1 && systemctl cat 
   systemctl stop nexuscore || true
   systemctl disable nexuscore >/dev/null 2>&1 || true
 fi
-rm -f /usr/local/bin/nexuscore
+rm -f /usr/local/bin/nexuscore /etc/bash_completion.d/nexuscore
 [ "$(readlink /usr/local/bin/nxp 2>/dev/null)" = nexuscore ] && rm -f /usr/local/bin/nxp
 rm -f /etc/systemd/system/nexuscore.service
 systemctl daemon-reload

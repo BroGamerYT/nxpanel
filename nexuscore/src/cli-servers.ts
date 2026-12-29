@@ -81,6 +81,11 @@ export async function runServerCli(command: string, args: string[], o: ServerCli
       return 0;
     }
     if (command === 'servers' || command === 'list') {
+      // Nur die Namen, fuer die Tab-Vervollstaendigung: ein doppelter Name waere nicht eindeutig, dann die Kennung
+      if (args.includes('--namen')) {
+        for (const s of servers) print(servers.filter((x) => x.name.toLowerCase() === s.name.toLowerCase()).length > 1 ? s.shortId : s.name);
+        return 0;
+      }
       if (!servers.length) print('Noch keine Server.');
       for (const s of servers) print(`${(STATUS[s.status] ?? s.status).padEnd(14)} ${s.name}  (${s.shortId}, ${s.eggName}, Port ${s.primaryPort})`);
       return 0;

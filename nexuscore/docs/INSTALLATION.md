@@ -28,7 +28,7 @@ Gefragt wird unter anderem nach dem Benutzernamen des Administrators (ohne Einga
 
 ## Befehle in der Konsole (Linux)
 
-Statt `nexuscore` geht auch kurz `nxp`, z. B. `sudo nxp list`.
+Statt `nexuscore` geht auch kurz `nxp`, z. B. `sudo nxp list`. Tab vervollständigt die Befehle; Servernamen nur in einer Root-Shell (`sudo -i`), denn beim Tab wird nicht nach dem Passwort gefragt. Wirkt ab der nächsten Anmeldung.
 
 ```bash
 sudo nexuscore version                      # Version und ob es ein Update gibt

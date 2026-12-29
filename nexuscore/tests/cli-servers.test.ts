@@ -35,6 +35,12 @@ describe('Spielserver von der Konsole', () => {
     expect(t.calls).toEqual([]);
   });
 
+  it('list --namen liefert nur Namen, bei doppelten die Kennung', async () => {
+    const t = fake();
+    expect(await runServerCli('list', ['--namen'], t.o)).toBe(0);
+    expect(t.lines).toEqual(['Mein Server', 'bbbb2222', 'cccc3333']);
+  });
+
   it('loeschen nur nach Eingabe des Namens (oder --ja)', async () => {
     const t = fake();
     expect(await runServerCli('delete', ['aaaa1111'], t.o)).toBe(1);

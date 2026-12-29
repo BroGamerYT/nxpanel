@@ -214,7 +214,7 @@ main() {
   fi
 
   apt_update
-  apt_install ca-certificates curl gnupg openssl tar
+  apt_install ca-certificates curl gnupg openssl tar bash-completion
   install_node
   install_docker
   systemctl enable --now docker || die "Der Docker-Dienst startet nicht."
