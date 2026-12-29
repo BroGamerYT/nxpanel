@@ -10,6 +10,7 @@ const { MockDriver } = await import('../src/drivers/mock-driver.js');
 const { EventBus } = await import('../src/protocol/events.js');
 const { ServerRegistry } = await import('../src/store/registry.js');
 const { createCoreServer } = await import('../src/http/server.js');
+const { NodeLimits } = await import('../src/tunnel/limits.js');
 const { PRESETS, SERVER_FLAGS } = await import('../src/auth/permissions.js');
 
 const json = { 'content-type': 'application/json' };
@@ -58,6 +59,45 @@ afterAll(async () => {
   await server.close();
   registry.close();
   await fs.rm(dir, { recursive: true, force: true });
+});
+
+describe('Ports am Router freigeben', () => {
+  const MASTER = { authorization: 'Bearer test-token-0123456789abcdefghij' };
+  const enabled = async () => (await call('GET', S, admin)).json().server.routerPorts;
+
+  it('nur Administratoren und der Core-Schluessel, nicht der Besitzer', async () => {
+    expect((await call('PATCH', S, auth['su-owner']!, { routerPorts: true })).statusCode).toBe(403);
+    expect(await enabled()).toEqual({ enabled: false, state: null });
+    expect((await call('PATCH', S, auth['su-owner']!, { name: 'Gemeinsam' })).statusCode).toBe(200);
+    for (const who of [admin, MASTER]) {
+      expect((await call('PATCH', S, who, { routerPorts: true })).statusCode).toBe(200);
+      expect((await enabled()).enabled).toBe(true);
+      expect((await call('PATCH', S, who, { routerPorts: false })).statusCode).toBe(200);
+      expect((await enabled()).enabled).toBe(false);
+    }
+  });
+
+  it('der Hauptrechner erreicht es ueber den Tunnel, sobald der Zusatzrechner es erlaubt', async () => {
+    const limits = new NodeLimits({ registry, driver: new MockDriver(), loadEggs: async () => [], canEnforce: () => false });
+    // Wie in server.ts: der Zusatzrechner setzt seine eigene Anmeldung ein
+    const patch = (routerPorts: boolean) => limits.handle(
+      { method: 'PATCH', url: '/core/v1/servers/su-1/manage/general', headers: {}, body: JSON.stringify({ routerPorts }) },
+      async (r) => {
+        const res = await server.inject({ method: r.method as 'PATCH', url: r.url, headers: { ...r.headers, ...MASTER }, ...(r.body !== null ? { payload: r.body } : {}) });
+        return { status: res.statusCode, headers: {}, body: res.body };
+      },
+    );
+    registry.setSetting('cluster.servers', ['su-1']);
+    const base = { eggs: '*' as const, maxRamMb: 1, maxCpuPercent: 1, allowManage: true };
+    limits.set(base);
+    expect((await patch(true)).status).toBe(409);
+    limits.set({ ...base, allowRouter: true });
+    const ok = await patch(true);
+    expect(ok.status, ok.body).toBe(200);
+    expect((await enabled()).enabled).toBe(true);
+    expect((await patch(false)).status).toBe(200);
+    limits.clear();
+  });
 });
 
 describe('Mitnutzer', () => {

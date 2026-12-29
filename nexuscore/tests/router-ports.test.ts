@@ -8,7 +8,7 @@ import { saveServerMeta } from '../src/http/routes/settings.js';
 import { EventBus } from '../src/protocol/events.js';
 import { ServerRegistry } from '../src/store/registry.js';
 import { LEASE_S, RouterPorts, routerStates } from '../src/system/router-ports.js';
-import { isPrivateIpv4, openGateway, UpnpError, type Gateway, type Mapping } from '../src/system/upnp.js';
+import { INTERNAL_NIC, isPrivateIpv4, openGateway, UpnpError, type Gateway, type Mapping } from '../src/system/upnp.js';
 import { NodeLimits } from '../src/tunnel/limits.js';
 
 const ME = '192.168.0.20';
@@ -150,7 +150,7 @@ describe('UPnP', () => {
       if (!init.method) return new Response(desc('/ctl'));
       sent.push(`${url} ${String(init.body)}`);
       if (String(init.body).includes('GetSpecific')) return new Response('<e><errorCode>714</errorCode></e>', { status: 500 });
-      if (String(init.body).includes('GetExternal')) return new Response('<a><NewExternalIPAddress>203.0.113.9</NewExternalIPAddress></a>');
+      if (String(init.body).includes('GetExternal')) return new Response('<a><u:NewExternalIPAddress xmlns:u="urn:x">203.0.113.9</u:NewExternalIPAddress></a>');
       return new Response('<e><errorCode>718</errorCode><errorDescription>ConflictInMappingEntry</errorDescription></e>', { status: 500 });
     });
     const g = (await openGateway('http://192.168.0.1:49000/d.xml', '192.168.0.1', ME))!;
@@ -159,6 +159,11 @@ describe('UPnP', () => {
     await expect(g.add(25565, 'udp', 'a<b', 60)).rejects.toMatchObject({ code: 718 });
     expect(sent.at(-1)).toContain('http://192.168.0.1:49000/ctl');
     expect(sent.at(-1)).toContain('a&#60;b');
+  });
+
+  it('sucht nicht in Netzen fuer Container und virtuelle Maschinen', () => {
+    expect(['docker0', 'br-1a2b3c', 'veth12ab', 'virbr0', 'Tailscale', 'vEthernet (Default Switch)', 'vEthernet (WSL (Hyper-V firewall))'].every((n) => INTERNAL_NIC.test(n))).toBe(true);
+    expect(['eth0', 'ens18', 'br0', 'vmbr0', 'WLAN 2', 'Ethernet 4', 'vEthernet (Extern)', 'en0'].some((n) => INTERNAL_NIC.test(n))).toBe(false);
   });
 
   it('erkennt Anschluesse ohne eigene Adresse', () => {

@@ -107,9 +107,13 @@ class SoapGateway implements Gateway {
   }
 }
 
+/** Netze fuer Container und virtuelle Maschinen: dort steht nie der Router, aber ein Spielserver koennte sich als einer ausgeben. */
+// Ein externer Hyper-V-Switch heisst ebenfalls "vEthernet (...)" und fuehrt ins Heimnetz: nur die internen auslassen
+export const INTERNAL_NIC = /^(?:docker|br-|veth[0-9a-f]|virbr|podman|cni|[Tt]ailscale|vEthernet \((?:Default Switch|WSL|nat))/;
+
 /** Router suchen: ueber jede private Netzwerkkarte, damit ein VPN die Suche nicht verschluckt. */
 export async function findGateway(waitMs = 2_500): Promise<Gateway | null> {
-  const locals = Object.values(os.networkInterfaces()).flatMap((l) => l ?? []).filter((a) => a.family === 'IPv4' && !a.internal && isPrivateIpv4(a.address)).map((a) => a.address);
+  const locals = Object.entries(os.networkInterfaces()).filter(([name]) => !INTERNAL_NIC.test(name)).flatMap(([, l]) => l ?? []).filter((a) => a.family === 'IPv4' && !a.internal && isPrivateIpv4(a.address)).map((a) => a.address);
   const answers: Array<{ location: string; router: string; local: string }> = [];
   await Promise.all(locals.map((local) => new Promise<void>((resolve) => {
     const socket = dgram.createSocket('udp4');

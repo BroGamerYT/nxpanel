@@ -259,7 +259,8 @@ export function registerApiV1Routes(
     dns.start();
     autoRestart.start();
     autoStart.start();
-    routerPorts.start();
+    // Simulierte Server oeffnen keine echten Ports am Router
+    if (driver.name !== 'mock') routerPorts.start();
     remoteHosts.start();
     gaming.start();
     server.addHook('onClose', async () => {
