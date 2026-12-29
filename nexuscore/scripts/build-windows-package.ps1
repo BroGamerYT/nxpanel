@@ -48,10 +48,12 @@ if (-not (Test-Path dist\sea-prep.blob)) {
 }
 
 # Falls nexuscore.exe noch laeuft, informieren oder beenden
-$running = Get-Process -Name nexuscore -ErrorAction SilentlyContinue
+# Nur die Exe aus diesem Ordner: ein installierter Core mit laufenden Spielen bleibt unberuehrt
+$ownExe = Join-Path $NexusCoreDir 'dist\nexuscore.exe'
+$running = Get-Process -Name nexuscore -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $ownExe }
 if ($running) {
     Write-Host "Beende laufende nexuscore.exe Instanz (PID: $($running.Id))..." -ForegroundColor DarkYellow
-    Stop-Process -Id $running.Id -Force
+    $running | Stop-Process -Force
     Start-Sleep -Milliseconds 500
 }
 
