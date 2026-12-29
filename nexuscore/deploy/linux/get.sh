@@ -12,6 +12,7 @@
 #   NX_PORT       Port der Weboberflaeche (8443)
 #   NX_PORTS      Ports fuer Spielserver (25565-25664)
 #   NX_DOMAIN     Name, unter dem der Core zusaetzlich erreichbar ist
+#   NX_USER       Benutzername des Administrators (admin)
 #   NX_PKG        schon geladenes Paket NexusCore-linux.tar.gz verwenden (ohne Download)
 #
 # Alles steht in Funktionen und main kommt ganz am Ende: bricht der Download ab, wird nichts ausgefuehrt.
@@ -52,6 +53,7 @@ valid_range() {
   valid_port "$from" && valid_port "$to" && [ "$from" -le "$to" ]
 }
 valid_domain() { [[ -z "$1" || "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$ ]]; }
+valid_user() { [[ "$1" =~ ^[A-Za-z0-9_.-]{3,32}$ ]]; }
 envval() { grep -m1 "^$1=" "$ENV_FILE" 2>/dev/null | cut -d= -f2- || true; }
 
 node_ok() { command -v node >/dev/null 2>&1 && node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=13)?0:1)'; }
@@ -157,6 +159,8 @@ questions() {
   local netz=n
   [ "${NX_NETZ:-0}" = 1 ] && netz=j
   echo
+  ADMIN_USER="$(ask 'Benutzername des Administrators' "${NX_USER:-admin}")"
+  valid_user "$ADMIN_USER" || die "Ungueltiger Benutzername: 3 bis 32 Zeichen aus Buchstaben, Ziffern, _ . -"
   echo "Die Weboberflaeche laeuft ohne Verschluesselung (http). Im Netzwerk erreichbar also nur im Heimnetz oder"
   echo "Tailscale, nie direkt aus dem Internet."
   case "$(ask "Von anderen Rechnern im Netzwerk erreichbar? (j/n)" "$netz")" in j|J|y|Y|ja|Ja) HOST=0.0.0.0 ;; *) HOST=127.0.0.1 ;; esac
@@ -198,6 +202,7 @@ main() {
 
   UPDATE=0
   DOMAIN=
+  ADMIN_USER=admin
   if [ -f "$ENV_FILE" ]; then
     UPDATE=1
     HOST="$(envval NEXUSCORE_HOST)"; HOST="${HOST:-127.0.0.1}"
@@ -225,7 +230,10 @@ main() {
     fi
   fi
 
-  CORE_HOST="$HOST" CORE_PORT="$PORT" PORT_RANGE="$RANGE" bash "$INSTALLER" </dev/null || die "Die Installation ist fehlgeschlagen - Meldungen siehe oben."
+  if [ "$ADMIN_USER" != admin ] && ! grep -q CORE_ADMIN_USER "$INSTALLER"; then
+    warn "NexusCore $VERSION kann den Benutzernamen noch nicht festlegen - der Administrator heisst admin."
+  fi
+  CORE_ADMIN_USER="$ADMIN_USER" CORE_HOST="$HOST" CORE_PORT="$PORT" PORT_RANGE="$RANGE" bash "$INSTALLER" </dev/null || die "Die Installation ist fehlgeschlagen - Meldungen siehe oben."
 
   if [ -n "$DOMAIN" ]; then
     sed -i "s|^NEXUSCORE_ALLOWED_HOSTS=.*|NEXUSCORE_ALLOWED_HOSTS=$DOMAIN|" "$ENV_FILE"

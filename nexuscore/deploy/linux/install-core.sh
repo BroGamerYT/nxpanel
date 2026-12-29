@@ -28,12 +28,15 @@ UNIT=/etc/systemd/system/nexuscore.service
 CORE_HOST="${CORE_HOST:-127.0.0.1}"
 CORE_PORT="${CORE_PORT:-8443}"
 PORT_RANGE="${PORT_RANGE:-25565-25664}"
+# Name des ersten Administrators (nur beim ersten Einrichten)
+CORE_ADMIN_USER="${CORE_ADMIN_USER:-admin}"
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[x]\033[0m %s\n' "$*" >&2; exit 1; }
 run()  { if [ "$DRY" = 1 ]; then printf '   (Probelauf) %s\n' "$*"; else "$@"; fi; }
 
+[[ "$CORE_ADMIN_USER" =~ ^[A-Za-z0-9_.-]{3,32}$ ]] || die "CORE_ADMIN_USER: 3 bis 32 Zeichen aus Buchstaben, Ziffern, _ . -"
 [ "$DRY" = 1 ] && warn "Probelauf: es wird nichts veraendert."
 [ "$DRY" = 1 ] || [ "$(id -u)" -eq 0 ] || die "Bitte als root ausfuehren (sudo bash $0)."
 [ "$(uname -s)" = Linux ] || die "Dieses Skript ist fuer Linux."
@@ -111,7 +114,7 @@ NEXUSCORE_PAIRING_PIN=$(openssl rand -hex 4)
 # Hauptschluessel fuer gespeicherte Zugangsdaten: getrennt vom Datenordner halten (Backups des Datenordners verraten dann nichts)
 NEXUSCORE_SECRET_KEY=$(openssl rand -hex 32)
 NEXUSCORE_PORT_RANGE=$PORT_RANGE
-NEXUSCORE_ADMIN_USER=admin
+NEXUSCORE_ADMIN_USER=$CORE_ADMIN_USER
 NEXUSCORE_LOG_LEVEL=info
 # Zusaetzliche Namen, unter denen der Core erreichbar sein darf (z. B. mein-server.example.org)
 NEXUSCORE_ALLOWED_HOSTS=

@@ -24,7 +24,7 @@ wird und was die Firewall kann. Nichts sonst im Core hängt vom System ab (ein T
 curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
 ```
 
-Fragen lassen sich vorab beantworten: `NX_YES=1 NX_NETZ=1 NX_PORT=8443 NX_PORTS=25565-25664 NX_DOMAIN=...` (Details im Kopf von `deploy/linux/get.sh`). Ein zweiter Lauf aktualisiert und lässt die Einstellungen unverändert. Auf einem frischen Debian 13 getestet: Installation, Dienst und Anmeldung (29.12.2026).
+Gefragt wird unter anderem nach dem Benutzernamen des Administrators (ohne Eingabe: `admin`). Fragen lassen sich vorab beantworten: `NX_YES=1 NX_USER=admin NX_NETZ=1 NX_PORT=8443 NX_PORTS=25565-25664 NX_DOMAIN=...` (Details im Kopf von `deploy/linux/get.sh`). Ein zweiter Lauf aktualisiert und lässt die Einstellungen unverändert. Auf einem frischen Debian 13 getestet: Installation, Dienst und Anmeldung (29.12.2026).
 
 ## Befehle in der Konsole (Linux)
 

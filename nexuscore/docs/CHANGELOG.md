@@ -8,6 +8,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Beim Anlegen eines Servers lässt sich der Rechner wählen. Ungeeignete sind ausgegraut mit Grund (Spiel nicht freigegeben, zu wenig RAM/CPU, nicht erreichbar). Dafür braucht auch der Knoten diese Version.
 - Server auf anderen Rechnern stehen in der Serverliste, mit Starten, Stoppen, Konsole und Löschen.
 - Seitenleiste, Hosts-Seite und `nexuscore status` zeigen, ob ein Rechner Hauptrechner oder Zusatzrechner ist.
+- Linux-Einzeiler: der Benutzername des Administrators ist wählbar (ohne Eingabe `admin`).
 - Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
 
 ## [0.3.57] – 2026-12-29 – Konsolenbefehle
