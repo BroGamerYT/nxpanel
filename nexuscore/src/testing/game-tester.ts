@@ -77,6 +77,8 @@ export interface TesterDeps {
   /** null = der Treiber kann nicht installieren (nur Windows). */
   installs: InstallManager | null;
   power: PowerOps;
+  /** Firewall-Freigaben je Testserver wieder schliessen - sonst bleiben verwaiste Regeln liegen. */
+  firewall?: { closeServer: (serverId: string) => Promise<unknown> };
   eggs: () => Promise<LoadedEgg[]>;
   variablesFor: (eggId: string, given?: Record<string, string>) => Promise<{ variables: Record<string, string>; propertiesTemplate: Record<string, string> }>;
   portsFor: (raw: unknown, firstPort: number) => Promise<ServerInstanceConfig['ports']>;
@@ -321,6 +323,7 @@ export class GameTester {
     if (!c) return;
     await driver.killServer(id).catch(() => {});
     await driver.unregisterServer?.(id).catch(() => {});
+    await this.deps.firewall?.closeServer(id).catch(() => {});
     // Nur unter dem Server-Verzeichnis loeschen, nur Testserver
     const dir = await resolveInsideRoot(serverRootFor(registry.dir), c.workingDir, 'workingDir').catch(() => null);
     if (dir && id.startsWith(PREFIX)) await fs.rm(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }).catch(() => {});

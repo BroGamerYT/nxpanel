@@ -276,6 +276,7 @@ export function registerApiV1Routes(
     bus,
     installs,
     power,
+    firewall,
     eggs: loadEggs,
     variablesFor: (eggId, given) => eggInstallData(eggId, given),
     portsFor: eggPorts,
