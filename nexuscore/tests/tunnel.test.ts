@@ -163,6 +163,8 @@ beforeAll(async () => {
   await driver.initialize();
   node = await createCoreServer(driver, new EventBus(), registry, { installs: null, scheduler: false });
   await node.ready();
+  // Die erste Anfrage laedt vieles nach: auf einem ausgelasteten Rechner dauert das laenger als deadAfterMs
+  await node.inject({ method: 'GET', url: '/core/v1/info', headers: { host: 'localhost', authorization: `Bearer ${TOKEN}` } });
 });
 afterAll(async () => {
   await node.close();

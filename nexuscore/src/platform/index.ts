@@ -24,6 +24,8 @@ export interface PlatformInfo {
   defaultRuntime: RuntimeId;
   /** Freigaben je Programm in der Betriebssystem-Firewall. */
   firewall: { available: boolean; reason?: string };
+  /** Programme schreiben ihre Ausgabe teils in alten Zeichensaetzen (850, 1252) statt UTF-8. */
+  legacyConsoleText: boolean;
   /** Wie der Core als Dienst laeuft. */
   service: { kind: 'windows-service' | 'systemd' | 'launchd'; install: string };
   /** Name der Platzhalter-Startdatei fuer Server ohne echte Installation. */
@@ -36,6 +38,7 @@ const WINDOWS: PlatformInfo = {
   runtimes: ['windows-native', 'docker', 'mock'],
   defaultRuntime: 'windows-native',
   firewall: { available: true },
+  legacyConsoleText: true,
   service: { kind: 'windows-service', install: 'scripts/install-service.ps1' },
   scriptName: 'start.bat',
 };
@@ -49,6 +52,7 @@ const LINUX: PlatformInfo = {
     available: false,
     reason: 'Docker veröffentlicht Spielports an der Firewall des Rechners vorbei. Ports und Zugriff über die Firewall (ufw, firewalld) oder DOCKER-USER-Regeln des Rechners verwalten.',
   },
+  legacyConsoleText: false,
   service: { kind: 'systemd', install: 'deploy/linux/install-core.sh' },
   scriptName: 'start.sh',
 };
@@ -59,6 +63,7 @@ const DARWIN: PlatformInfo = {
   runtimes: ['docker', 'mock'],
   defaultRuntime: 'docker',
   firewall: { available: false, reason: 'Unter macOS laufen Spiele in Docker Desktop; die Firewall von macOS regelt sie nicht je Programm.' },
+  legacyConsoleText: false,
   service: { kind: 'launchd', install: 'deploy/macos/install-core.sh' },
   scriptName: 'start.sh',
 };

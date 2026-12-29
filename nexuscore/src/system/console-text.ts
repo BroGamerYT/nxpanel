@@ -1,3 +1,5 @@
+import { platformFor } from '../platform/index.js';
+
 /**
  * Ausgabe fremder Programme in Text wandeln.
  *
@@ -21,11 +23,11 @@ const looksLike850 = (bytes: Uint8Array): boolean => {
   return low > high;
 };
 
-export function decodeConsole(bytes: Uint8Array, platform: NodeJS.Platform = process.platform): string {
+export function decodeConsole(bytes: Uint8Array, platform?: NodeJS.Platform): string {
   try {
     return utf8.decode(bytes);
   } catch {
-    if (platform !== 'win32') return Buffer.from(bytes).toString('utf8');
+    if (!platformFor(platform).legacyConsoleText) return Buffer.from(bytes).toString('utf8');
     if (!looksLike850(bytes)) return windows1252.decode(bytes);
     let text = '';
     for (const b of bytes) text += b < 0x80 ? String.fromCharCode(b) : CP850[b - 0x80]!;
