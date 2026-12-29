@@ -67,9 +67,19 @@ NexusPanel ist eine moderne, leichtgewichtige Gameserver-Verwaltungsplattform au
 curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
 ```
 
-Das Skript installiert bei Bedarf Docker und Node.js, fragt Netzwerkzugriff, Ports und Domain ab, prüft die Prüfsumme des Releases und zeigt am Ende Adresse und erstes Passwort. Derselbe Befehl aktualisiert später. Ohne `sudo` (als root) einfach `| bash`.
+Das Skript installiert bei Bedarf Docker und Node.js, fragt Benutzername des Administrators (ohne Eingabe `admin`), Netzwerkzugriff, Ports und Domain ab, prüft die Prüfsumme des Releases und zeigt am Ende Adresse und erstes Passwort. Derselbe Befehl aktualisiert später. Ohne `sudo` (als root) einfach `| bash`.
 
 **Windows:** `NexusCore-Setup.msi` aus den [Releases](https://github.com/BroGamerYT/nxpanel/releases) herunterladen und ausführen.
+
+### Mehrere Rechner
+
+Weitere Rechner lassen sich an einen **Hauptrechner** anschließen. Sie wählen sich selbst bei ihm ein (HTTPS) und brauchen dafür keine Portfreigabe.
+
+1. Auf dem Hauptrechner: **Admin → Hosts → Einladung erzeugen**.
+2. Auf dem Zusatzrechner: **Admin → Hosts → Einem Cluster beitreten** (Adresse, Code, freigegebene Spiele und Grenzen).
+3. Auf dem Hauptrechner beim neuen Rechner **Als Host eintragen** klicken.
+
+Danach wählst du beim Anlegen den Rechner aus; die Startseite zeigt Erreichbarkeit und Auslastung, und du kannst die Server dort starten, stoppen und per Konsole bedienen. **Spieler verbinden sich weiterhin direkt** mit dem Zusatzrechner: von außen braucht er eine Portfreigabe für das Spiel.
 
 ### Befehle in der Konsole (Linux)
 
@@ -85,6 +95,8 @@ sudo nexuscore reset-password [Benutzer]    # neues Passwort, --2fa-aus schaltet
 sudo nexuscore backups                      # Sicherungen des Cores
 sudo nexuscore restore latest               # einspielen (vorher: sudo systemctl stop nexuscore)
 ```
+
+Statt `nexuscore` geht auch kurz `nxp`. Tab vervollständigt die Befehle, Servernamen nur in einer Root-Shell.
 
 `<Server>` ist der Name oder die Kennung aus `nexuscore list`. Unter Windows geht das in einer Eingabeaufforderung als Administrator **im Installationsordner** (`cd "C:\Program Files\NexusCore"`): `nexuscore.exe version`, `reset-password`, `backups`, `restore`. Updates und Spielserver bedienst du dort im Admin-Hub.
 

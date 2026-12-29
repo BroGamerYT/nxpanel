@@ -67,9 +67,19 @@ NexusPanel is a modern, lightweight game server management platform built on OCI
 curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
 ```
 
-The script installs Docker and Node.js if needed, asks about network access, ports and domain (prompts are in German), verifies the release checksum and prints the address and first password. Running it again updates. As root without `sudo`, use `| bash`.
+The script installs Docker and Node.js if needed, asks for the administrator name (default `admin`), network access, ports and domain (prompts are in German), verifies the release checksum and prints the address and first password. Running it again updates. As root without `sudo`, use `| bash`.
 
 **Windows:** download `NexusCore-Setup.msi` from the [releases](https://github.com/BroGamerYT/nxpanel/releases) and run it.
+
+### Multiple machines
+
+Additional machines can be attached to a **main machine**. They dial out to it (HTTPS) and need no port forwarding for that.
+
+1. On the main machine: **Admin → Hosts → create an invitation**.
+2. On the additional machine: **Admin → Hosts → join a cluster** (address, code, shared games and limits).
+3. On the main machine, add the new machine **as a host**.
+
+You can then pick the machine when creating a server; the start page shows availability and load, and you can start, stop and use the console of its servers. **Players still connect directly** to the additional machine: from outside it needs a port forward for the game.
 
 ### Console commands (Linux)
 
@@ -85,6 +95,8 @@ sudo nexuscore reset-password [user]        # new password, --2fa-aus disables 2
 sudo nexuscore backups                      # Core backups
 sudo nexuscore restore latest               # restore (first: sudo systemctl stop nexuscore)
 ```
+
+`nxp` works as a short form of `nexuscore`. Tab completes the commands, server names only in a root shell.
 
 `<server>` is the name or ID shown by `nexuscore list`. On Windows, run `nexuscore.exe version`, `reset-password`, `backups` or `restore` from an administrator prompt **inside the install folder** (`cd "C:\Program Files\NexusCore"`); updates and game servers are handled in the admin hub.
 

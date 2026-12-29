@@ -12,6 +12,16 @@ curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/d
 
 **Windows:** `NexusCore-Setup.msi` aus den [Releases](https://github.com/BroGamerYT/nxpanel/releases). Mehr dazu: [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
+## Mehrere Rechner
+
+Weitere Rechner lassen sich an einen **Hauptrechner** anschließen. Sie wählen sich selbst bei ihm ein (HTTPS) und brauchen dafür keine Portfreigabe.
+
+1. Auf dem Hauptrechner: **Admin → Hosts → Einladung erzeugen**.
+2. Auf dem Zusatzrechner: **Admin → Hosts → Einem Cluster beitreten** (Adresse, Code, freigegebene Spiele und Grenzen).
+3. Auf dem Hauptrechner beim neuen Rechner **Als Host eintragen** klicken.
+
+Danach wählst du beim Anlegen den Rechner aus; die Startseite zeigt Erreichbarkeit und Auslastung, und du kannst die Server dort starten, stoppen und per Konsole bedienen. **Spieler verbinden sich weiterhin direkt** mit dem Zusatzrechner: von außen braucht er eine Portfreigabe für das Spiel.
+
 ## Befehle in der Konsole (Linux)
 
 ```bash
@@ -26,6 +36,8 @@ sudo nexuscore reset-password [Benutzer]    # neues Passwort, --2fa-aus schaltet
 sudo nexuscore backups                      # Sicherungen des Cores
 sudo nexuscore restore latest               # einspielen (vorher: sudo systemctl stop nexuscore)
 ```
+
+Statt `nexuscore` geht auch kurz `nxp`. Tab vervollständigt die Befehle, Servernamen nur in einer Root-Shell.
 
 ---
 
