@@ -153,7 +153,20 @@
     "toSettings": "Continue to settings",
     "tooSmall": "too small",
     "viewList": "List",
-    "viewTiles": "Tiles"
+    "viewTiles": "Tiles",
+    "host": {
+      "label": "Machine",
+      "hint": "Which machine the server runs on. Other machines offer status, start, stop and console.",
+      "local": "This machine",
+      "offline": "not reachable",
+      "old": "update the Core there first",
+      "noLimits": "cannot limit memory and CPU",
+      "noGame": "game not shared",
+      "ram": "not enough free memory ({free})",
+      "cpu": "not enough free CPU ({free} %)",
+      "name": "On other machines the name may only contain letters, digits, spaces and . _ -",
+      "steam": "Steam accounts of this machine are not available to other machines."
+    }
   },
   "danger": {
     "confirmLabel": "Name to confirm",
@@ -912,5 +925,22 @@
     "pin": "PIN (optional)",
     "pinHint": "The core's pairing PIN - confirms that token and core belong together",
     "add": "Connect host"
+  },
+  "remoteServers": {
+    "title": "On other machines",
+    "none": "{name}: no servers yet"
+  },
+  "clusterRole": {
+    "main": "Main machine",
+    "extra": "Additional machine",
+    "connectedTo": "connected to {host}"
+  },
+  "clusterOverview": {
+    "title": "Additional machines",
+    "online": "{online} of {count} online",
+    "on": "online",
+    "off": "offline",
+    "servers": "Servers: {count}",
+    "notLinked": "not yet added as host"
   }
 }

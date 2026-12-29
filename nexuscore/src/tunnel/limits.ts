@@ -107,7 +107,7 @@ export class NodeLimits {
     const path = normalizeRequestPath(request.url);
     const method = request.method.toUpperCase();
 
-    if (method === 'GET' && path === '/core/v1/info') return inject(request);
+    if (method === 'GET' && path === '/core/v1/info') return this.info(request, inject);
     if (method === 'GET' && path === '/core/v1/servers') {
       const res = await inject(request);
       if (res.status !== 200) return res;
@@ -130,6 +130,21 @@ export class NodeLimits {
     if (!this.visible(id)) return refuse('Server nicht gefunden', 'not_found', 404);
     if (action !== 'start') return inject(request);
     return this.exclusive(() => this.start(id, request, inject));
+  }
+
+  /** Was dieser Rechner gerade hergibt - nur durch den Tunnel, nicht in der ohne Anmeldung lesbaren Auskunft. */
+  private async info(request: InjectRequest, inject: Inject): Promise<Response> {
+    const res = await inject(request);
+    if (res.status !== 200) return res;
+    const limits = this.get();
+    const used = this.usage();
+    const offer = {
+      eggs: (await this.o.loadEggs()).map((e) => e.id).filter((id) => this.allows(id)),
+      freeRamMb: Math.max(0, limits.maxRamMb - used.ramMb),
+      freeCpuPercent: Math.max(0, limits.maxCpuPercent - used.cpuPercent),
+      canEnforce: this.o.canEnforce(),
+    };
+    return json(200, { ...(JSON.parse(res.body) as Record<string, unknown>), offer });
   }
 
   private async start(id: string, request: InjectRequest, inject: Inject): Promise<Response> {

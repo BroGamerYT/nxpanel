@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.58] – 2026-12-29 – Rechner beim Anlegen wählen
+
+### Neu
+- Beim Anlegen eines Servers lässt sich der Rechner wählen. Ungeeignete sind ausgegraut mit Grund (Spiel nicht freigegeben, zu wenig RAM/CPU, nicht erreichbar). Dafür braucht auch der Knoten diese Version.
+- Server auf anderen Rechnern stehen in der Serverliste, mit Starten, Stoppen, Konsole und Löschen.
+- Seitenleiste, Hosts-Seite und `nexuscore status` zeigen, ob ein Rechner Hauptrechner oder Zusatzrechner ist.
+- Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
+
 ## [0.3.57] – 2026-12-29 – Konsolenbefehle
 
 ### Neu

@@ -232,6 +232,24 @@ describe('Grenzen des Knotens', () => {
     expect(await fs.readFile(path.join(left, 'geheim.txt'), 'utf8')).toBe('x');
   });
 
+  it('steht nur in der Auskunft durch den Tunnel, mit aufgeloestem "alle Spiele"', async () => {
+    await offer({ eggs: '*', maxRamMb: 100_000, maxCpuPercent: 10_000 });
+    const viaTunnel = (await send('GET', '/core/v1/info')).body as unknown as { offer: { eggs: string[]; freeRamMb: number; canEnforce: boolean } };
+    expect(viaTunnel.offer.eggs).toEqual((await loadEggs()).map((e) => e.id));
+    expect(viaTunnel.offer.freeRamMb).toBeGreaterThan(0);
+    expect((await node.inject({ method: 'GET', url: '/core/v1/info' })).json()).not.toHaveProperty('offer');
+
+    const linked = await master.inject({ method: 'POST', url: '/api/v1/admin/hosts/tunnel', headers: ADMIN, payload: { name: 'knoten', nodeId } });
+    expect(linked.statusCode, linked.body).toBe(200);
+    const host = linked.json().host as { id: string; offer: { eggs: string[] } };
+    expect(host.offer.eggs).toContain(egg);
+
+    // Die Begruendung des Knotens kommt beim Verwalter an
+    await offer({ eggs: [], maxRamMb: 0, maxCpuPercent: 0 });
+    const refused = await master.inject({ method: 'POST', url: `/api/v1/admin/hosts/${host.id}/servers`, headers: ADMIN, payload: { name: 'nein', eggId: egg, ramMb: 1024, cpuPercent: 100 } });
+    expect(refused.body).toContain('nicht erlaubt');
+  });
+
   it('Beim Verlassen verfaellt alles', async () => {
     await node.inject({ method: 'DELETE', url: '/api/v1/admin/cluster/membership', headers: ADMIN });
     expect(marked()).toEqual([]);

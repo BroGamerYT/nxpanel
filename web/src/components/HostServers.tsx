@@ -2,67 +2,36 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Square, Trash2, Terminal, Plus } from 'lucide-react';
 import { api } from '../lib/api';
+import { STATUS } from '../lib/status';
+import type { ServerStatus } from '../lib/types';
 import { t } from '../lib/i18n';
 import type { EggSummary, HostRow } from '../lib/types';
 import { Button, ErrorBox, Field, Input, Spinner } from './ui';
 
-interface RemoteServer {
+export interface RemoteServer {
   id: string;
   name: string;
   game: string;
   status: string;
 }
 
+export function useHostServers(hostId: string) {
+  return useQuery({ queryKey: ['host-servers', hostId], queryFn: () => api<{ servers: RemoteServer[] }>(`/admin/hosts/${hostId}/servers`), refetchInterval: 10_000 });
+}
+
 /** Server eines gekoppelten Cores oder Cluster-Knotens: auflisten, anlegen, starten, stoppen, loeschen, Konsole. */
 export function HostServers({ host }: { host: HostRow }) {
-  const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
-  const [consoleOf, setConsoleOf] = useState<string | null>(null);
-  const list = useQuery({ queryKey: ['host-servers', host.id], queryFn: () => api<{ servers: RemoteServer[] }>(`/admin/hosts/${host.id}/servers`), refetchInterval: 5_000 });
+  const qc = useQueryClient();
+  const list = useHostServers(host.id);
   const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
-  const power = useMutation({ mutationFn: (v: { id: string; action: 'start' | 'stop' }) => api(`/admin/hosts/${host.id}/servers/${v.id}/power`, { method: 'POST', body: { action: v.action } }), onSuccess: reload });
-  const remove = useMutation({ mutationFn: (id: string) => api(`/admin/hosts/${host.id}/servers/${id}`, { method: 'DELETE' }), onSuccess: reload });
-  const error = list.error ?? power.error ?? remove.error;
-  const busy = power.isPending || remove.isPending;
 
   return (
     <div className="mt-4 border-t border-seam pt-3 space-y-3">
       {list.isLoading && <Spinner />}
       {list.data && list.data.servers.length === 0 && <p className="text-sm text-dim">{t('hostServers.none')}</p>}
-      {list.data?.servers.map((s) => {
-        const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
-        const installing = s.status === 'installing';
-        return (
-          <div key={s.id} className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="flex-1 min-w-40">
-                {s.name} <span className="text-dim text-xs">{s.game} · {installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : s.status}</span>
-              </span>
-              <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate({ id: s.id, action: stopped ? 'start' : 'stop' })}>
-                {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
-              </Button>
-              {host.type === 'tunnel' && (
-                <Button variant="quiet" onClick={() => setConsoleOf(consoleOf === s.id ? null : s.id)}>
-                  <Terminal className="size-3.5" /> {t('hostServers.console')}
-                </Button>
-              )}
-              <Button
-                variant="quiet"
-                busy={busy}
-                disabled={!stopped}
-                title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
-                onClick={() => {
-                  if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate(s.id);
-                }}
-              >
-                <Trash2 className="size-3.5" /> {t('hostServers.remove')}
-              </Button>
-            </div>
-            {consoleOf === s.id && <RemoteConsole hostId={host.id} serverId={s.id} />}
-          </div>
-        );
-      })}
-      {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
+      {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} />)}
+      {list.error && <ErrorBox>{(list.error as Error).message}</ErrorBox>}
       {adding ? (
         <CreateForm
           host={host}
@@ -76,6 +45,51 @@ export function HostServers({ host }: { host: HostRow }) {
           <Plus className="size-3.5" /> {t('hostServers.add')}
         </Button>
       )}
+    </div>
+  );
+}
+
+/** Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste. */
+export function RemoteServerRow({ host, s, badge }: { host: HostRow; s: RemoteServer; badge?: string }) {
+  const qc = useQueryClient();
+  const [showConsole, setShowConsole] = useState(false);
+  const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
+  const power = useMutation({ mutationFn: (action: 'start' | 'stop') => api(`/admin/hosts/${host.id}/servers/${s.id}/power`, { method: 'POST', body: { action } }), onSuccess: reload });
+  const remove = useMutation({ mutationFn: () => api(`/admin/hosts/${host.id}/servers/${s.id}`, { method: 'DELETE' }), onSuccess: reload });
+  const error = power.error ?? remove.error;
+  const busy = power.isPending || remove.isPending;
+  const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
+  const installing = s.status === 'installing';
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="flex-1 min-w-40">
+          {s.name} {badge && <span className="rounded border border-seam bg-rack-2 px-1.5 py-0.5 text-xs text-dim">{badge}</span>}{' '}
+          <span className="text-dim text-xs">{s.game} · {installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status}</span>
+        </span>
+        <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate(stopped ? 'start' : 'stop')}>
+          {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
+        </Button>
+        {host.type === 'tunnel' && (
+          <Button variant="quiet" onClick={() => setShowConsole((v) => !v)}>
+            <Terminal className="size-3.5" /> {t('hostServers.console')}
+          </Button>
+        )}
+        <Button
+          variant="quiet"
+          busy={busy}
+          disabled={!stopped}
+          title={stopped ? t('hostServers.remove') : t('hostServers.stopFirst')}
+          onClick={() => {
+            if (window.confirm(t('hostServers.removeConfirm', { name: s.name }))) remove.mutate();
+          }}
+        >
+          <Trash2 className="size-3.5" /> {t('hostServers.remove')}
+        </Button>
+      </div>
+      {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
+      {showConsole && <RemoteConsole hostId={host.id} serverId={s.id} />}
     </div>
   );
 }

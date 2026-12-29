@@ -13,6 +13,7 @@ import { useAuth } from '../lib/auth';
 import { CoverPicker, GameCover } from '../components/GameCover';
 import { ModpackSearch, type ModpackChoice, type PackVersionChoice } from '../components/ModpackSearch';
 import { EggImport } from '../components/EggImport';
+import { useRemoteHosts } from '../components/RemoteServerList';
 
 /**
  * Neuer Server in drei Schritten. Das Formular kennt kein einziges Spiel:
@@ -223,6 +224,11 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
   const navigate = useNavigate();
   const qc = useQueryClient();
   const editable = egg.variables.filter((v) => v.editable);
+  const { me } = useAuth();
+  const hosts = useRemoteHosts(me?.user.role === 'admin');
+  const [hostId, setHostId] = useState('');
+  // Archive und Modpack-Dateien liegen auf diesem Rechner: dann gibt es keine Wahl
+  const host = preset || pack ? undefined : hosts.find((h) => h.id === hostId);
   const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(editable.map((v) => [v.env, preset?.values[v.env] ?? pack?.values[v.env] ?? v.default ?? ''])));
   const [name, setName] = useState(() => pack?.name ?? initialName(egg, preset));
   const ramHint = Math.max(suggestedRam(egg, vals), pack?.ramMb ?? 0);
@@ -271,11 +277,25 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
     enabled: requiresSteam,
   });
 
+  // Warum ein Rechner gerade nicht in Frage kommt. Direkt gekoppelte Cores nennen kein Angebot: dort entscheidet ihre Antwort
+  const unfit = (h: (typeof hosts)[number]): string | null => {
+    if (h.status !== 'online') return t('create.host.offline');
+    if (h.type !== 'tunnel') return null;
+    if (!h.offer) return t('create.host.old');
+    if (!h.offer.canEnforce) return t('create.host.noLimits');
+    if (!h.offer.eggs.includes(egg.id)) return t('create.host.noGame');
+    if (h.offer.freeRamMb < ramMb) return t('create.host.ram', { free: formatMb(h.offer.freeRamMb) });
+    if (h.offer.freeCpuPercent < cpu) return t('create.host.cpu', { free: h.offer.freeCpuPercent });
+    return null;
+  };
+  const remoteProblem = !host ? null
+    : unfit(host) ?? (!/^[\p{L}\p{N} ._-]{1,64}$/u.test(name) ? t('create.host.name') : selectedSteamAccountId ? t('create.host.steam') : null);
+
   const create = useMutation({
-    mutationFn: () => api<{ server: { id: string; shortId: string } }>('/servers', {
+    mutationFn: () => api<{ server?: { id: string; shortId: string } }>(host ? `/admin/hosts/${host.id}/servers` : '/servers', {
       method: 'POST',
       body: {
-        name, eggId: egg.id, ramMb, cpuPercent: cpu, diskMb: diskGb * 1024,
+        name, eggId: egg.id, ramMb, cpuPercent: cpu, ...(host ? {} : { diskMb: diskGb * 1024 }),
         ...(imageKey !== defaultImage ? { imageKey } : {}),
         ...(preset ? { importFile: preset.file } : {}),
         ...(selectedSteamAccountId ? { steamAccountId: selectedSteamAccountId } : {}),
@@ -287,6 +307,12 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
     }),
     onSuccess: async (r) => {
       void qc.invalidateQueries({ queryKey: ['servers'] });
+      // Server auf einem anderen Rechner haben keine eigene Seite hier - sie stehen in der Liste
+      if (host || !r.server) {
+        if (host) void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
+        navigate('/');
+        return;
+      }
       if (pack?.file) {
         try { await uploadPack(r.server.id, pack.file); } catch (err) { setUploadErr((err as Error).message); return; }
       }
@@ -343,13 +369,24 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
               {[100, 200, 300, 400, 600, 800].map((c) => <option key={c} value={c}>{t('res.cores', { count: c / 100 })} ({c} %)</option>)}
             </Select>
           </Field>
-          <Field label={t('res.disk')} htmlFor="disk" hint={minDisk ? t('create.diskMin', { gb: minDisk }) : undefined}
+          {!host && <Field label={t('res.disk')} htmlFor="disk" hint={minDisk ? t('create.diskMin', { gb: minDisk }) : undefined}
             error={minDisk && diskGb < minDisk ? t('create.diskTooSmall') : undefined}>
             <Select id="disk" value={diskGb} onChange={(e) => setDiskGb(Number(e.target.value))}>
               {diskOptions.map((d) => <option key={d} value={d}>{d} GB{d < minDisk ? ` (${t('create.tooSmall')})` : ''}</option>)}
             </Select>
-          </Field>
+          </Field>}
         </div>
+        {hosts.length > 0 && !preset && !pack && (
+          <Field label={t('create.host.label')} htmlFor="host" hint={t('create.host.hint')} error={remoteProblem ?? undefined}>
+            <Select id="host" value={hostId} onChange={(e) => setHostId(e.target.value)}>
+              <option value="">{t('create.host.local')}</option>
+              {hosts.map((h) => {
+                const why = unfit(h);
+                return <option key={h.id} value={h.id} disabled={!!why && h.id !== hostId}>{h.name}{why ? ` – ${why}` : ''}</option>;
+              })}
+            </Select>
+          </Field>
+        )}
         {egg.images.length > 1 && (
           <Field label={t('settings.runtime')} htmlFor="image" hint={t('create.runtimeHint')}>
             <Select id="image" value={imageKey} onChange={(e) => setImageKey(e.target.value)}>
@@ -358,7 +395,7 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
           </Field>
         )}
         <div className="flex justify-end">
-          <Button variant="primary" disabled={!name.trim()} onClick={() => setStep(2)}>{t('create.toSettings')}</Button>
+          <Button variant="primary" disabled={!name.trim() || !!remoteProblem} onClick={() => setStep(2)}>{t('create.toSettings')}</Button>
         </div>
       </div>
     );
@@ -431,11 +468,12 @@ function Form({ egg, step, setStep, preset, pack }: { egg: EggDetail; step: numb
           )}
         </div>
       ))}
+      {remoteProblem && <ErrorBox>{remoteProblem}</ErrorBox>}
       {create.error && !(create.error instanceof ApiError && create.error.issues) && <ErrorBox>{(create.error as Error).message}</ErrorBox>}
       {uploadErr && <ErrorBox>{uploadErr}</ErrorBox>}
       <div className="flex items-center justify-between gap-4 border-t border-seam pt-5">
-        <p className="text-sm text-dim">{formatMb(ramMb)} RAM · {t('res.cores', { count: cpu / 100 })} · {diskGb} GB</p>
-        <Button type="submit" variant="primary" busy={create.isPending}>{preset ? t('create.submitImport') : t('create.submit')}</Button>
+        <p className="text-sm text-dim">{formatMb(ramMb)} RAM · {t('res.cores', { count: cpu / 100 })} {host ? `· ${host.name}` : `· ${diskGb} GB`}</p>
+        <Button type="submit" variant="primary" busy={create.isPending} disabled={!!remoteProblem}>{preset ? t('create.submitImport') : t('create.submit')}</Button>
       </div>
     </form>
   );

@@ -70,6 +70,10 @@ export async function runServerCli(command: string, args: string[], o: ServerCli
     if (command === 'status' && !args.length) {
       const about = await call<UpdateStatus>('/api/v1/admin/core-update');
       print(`NexusCore ${about.current} laeuft.`);
+      const { membership } = await call<{ membership?: { joined: boolean; masterUrl: string | null } }>('/api/v1/admin/cluster/membership');
+      const { nodes } = await call<{ nodes?: unknown[] }>('/api/v1/admin/cluster/nodes');
+      if (membership?.joined) print(`Rolle:  Zusatzrechner, verbunden mit ${membership.masterUrl}`);
+      else if (nodes?.length) print(`Rolle:  Hauptrechner mit ${nodes.length} Zusatzrechner(n)`);
       if (about.updateAvailable && about.latest) print(`Update ${about.latest.version} ist verfuegbar: sudo nexuscore update`);
       const count = new Map<string, number>();
       for (const s of servers) count.set(s.status, (count.get(s.status) ?? 0) + 1);

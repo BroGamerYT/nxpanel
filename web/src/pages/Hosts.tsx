@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { HardDrive, Plus, RefreshCw, Server, Trash2, ChevronLeft } from 'lucide-react';
 import { api } from '../lib/api';
 import { Button, ErrorBox, Field, Input, Spinner } from '../components/ui';
+import { useClusterRole } from '../components/ClusterRole';
 import { t } from '../lib/i18n';
 import type { HostRow } from '../lib/types';
 import { useFeatures } from '../lib/features';
@@ -84,6 +85,13 @@ export function Hosts() {
   );
 }
 
+function RoleTag({ host }: { host: HostRow }) {
+  const role = useClusterRole();
+  const kind = host.type === 'local' ? role?.kind : 'extra';
+  if (!kind) return null;
+  return <span className="text-[11px] px-1.5 py-0.5 rounded border border-seam text-ink">{kind === 'main' ? t('clusterRole.main') : t('clusterRole.extra')}</span>;
+}
+
 function HostCard({
   host,
   busy,
@@ -117,6 +125,7 @@ function HostCard({
             <span className="text-[11px] px-1.5 py-0.5 rounded bg-rack-2 border border-seam text-dim font-mono">
               {host.type === 'core' ? t('hosts.typeCore') : host.type === 'tunnel' ? t('hosts.typeTunnel') : t('hosts.typeLocal')}
             </span>
+            <RoleTag host={host} />
           </div>
           <div className="text-xs text-dim mt-1 font-mono truncate">
             {host.address ?? t('hosts.localAddress')}

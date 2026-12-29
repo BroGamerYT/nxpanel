@@ -13,6 +13,7 @@ import { seenVersion, type About } from '../lib/version';
 import { t, fmtDateTime } from '../lib/i18n';
 import { LanguagePicker } from './LanguagePicker';
 import { CommandPalette } from './CommandPalette';
+import { ClusterRoleNote } from './ClusterRole';
 import { GlobalTaskProgress } from './GlobalTaskProgress';
 import { UserAvatar } from './UserAvatar';
 import { Spinner } from './ui';
@@ -453,6 +454,7 @@ export function Shell() {
               </div>
             </div>
           </NavLink>
+          <ClusterRoleNote />
           <VersionLink />
           <div className="hidden lg:block">
             <LanguagePicker className="inline-flex px-3 py-1" />
@@ -576,6 +578,7 @@ export function Shell() {
                   <div className="text-dim text-xs leading-tight">{t(`role.${me?.user.role ?? 'user'}`)}</div>
                 </div>
               </NavLink>
+              <ClusterRoleNote mobile />
               <VersionLink mobile />
               <LanguagePicker className="inline-flex px-3 py-1" />
               <button

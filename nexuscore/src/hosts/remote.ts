@@ -32,7 +32,17 @@ export interface TunnelLink {
 const TUNNEL_PREFIX = 'tunnel://';
 const NODE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
+/** Was ein Cluster-Knoten gerade hergibt. */
+export interface NodeOffer {
+  eggs: string[];
+  freeRamMb: number;
+  freeCpuPercent: number;
+  canEnforce: boolean;
+}
+
 export interface HostRowView {
+  /** Nur bei Tunnel-Knoten ab 0.3.58. */
+  offer: NodeOffer | null;
   id: string;
   name: string;
   type: 'local' | 'core' | 'tunnel';
@@ -63,6 +73,7 @@ interface Rec {
   cpuPercent: number;
   servers: number;
   createdAt: string;
+  offer?: NodeOffer | null;
   /** `tunnel`: der Knoten hat sich selbst mit diesem Core verbunden (keine Adresse, kein Token). */
   kind?: 'tunnel';
 }
@@ -78,6 +89,7 @@ interface Info {
   host?: { name?: string; runtime?: string };
   metrics?: { cpuUsagePercent?: number; totalMemoryMb?: number; usedMemoryMb?: number; diskTotalGb?: number; diskFreeGb?: number };
   core?: { tokenFingerprint?: string };
+  offer?: NodeOffer;
 }
 
 const SETTING = 'hosts.list';
@@ -148,7 +160,7 @@ export class RemoteHosts {
     this.registry.setSetting(SETTING, list);
   }
   private view(r: Rec): HostRowView {
-    return { id: r.id, name: r.name, type: r.kind === 'tunnel' ? 'tunnel' : 'core', address: r.address, runtime: r.runtime, status: r.status, certFingerprint: null, lastSeenAt: r.lastSeenAt, ramTotalMb: r.ramTotalMb, ramUsedMb: r.ramUsedMb, diskTotalMb: r.diskTotalMb, diskUsedMb: r.diskUsedMb, cpuPercent: r.cpuPercent, servers: r.servers };
+    return { id: r.id, name: r.name, type: r.kind === 'tunnel' ? 'tunnel' : 'core', address: r.address, runtime: r.runtime, status: r.status, offer: r.offer ?? null, certFingerprint: null, lastSeenAt: r.lastSeenAt, ramTotalMb: r.ramTotalMb, ramUsedMb: r.ramUsedMb, diskTotalMb: r.diskTotalMb, diskUsedMb: r.diskUsedMb, cpuPercent: r.cpuPercent, servers: r.servers };
   }
   private require(id: string): Rec {
     const r = this.all().find((x) => x.id === id);
@@ -205,9 +217,10 @@ export class RemoteHosts {
     return this.metricsOf(info);
   }
 
-  private metricsOf(info: Info): Pick<Rec, 'runtime' | 'ramTotalMb' | 'ramUsedMb' | 'diskTotalMb' | 'diskUsedMb' | 'cpuPercent'> {
+  private metricsOf(info: Info): Pick<Rec, 'offer' | 'runtime' | 'ramTotalMb' | 'ramUsedMb' | 'diskTotalMb' | 'diskUsedMb' | 'cpuPercent'> {
     const m = info.metrics ?? {};
     return {
+      offer: info.offer ?? null,
       runtime: info.host?.runtime ?? 'docker',
       ramTotalMb: Math.round(m.totalMemoryMb ?? 0),
       ramUsedMb: Math.round(m.usedMemoryMb ?? 0),

@@ -16,6 +16,8 @@ import { DashboardSidebar } from '../components/DashboardSidebar';
 import { Button, ErrorBox, Input, Led, Select, Spinner, StatusLabel } from '../components/ui';
 import { t } from '../lib/i18n';
 import { Tooltip } from '../components/Tooltip';
+import { RemoteServerList, useRemoteHosts } from '../components/RemoteServerList';
+import { ClusterOverview } from '../components/ClusterOverview';
 
 /**
  * Serverliste als dichte Tabelle statt Kacheln: bei 20 Servern will man
@@ -29,6 +31,7 @@ export function ServerList() {
   const [statusFilter, setStatusFilter] = useState<'alle' | ServerStatus>('alle');
   const [game, setGame] = useState('alle');
   const [tagFilter, setTagFilter] = useState('alle');
+  const remoteHosts = useRemoteHosts(me?.user.role === 'admin');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['servers'],
@@ -174,6 +177,7 @@ export function ServerList() {
       <div className="flex gap-6 items-start">
         <div className="flex-1 min-w-0">
           {dash.data && servers.length > 0 && <Dashboard data={dash.data} />}
+          <ClusterOverview hosts={remoteHosts} enabled={me?.user.role === 'admin'} />
 
           {servers.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-4">
@@ -395,6 +399,8 @@ export function ServerList() {
               </table>
             </div>
           )}
+
+          <RemoteServerList hosts={remoteHosts} />
           {servers.length > 0 && shown.length === 0 && <p className="text-dim text-sm mt-3">{t('servers.noMatch')}</p>}
         </div>
 

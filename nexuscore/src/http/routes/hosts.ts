@@ -61,6 +61,7 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
       runtime: driver.name,
       status: 'online' as const,
       certFingerprint: null,
+      offer: null,
       lastSeenAt: new Date().toISOString(),
       ramTotalMb: m.totalMemoryMb,
       ramUsedMb: m.usedMemoryMb,

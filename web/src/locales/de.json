@@ -153,7 +153,20 @@
     "toSettings": "Weiter zu den Einstellungen",
     "tooSmall": "zu klein",
     "viewList": "Liste",
-    "viewTiles": "Kacheln"
+    "viewTiles": "Kacheln",
+    "host": {
+      "label": "Rechner",
+      "hint": "Auf welchem Rechner der Server laufen soll. Auf anderen Rechnern gibt es Status, Starten, Stoppen und Konsole.",
+      "local": "Dieser Rechner",
+      "offline": "nicht erreichbar",
+      "old": "Core dort erst aktualisieren",
+      "noLimits": "kann Speicher und CPU nicht begrenzen",
+      "noGame": "Spiel nicht freigegeben",
+      "ram": "zu wenig Arbeitsspeicher frei ({free})",
+      "cpu": "zu wenig CPU frei ({free} %)",
+      "name": "Auf anderen Rechnern sind im Namen nur Buchstaben, Ziffern, Leerzeichen und . _ - erlaubt.",
+      "steam": "Steam-Konten von diesem Rechner stehen anderen Rechnern nicht zur Verfügung."
+    }
   },
   "danger": {
     "confirmLabel": "Name zur Bestätigung",
@@ -912,5 +925,22 @@
     "pin": "PIN (optional)",
     "pinHint": "Kopplungs-PIN des Cores - bestaetigt, dass Token und Core zusammengehoeren",
     "add": "Host koppeln"
+  },
+  "remoteServers": {
+    "title": "Auf anderen Rechnern",
+    "none": "{name}: noch keine Server"
+  },
+  "clusterRole": {
+    "main": "Hauptrechner",
+    "extra": "Zusatzrechner",
+    "connectedTo": "verbunden mit {host}"
+  },
+  "clusterOverview": {
+    "title": "Zusatzrechner",
+    "online": "{online} von {count} an",
+    "on": "an",
+    "off": "aus",
+    "servers": "Server: {count}",
+    "notLinked": "noch nicht als Host eingetragen"
   }
 }
