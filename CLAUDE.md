@@ -38,6 +38,7 @@ Die Panel-Tests brauchen Postgres und Redis (`npm run db:up`); die Core-Tests ni
 - **Sicherheit regelmäßig prüfen:** vor jedem Release und nach Änderungen an Verbindungen, Ports, Anmeldung oder Cluster. Nur gegen eigene Testinstanzen. Ergebnis getrennt nach Risiken und Warnungen.
 - **Keine privaten Daten:** Vor jedem Commit und Push auf Namen, Adressen, E-Mails, Zugangsdaten und Token prüfen; das gilt auch für Doku, FAQ, Tests und Prüfberichte.
 - Änderungen unter Windows **und** Linux testen.
+- **Subagenten:** Bei größeren Aufgaben dürfen 2 bis 3 Subagenten parallel arbeiten (z. B. Suche, Tests, Prüfung). Nie zwei an denselben Dateien. Alle Regeln hier gelten auch für sie; Push, Tags, Releases und Änderungen an fremden Rechnern macht keiner ohne Ja.
 - Nach jeder Änderung: Typprüfung und die betroffenen Tests. Vor dem Abschluss die ganze Testsuite.
 
 ## Release (Core)
