@@ -9,6 +9,9 @@ const ID = '[A-Za-z0-9._-]{1,128}';
 const RULES: Array<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/core\/v1\/info$/ },
   { method: 'POST', path: /^\/core\/v1\/relay$/ },
+  { method: 'POST', path: /^\/core\/v1\/transfer$/ },
+  // Verwaltung: welche Unterpfade es wirklich gibt, entscheidet manage.ts - und nur, wenn der Knoten sie freigegeben hat
+  ...['GET', 'PUT', 'POST', 'PATCH', 'DELETE'].map((method) => ({ method, path: new RegExp(`^/core/v1/servers/${ID}/manage/[A-Za-z0-9/-]{1,120}$`) })),
   { method: 'GET', path: /^\/core\/v1\/servers$/ },
   { method: 'POST', path: /^\/core\/v1\/servers\/from-egg$/ },
   { method: 'POST', path: new RegExp(`^/core/v1/servers/${ID}/(start|stop|kill)$`) },

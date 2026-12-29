@@ -193,7 +193,7 @@ export class RemoteHosts {
 
   // ----------------------------------------------------------- Zugriff auf den anderen Core
 
-  private async request<T>(address: string, token: string | null, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  private async request<T>(address: string, token: string | null, path: string, init: { method?: string; body?: unknown; keepStatus?: boolean } = {}): Promise<T> {
     let res: Response;
     try {
       res = await this.http(`${address}${path}`, {
@@ -207,6 +207,8 @@ export class RemoteHosts {
     const body = (await res.json().catch(() => null)) as (T & { message?: string; error?: string; code?: string }) | null;
     if (res.status === 403 && body?.code === 'node_mode') throw new HostError('Dieser Core läuft im Knoten-Modus und nimmt diesen Aufruf nicht an.', 400, 'node_mode');
     if (res.status === 401 || res.status === 403) throw new HostError('Der Core lehnt das Token ab', 400, 'token_rejected');
+    // Verwaltungsauftraege: Meldung und Status des anderen Cores unveraendert weitergeben
+    if (!res.ok && init.keepStatus && res.status < 500) throw new HostError(body?.message ?? body?.error ?? `Fehler ${res.status}`, res.status, body?.code ?? 'remote_error');
     if (!res.ok) throw new HostError(`Der Core antwortet mit ${res.status}${body?.message || body?.error ? `: ${body.message ?? body.error}` : ''}`, res.status === 404 ? 404 : res.status < 500 ? 400 : 502, 'remote_error');
     return body as T;
   }
@@ -379,6 +381,12 @@ export class RemoteHosts {
   async command(id: string, serverId: string, command: string): Promise<void> {
     const rec = this.require(id);
     await this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/command`, { method: 'POST', body: { command } });
+  }
+
+  /** Verwaltungsauftrag an einen Server auf einem Tunnel-Knoten (Dateien, Backups, Einstellungen). */
+  async manage(id: string, serverId: string, method: string, sub: string, body: unknown): Promise<unknown> {
+    const rec = this.require(id);
+    return this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/manage/${sub}`, { method, keepStatus: true, ...(body !== undefined ? { body } : {}) });
   }
 
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */

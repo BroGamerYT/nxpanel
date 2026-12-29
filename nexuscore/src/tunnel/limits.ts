@@ -1,3 +1,5 @@
+import { manageTarget } from './manage.js';
+import type { TransferJob } from './transfer.js';
 import { publicPorts } from './public-ports.js';
 import type { HostDriver } from '../drivers/interface.js';
 import type { LoadedEgg } from '../eggs/loader.js';
@@ -29,6 +31,8 @@ export interface ClusterLimits {
   maxCpuPercent: number;
   /** Speicherplatz fuer Server des Clusters. Fehlt der Wert, gibt es keine Grenze. */
   maxDiskMb?: number | undefined;
+  /** Darf der Hauptrechner Dateien, Backups und Einstellungen dieser Server verwalten? Standard: nein. */
+  allowManage?: boolean | undefined;
 }
 export const NOTHING: ClusterLimits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -56,6 +60,8 @@ export interface LimitsOptions {
   canEnforce: () => boolean;
   /** Baut die Verbindung fuer einen Spieler zum Hauptrechner auf. */
   relay?: (d: { ticket: string; port: number; protocol: 'tcp' | 'udp' }) => Promise<void>;
+  /** Uebertraegt eine Datei ueber eine eigene Verbindung zum Hauptrechner. */
+  transfer?: (job: TransferJob) => Promise<void>;
 }
 
 export class NodeLimits {
@@ -68,9 +74,9 @@ export class NodeLimits {
     return this.o.registry.getSetting<ClusterLimits>(LIMITS_SETTING) ?? NOTHING;
   }
   set(limits: ClusterLimits): ClusterLimits {
-    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}) };
+    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}), ...(limits.allowManage ? { allowManage: true } : {}) };
     this.o.registry.setSetting(LIMITS_SETTING, clean);
-    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent });
+    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent, allowManage: clean.allowManage === true });
     return clean;
   }
   /** Cluster verlassen: nichts ist mehr erlaubt, die angelegten Server gehoeren wieder allein dem Besitzer. */
@@ -124,6 +130,9 @@ export class NodeLimits {
       return json(200, { ...body, servers: (body.servers ?? []).filter((s) => this.visible(s.id)) });
     }
     if (method === 'POST' && path === '/core/v1/relay') return this.relay(request);
+    if (method === 'POST' && path === '/core/v1/transfer') return this.startTransfer(request);
+    const managed = /^\/core\/v1\/servers\/([^/]+)\/manage\/(.+)$/.exec(path);
+    if (managed) return this.manage(managed[1]!, managed[2]!, request, inject);
     if (method === 'POST' && path === '/core/v1/servers/from-egg') return this.exclusive(() => this.create(request, inject));
 
     // Loeschen: nur eigene Server des Clusters, und nie mit ?force=true (laufende erst stoppen)
@@ -154,6 +163,7 @@ export class NodeLimits {
       freeCpuPercent: Math.max(0, limits.maxCpuPercent - used.cpuPercent),
       freeDiskMb: limits.maxDiskMb === undefined ? null : Math.max(0, limits.maxDiskMb - used.diskMb),
       canEnforce: this.o.canEnforce(),
+      manage: limits.allowManage === true,
     };
     return json(200, { ...(JSON.parse(res.body) as Record<string, unknown>), offer });
   }
@@ -175,6 +185,77 @@ export class NodeLimits {
       await this.o.relay({ ticket, port: port as number, protocol });
     } catch (err) {
       return refuse((err as Error).message, 'relay_failed');
+    }
+    return json(200, { ok: true });
+  }
+
+  private mayManage(serverId: string): Response | null {
+    if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
+    if (this.get().allowManage !== true) return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
+    return null;
+  }
+
+  private async manage(serverId: string, sub: string, request: InjectRequest, inject: Inject): Promise<Response> {
+    const denied = this.mayManage(serverId);
+    if (denied) return denied;
+    const target = manageTarget(serverId, request.method.toUpperCase(), sub, request.url.split('?')[1] ?? '', request.body);
+    if (!target) return refuse('Dieser Aufruf ist über den Cluster nicht möglich.', 'tunnel_forbidden');
+    const run = async (): Promise<Response> => {
+      const res = await inject({ ...request, url: target.url, body: target.body, headers: target.body === null ? {} : { 'content-type': 'application/json' } });
+      // 401/403 wuerde der Hauptrechner als abgelehntes Token deuten
+      if (res.status === 401 || res.status === 403) return { ...res, status: 409 };
+      // Eine Antwort passt nur begrenzt in einen Rahmen des Tunnels
+      if (Buffer.byteLength(JSON.stringify(res.body)) > 900_000) return refuse('Zu groß für die Anzeige über den Verbund – bitte die Datei herunterladen.', 'too_large');
+      return res;
+    };
+    if (target.resources) return this.exclusive(async () => this.checkResources(serverId, target.body) ?? run());
+    if (!target.slow) return run();
+    const done = run();
+    done.catch(() => {});
+    const later = new Promise<Response>((resolve) => setTimeout(() => resolve(json(202, { ok: true, running: true })), 5000).unref());
+    return Promise.race([done, later]);
+  }
+
+  /** Neue Grenzen eines Servers duerfen zusammen mit den anderen das Budget nicht ueberziehen. */
+  private checkResources(serverId: string, body: string | null): Response | null {
+    const wanted = JSON.parse(body ?? '{}') as Record<string, unknown>;
+    const limits = this.get();
+    const config = this.o.registry.get(serverId)!;
+    const meta = getServerMeta(this.o.registry, serverId);
+    const ram = wanted.ramMb ?? config.maxMemoryMb ?? 2048;
+    const cpu = wanted.cpuPercent ?? config.maxCpuPercent ?? 100;
+    const disk = wanted.diskMb ?? meta.diskMb ?? 10240;
+    if (!isInt(ram, 64) || !isInt(cpu, 1) || !isInt(disk, 64)) return refuse('Ungültige Werte.', 'invalid_request', 400);
+    const used = this.usage();
+    if (used.ramMb - (config.maxMemoryMb ?? 2048) + ram > limits.maxRamMb) return refuse(`Arbeitsspeicher-Grenze dieses Rechners erreicht (${limits.maxRamMb} MB).`, 'budget_ram');
+    if (used.cpuPercent - (config.maxCpuPercent ?? 100) + cpu > limits.maxCpuPercent) return refuse(`CPU-Grenze dieses Rechners erreicht (${limits.maxCpuPercent} %).`, 'budget_cpu');
+    if (limits.maxDiskMb !== undefined && used.diskMb - (meta.diskMb ?? 10240) + disk > limits.maxDiskMb) return refuse(`Speicherplatz-Grenze dieses Rechners erreicht (${limits.maxDiskMb} MB).`, 'budget_disk');
+    return null;
+  }
+
+  /** Datei herunterladen, Backup herunterladen oder hochladen. */
+  private async startTransfer(request: InjectRequest): Promise<Response> {
+    let body: { ticket?: unknown; serverId?: unknown; kind?: unknown; path?: unknown; backupId?: unknown; filename?: unknown };
+    try {
+      body = JSON.parse(request.body ?? '') as typeof body;
+    } catch {
+      return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    }
+    const { ticket, serverId, kind, path, backupId, filename } = body ?? {};
+    if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(ticket) || typeof serverId !== 'string') return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    const denied = this.mayManage(serverId);
+    if (denied) return denied;
+    const base = `/api/v1/servers/${encodeURIComponent(serverId)}`;
+    const dir = typeof path === 'string' && path.length <= 1000 ? path : '';
+    let job: TransferJob | null = null;
+    if (kind === 'file' && dir) job = { ticket, direction: 'download', url: `${base}/files/download?path=${encodeURIComponent(dir)}` };
+    else if (kind === 'backup' && typeof backupId === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(backupId)) job = { ticket, direction: 'download', url: `${base}/backups/${backupId}/download` };
+    else if (kind === 'upload' && typeof filename === 'string' && /^[^"\\/\r\n\0]{1,255}$/.test(filename)) job = { ticket, direction: 'upload', url: `${base}/files/upload?path=${encodeURIComponent(dir)}`, filename };
+    if (!job || !this.o.transfer) return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    try {
+      await this.o.transfer(job);
+    } catch (err) {
+      return refuse((err as Error).message, 'transfer_failed');
     }
     return json(200, { ok: true });
   }

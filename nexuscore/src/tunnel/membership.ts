@@ -2,6 +2,7 @@ import os from 'node:os';
 import type { ServerRegistry } from '../store/registry.js';
 import type { SecretStore } from '../store/secrets.js';
 import { RelayClient } from './relay.js';
+import { transfer, type LocalCore, type TransferJob } from './transfer.js';
 import { TunnelClient, type TunnelClientOptions, type TunnelClientState } from './client.js';
 import { NODE_ID } from './hub.js';
 import { AccessError } from './access.js';
@@ -89,6 +90,14 @@ export class ClusterMembership {
     const token = m ? this.o.secrets.get(SECRET) : null;
     if (!m || !token) throw new Error('Dieser Rechner gehört zu keinem Verbund.');
     await this.relays.dial({ ...d, url: `${m.masterUrl.replace(/^http/, 'ws')}/core/v1/tunnel/data`, token });
+  }
+
+  /** Eine Datei ueber eine eigene Verbindung uebertragen (Auftrag ist schon geprueft). */
+  async transferFile(job: TransferJob, local: LocalCore): Promise<void> {
+    const m = this.membership();
+    const token = m ? this.o.secrets.get(SECRET) : null;
+    if (!m || !token) throw new Error('Dieser Rechner gehört zu keinem Verbund.');
+    await transfer({ url: `${m.masterUrl.replace(/^http/, 'ws')}/core/v1/tunnel/data`, token }, local, job);
   }
 
   /** Beim Start des Cores: besteht eine Mitgliedschaft, den Tunnel aufbauen. */

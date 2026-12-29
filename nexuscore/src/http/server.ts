@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import type { ApiOptions } from './routes/api-context.js';
@@ -187,6 +188,10 @@ export async function createCoreServer(
    * Der Token darf als Header oder - beim WebSocket - als Query-Parameter
    * kommen, weil der Browser beim WebSocket keine Header setzen kann.
    */
+  /** Kennzeichnet Aufrufe, die der eigene Tunnel an sich selbst stellt (nie von aussen bekannt). */
+  const tunnelSecret = crypto.randomBytes(32).toString('hex');
+  const ownHeaders = (): Record<string, string> => ({ host: 'localhost', authorization: `Bearer ${config.token}`, 'x-nx-tunnel': tunnelSecret });
+
   server.addHook('onRequest', async (req, reply) => {
     // Nichts von der vorigen Anfrage uebernehmen (Audit-Name): erst setzt die Anmeldung wieder einen Benutzer
     setIdentity(null);
@@ -221,6 +226,7 @@ export async function createCoreServer(
     // 2. Im Knoten-Modus (NEXUSCORE_ROLE=node) sind Panel-APIs (/api/*) generell verboten
     if (
       config.role === 'node' &&
+      req.headers['x-nx-tunnel'] !== tunnelSecret &&
       (normPath.startsWith('/api/v1') || normPath.startsWith('/api/panel'))
     ) {
       return reply.status(403).send({
@@ -393,7 +399,12 @@ export async function createCoreServer(
   // Knoten-Seite: diesem oder keinem Cluster angehoeren. Den Tunnel baut erst `cluster.start()` auf (index.ts) bzw. der Beitritt.
   // Wirklich begrenzen koennen nur Docker (Container) und Windows mit dem Hilfsprogramm; der Mock-Treiber startet nichts
   const canEnforce = (): boolean => driver.name === 'docker' || driver.name === 'mock' || (driver.name === 'windows-native' && (driver as { hasJobHelper?: boolean }).hasJobHelper === true);
-  const limits: NodeLimits = new NodeLimits({ registry, driver, loadEggs, canEnforce, relay: (d): Promise<void> => membership.dialRelay(d) });
+  const limits: NodeLimits = new NodeLimits({ registry, driver, loadEggs, canEnforce, relay: (d): Promise<void> => membership.dialRelay(d), transfer: (job): Promise<void> => {
+    const at = server.server.address();
+    if (!at || typeof at === 'string') return Promise.reject(new Error('Dieser Core hört nicht auf einem Port.'));
+    const host = at.address === '0.0.0.0' || at.address === '::' ? '127.0.0.1' : at.address;
+    return membership.transferFile(job, { host, port: at.port, headers: ownHeaders() });
+  } });
   const secretStore = new SecretStore(registry, { envKey: config.secretKey });
   const membership: ClusterMembership = new ClusterMembership({
     limits,
@@ -404,7 +415,7 @@ export async function createCoreServer(
     streams: consoleOpeners(bus, async (id) => limits.visible(id) && (await serverExists(driver, id))),
     // Dieselben Hooks wie jeder Aufruf: Host, Herkunft und Rechte prueft der eigene Core, die Anmeldung setzt er selbst
     inject: (request) => limits.handle(request, async (r) => {
-      const res = await server.inject({ method: r.method as 'GET' | 'POST', url: r.url, headers: { ...r.headers, host: 'localhost', authorization: `Bearer ${config.token}` }, ...(r.body !== null ? { payload: r.body } : {}) });
+      const res = await server.inject({ method: r.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: r.url, headers: { ...r.headers, ...ownHeaders() }, ...(r.body !== null ? { payload: r.body } : {}) });
       return { status: res.statusCode, headers: { 'content-type': String(res.headers['content-type'] ?? 'application/json') }, body: res.body };
     }),
     onState: (state, detail) => logger.info({ state, detail }, 'Tunnel'),

@@ -55,7 +55,7 @@ beforeAll(async () => {
   await nodeDriver.initialize();
   nodeRegistry = await ServerRegistry.open(path.join(dir, 'n'));
   node = await createCoreServer(nodeDriver, new EventBus(), nodeRegistry, { installs: null, scheduler: false });
-  await node.ready();
+  await node.listen({ port: 0, host: '127.0.0.1' });
   const eggs = await loadEggs();
   [egg, other] = [eggs[0]!.id, eggs[1]!.id];
 
@@ -316,6 +316,66 @@ describe('Grenzen des Knotens', () => {
     await expect(new Promise((resolve, reject) => net.connect(publicPort, '127.0.0.1', () => resolve('offen')).on('error', reject))).rejects.toThrow();
     tcp.close();
     udp.close();
+  });
+
+  it('Dateien, Backups und Einstellungen: nur mit Freigabe des Zusatzrechners', async () => {
+    await offer({ eggs: '*', maxRamMb: 100_000, maxCpuPercent: 10_000 });
+    const id = (await create('verwaltet')).body.server!.id;
+    const hosts = (await master.inject({ url: '/api/v1/admin/hosts', headers: ADMIN })).json().hosts as Array<{ id: string; type: string }>;
+    const base = `/api/v1/admin/hosts/${hosts.find((h) => h.type === 'tunnel')!.id}/servers/${id}`;
+    const call = (method: 'GET' | 'PUT' | 'POST' | 'PATCH' | 'DELETE', sub: string, payload?: object) => master.inject({ method, url: `${base}/manage/${sub}`, headers: ADMIN, ...(payload ? { payload } : {}) });
+
+    const off = await call('GET', 'files?path=');
+    expect(off.statusCode).toBe(409);
+    expect(off.body).toContain('nicht freigegeben');
+    expect((await master.inject({ url: `${base}/download?path=x`, headers: ADMIN })).body).toContain('nicht freigegeben');
+
+    const on = await node.inject({ method: 'PUT', url: '/api/v1/admin/cluster/limits', headers: ADMIN, payload: { eggs: '*', maxRamMb: 100_000, maxCpuPercent: 10_000, allowManage: true } });
+    expect(on.statusCode, on.body).toBe(200);
+
+    const written = await call('PUT', 'files/content', { path: 'motd.txt', content: 'Hallo ü' });
+    expect(written.statusCode, written.body).toBe(200);
+    expect((await call('GET', 'files/content?path=motd.txt')).json().content).toBe('Hallo ü');
+    expect((await call('GET', 'files?path=')).body).toContain('motd.txt');
+    expect((await call('GET', 'files/content?path=../../n/core.db')).statusCode).toBeGreaterThanOrEqual(400);
+
+    // Grosse Binaerdatei hoch und wieder herunter, Byte fuer Byte
+    const bytes = Buffer.alloc(5 * 1024 * 1024);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = (i * 31) & 0xff;
+    const boundary = 'nxtest';
+    const up = await master.inject({
+      method: 'POST',
+      url: `${base}/upload?path=`,
+      headers: { ...ADMIN, 'content-type': `multipart/form-data; boundary=${boundary}` },
+      payload: Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="welt.bin"\r\nContent-Type: application/octet-stream\r\n\r\n`), bytes, Buffer.from(`\r\n--${boundary}--\r\n`)]),
+    });
+    expect(up.statusCode, up.body).toBe(200);
+    const down = await master.inject({ url: `${base}/download?path=welt.bin`, headers: ADMIN });
+    expect(down.statusCode, down.body.slice(0, 200)).toBe(200);
+    expect(down.rawPayload.equals(bytes)).toBe(true);
+
+    // Backup anlegen, abwarten, herunterladen
+    expect((await call('POST', 'backups', { name: 'vom-haupt', targetIds: ['fremd'] })).statusCode).toBeLessThan(300);
+    let backup: { id: string; status: string } | undefined;
+    for (let i = 0; i < 100 && backup?.status !== 'completed'; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      backup = (await call('GET', 'backups')).json().backups[0];
+    }
+    expect(backup?.status).toBe('completed');
+    const archive = await master.inject({ url: `${base}/download?backupId=${backup!.id}`, headers: ADMIN });
+    expect(archive.statusCode).toBe(200);
+    expect(archive.rawPayload.subarray(0, 2)).toEqual(Buffer.from([0x1f, 0x8b]));
+
+    // Einstellungen: nur die vorgesehenen Felder, und nie ueber das Budget
+    expect((await call('PATCH', 'general', { name: 'umbenannt', tags: ['x'] })).statusCode).toBe(200);
+    expect(nodeRegistry.get(id)!.name).toBe('umbenannt');
+    expect((await call('PATCH', 'resources', { ramMb: 200_000 })).body).toContain('Arbeitsspeicher-Grenze');
+    expect((await call('PATCH', 'resources', { ramMb: 2048 })).statusCode).toBe(200);
+    expect(nodeRegistry.get(id)!.maxMemoryMb).toBe(2048);
+
+    // Alles andere am Server bleibt zu
+    for (const sub of ['allocations', 'reallocate', 'access', 'files/compress']) expect((await call('POST', sub, {})).statusCode, sub).toBeGreaterThanOrEqual(400);
+    expect(isTunnelAllowed('GET', '/core/v1/servers/x/manage/../../admin')).toBe(false);
   });
 
   it('Beim Verlassen verfaellt alles', async () => {

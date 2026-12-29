@@ -1,3 +1,4 @@
+import { registerHostFileRoutes } from './host-files.js';
 import os from 'node:os';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { IngressError, type PlayerIngress } from '../../tunnel/ingress.js';
@@ -41,6 +42,7 @@ const serverBody = z.object({
 
 export function registerHostRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; driver: HostDriver; dataDir: string; remote: RemoteHosts; ingress?: PlayerIngress | undefined }): void {
   const { registry, driver, dataDir, remote, ingress } = deps;
+  registerHostFileRoutes(server, { registry, remote, ingress });
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const guarded = async <T>(reply: FastifyReply, run: () => T | Promise<T>): Promise<T | FastifyReply> => {
     try {

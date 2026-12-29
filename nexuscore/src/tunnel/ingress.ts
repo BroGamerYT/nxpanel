@@ -48,6 +48,8 @@ export class IngressError extends Error {
 export class PlayerIngress {
   private readonly listeners = new Map<string, Listener[]>();
   private readonly pending = new Map<string, Pending>();
+  /** Offene Datenverbindungen der Knoten - beim Herunterfahren hart trennen, sonst wartet der Server auf sie. */
+  private readonly links = new Set<WebSocket>();
   private readonly o: Required<Omit<IngressOptions, 'log'>> & Pick<IngressOptions, 'log'>;
 
   constructor(options: IngressOptions) {
@@ -78,6 +80,7 @@ export class PlayerIngress {
     }
   }
   stop(): void {
+    for (const socket of this.links) socket.terminate();
     for (const key of [...this.listeners.keys()]) this.unlisten(key);
     for (const f of this.list()) for (const p of f.ports) reservedPorts.delete(p.public);
   }
@@ -149,13 +152,20 @@ export class PlayerIngress {
       return;
     }
     this.pending.delete(ticket!);
+    this.links.add(socket);
+    socket.on('close', () => this.links.delete(socket));
     waiting.accept(socket);
   }
 
   /** Bittet den Knoten, sich fuer einen Spieler zu melden. */
   private dial(f: Forward, port: number, protocol: RelayProtocol): Promise<WebSocket> {
+    return this.connect(f.nodeId, '/core/v1/relay', { serverId: f.serverId, port, protocol });
+  }
+
+  /** Bittet den Knoten um eine eigene Verbindung (Spieler oder Datei); der Auftrag traegt eine Einmal-Kennung. */
+  connect(nodeId: string, url: string, job: Record<string, unknown>): Promise<WebSocket> {
     let dialing = 0;
-    for (const waiting of this.pending.values()) if (waiting.nodeId === f.nodeId) dialing++;
+    for (const waiting of this.pending.values()) if (waiting.nodeId === nodeId) dialing++;
     if (dialing >= this.o.maxDialing) return Promise.reject(new IngressError('Zu viele Verbindungsversuche zugleich.'));
     const ticket = crypto.randomBytes(24).toString('base64url');
     return new Promise<WebSocket>((resolve, reject) => {
@@ -167,7 +177,7 @@ export class PlayerIngress {
       const timer = setTimeout(() => fail('Der Zusatzrechner meldet sich nicht.'), this.o.dialTimeoutMs);
       timer.unref();
       this.pending.set(ticket, {
-        nodeId: f.nodeId,
+        nodeId,
         accept: (ws) => {
           clearTimeout(timer);
           keepAlive(ws);
@@ -175,9 +185,16 @@ export class PlayerIngress {
         },
       });
       this.o.hub
-        .request(f.nodeId, { method: 'POST', url: '/core/v1/relay', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, serverId: f.serverId, port, protocol }) })
+        .request(nodeId, { method: 'POST', url, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...job, ticket }) })
         .then((res) => {
-          if (res.status >= 300) fail(`Der Zusatzrechner lehnt ab (${res.status}).`);
+          if (res.status < 300) return;
+          let message = `Der Zusatzrechner lehnt ab (${res.status}).`;
+          try {
+            message = (JSON.parse(res.body) as { message?: string }).message ?? message;
+          } catch {
+            /* keine JSON-Antwort */
+          }
+          fail(message);
         })
         .catch((err: Error) => fail(err.message));
     });
