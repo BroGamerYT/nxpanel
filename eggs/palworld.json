@@ -309,5 +309,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"console": true, "regex": "Game version is v(\\d+(?:\\.\\d+)+)"}
 }

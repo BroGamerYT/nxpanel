@@ -283,5 +283,6 @@
     "stop": {
       "timeout_seconds": 90
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "version=(\\d+(?:\\.\\d+)+)\\s.*demo="}
 }

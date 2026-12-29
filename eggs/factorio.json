@@ -244,5 +244,6 @@
         "en": "The save is newer than the server. Switch the image to 'latest'."
       }
     }
-  ]
+  ],
+  "version_detect": {"console": true, "regex": "Factorio (\\d+\\.\\d+\\.\\d+) \\(build \\d+"}
 }

@@ -188,5 +188,6 @@
   },
   "log_dirs": [
     "logs"
-  ]
+  ],
+  "version_detect": {"console": true, "regex": "TeamSpeak Server v?(\\d+\\.\\d+\\.\\d+(?:-beta[0-9.]*\\d)?)"}
 }

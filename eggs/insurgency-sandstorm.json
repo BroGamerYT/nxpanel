@@ -243,5 +243,6 @@
     "stop": {
       "timeout_seconds": 60
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "LogNetVersion: Set ProjectVersion to (\\d+(?:\\.\\d+)+)\\."}
 }

@@ -109,5 +109,6 @@
     "stop": {
       "timeout_seconds": 60
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "LogInit: Build: \\+\\+FactoryGame\\+[A-Za-z-]+-(\\d+(?:\\.\\d+)+)-CL-\\d+"}
 }

@@ -404,5 +404,6 @@
   "resources": {
     "base_ram_mb": 6144,
     "min_cpu_percent": 200
-  }
+  },
+  "version_detect": {"file": "config/SpaceEngineersDedicated.log", "regex": "App Version: (\\d+_\\d+_\\d+)"}
 }

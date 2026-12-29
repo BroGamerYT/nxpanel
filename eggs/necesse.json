@@ -185,5 +185,6 @@
     "stop": {
       "timeout_seconds": 45
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "Started server using port \\d+ .*game version (\\d+(?:\\.\\d+)+)"}
 }

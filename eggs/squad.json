@@ -307,5 +307,6 @@
     "stop": {
       "timeout_seconds": 60
     }
-  }
+  },
+  "version_detect": {"file": "SquadGame/Saved/Logs/SquadGame.log", "regex": "Initializing Squad version (?:[A-Za-z]+-)?(\\d+(?:\\.\\d+)+)"}
 }

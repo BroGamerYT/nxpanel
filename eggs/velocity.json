@@ -182,5 +182,6 @@
   "resources": {
     "base_ram_mb": 1024,
     "min_cpu_percent": 100
-  }
+  },
+  "version_detect": {"console": true, "regex": "Booting up Velocity (\\d+\\.\\d+\\.\\d+(?:-SNAPSHOT)?)"}
 }

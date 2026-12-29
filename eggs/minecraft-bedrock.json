@@ -317,5 +317,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"console": true, "regex": "INFO\\] Version:? (\\d+(?:\\.\\d+)+)"}
 }

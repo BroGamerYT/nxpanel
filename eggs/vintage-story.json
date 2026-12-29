@@ -150,5 +150,6 @@
   "resources": {
     "base_ram_mb": 2048,
     "min_cpu_percent": 100
-  }
+  },
+  "version_detect": {"console": true, "regex": "Game Version: v(\\d+\\.\\d+\\.\\d+(?:-(?:rc|pre)\\.\\d+)?)"}
 }

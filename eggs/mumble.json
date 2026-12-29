@@ -142,5 +142,6 @@
         "en": "The generated SuperUser password is in this line – note it or set your own in the settings."
       }
     }
-  ]
+  ],
+  "version_detect": {"console": true, "regex": "(?:Murmur|Mumble server) (\\d+(?:\\.\\d+)+) running on"}
 }

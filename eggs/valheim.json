@@ -170,5 +170,6 @@
     "stop": {
       "timeout_seconds": 30
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "Valheim version: (?:l-)?(\\d+\\.\\d+\\.\\d+)"}
 }

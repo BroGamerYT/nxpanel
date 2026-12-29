@@ -224,5 +224,6 @@
         }
       }
     ]
-  }
+  },
+  "version_detect": {"file": "logs/VRisingServer.log", "regex": "Version: VRisingServer v(\\d+(?:\\.\\d+)+)"}
 }

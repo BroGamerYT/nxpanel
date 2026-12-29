@@ -112,5 +112,6 @@
     "stop": {
       "timeout_seconds": 30
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "TeamSpeak 3 Server (\\d+\\.\\d+\\.\\d+)"}
 }

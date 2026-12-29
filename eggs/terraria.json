@@ -277,5 +277,6 @@
     "stop": {
       "timeout_seconds": 30
     }
-  }
+  },
+  "version_detect": {"console": true, "regex": "Terraria Server v(\\d+(?:\\.\\d+)+)"}
 }
