@@ -57,6 +57,7 @@ import { registerClusterRoutes } from './routes/cluster.js';
 import { serverExists } from './routes/actions.js';
 import { SecretStore } from '../store/secrets.js';
 import { CORE_VERSION } from '../version.js';
+import { registerPeerGuard } from './peer-guard.js';
 import { LocalAccount } from '../store/account.js';
 import { applyPasswordReset } from '../password-reset.js';
 import { startSftp } from '../sftp/server.js';
@@ -107,6 +108,7 @@ export async function createCoreServer(
   // Die Benutzer gibt es nur im Standalone-Modus - im Knoten-Modus
   // steuert ausschliesslich das Panel ueber /core/v1.
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
+  registerPeerGuard(server);
 
   const policy = accessPolicyFor(driver.name);
 
