@@ -2,12 +2,15 @@ import { normalizeRequestPath } from '../protocol/security.js';
 
 /**
  * Welche Aufrufe ein Knoten ueber den Tunnel annimmt (Spezifikation 4.4). Zusaetzlich zu allen Hooks des Cores:
- * Wer den Master uebernimmt, bekommt dadurch nicht automatisch Dateien, Konto, Benutzer oder Updates des Knotens.
+ * Wer den Master uebernimmt, bekommt dadurch nicht automatisch Dateien, Konto oder Benutzer des Knotens.
  * Alles, was hier nicht steht, wird abgewiesen - auch Schreibweisen mit %2e, doppelten Schraegstrichen und Gross-/Kleinschreibung.
  */
 const ID = '[A-Za-z0-9._-]{1,128}';
 const RULES: Array<{ method: string; path: RegExp }> = [
   { method: 'GET', path: /^\/core\/v1\/info$/ },
+  // Core-Update: nur wenn der Knoten es freigegeben hat (limits.ts); er laedt selbst von GitHub
+  { method: 'GET', path: /^\/core\/v1\/update$/ },
+  { method: 'POST', path: /^\/core\/v1\/update$/ },
   { method: 'POST', path: /^\/core\/v1\/relay$/ },
   { method: 'POST', path: /^\/core\/v1\/transfer$/ },
   // Verwaltung: welche Unterpfade es wirklich gibt, entscheidet manage.ts - und nur, wenn der Knoten sie freigegeben hat

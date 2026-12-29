@@ -1,5 +1,6 @@
 import { registerHostFileRoutes } from './host-files.js';
 import os from 'node:os';
+import { CORE_VERSION } from '../../version.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { IngressError, type PlayerIngress } from '../../tunnel/ingress.js';
 import { publicHostOf } from '../../network.js';
@@ -127,6 +128,16 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
   server.post<{ Params: { id: string } }>('/api/v1/admin/hosts/:id/check', async (req, reply) => {
     if (isLocal(req.params.id)) return { host: await hostRow() };
     return guarded(reply, async () => ({ host: await remote.refresh(req.params.id) }));
+  });
+
+  server.post<{ Params: { id: string }; Body: unknown }>('/api/v1/admin/hosts/:id/update', async (req, reply) => {
+    if (isLocal(req.params.id)) return localOnly(reply);
+    const force = (req.body as { force?: unknown } | null)?.force === true;
+    return guarded(reply, async () => {
+      const started = await remote.updateCore(req.params.id, CORE_VERSION, force);
+      registry.audit('host.update', null, 'standalone', { host: req.params.id, version: started.version, force });
+      return { ok: true, version: started.version };
+    });
   });
 
   server.get<{ Params: { id: string } }>('/api/v1/admin/hosts/:id/servers', async (req, reply) => {

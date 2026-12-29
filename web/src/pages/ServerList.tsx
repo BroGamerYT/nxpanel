@@ -231,7 +231,7 @@ export function ServerList() {
             </div>
           )}
 
-          {!isLoading && servers.length === 0 && (
+          {!isLoading && servers.length === 0 && !remoteHosts.some((h) => h.servers > 0) && (
             <div className="rounded-xl border border-dashed border-seam/80 bg-rack/30 px-6 py-16 text-center">
               <div className="mx-auto mb-4 grid place-items-center size-14 rounded-2xl bg-rack-2/60 border border-seam">
                 <Package className="size-7 text-amber" aria-hidden />

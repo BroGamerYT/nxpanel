@@ -8,6 +8,7 @@ import { useClusterRole } from '../components/ClusterRole';
 import { t } from '../lib/i18n';
 import type { HostRow } from '../lib/types';
 import { useFeatures } from '../lib/features';
+import { NodeUpdateButton, useNodeVersions } from '../components/NodeUpdate';
 import { ClusterMembershipCard, ClusterNodesCard } from '../components/ClusterCards';
 import { HostServers } from '../components/HostServers';
 
@@ -39,6 +40,9 @@ export function Hosts() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['hosts'] }),
   });
 
+  const versionOf = useNodeVersions();
+  const outdated = (hosts.data?.hosts ?? []).filter((h) => versionOf(h).outdated);
+
   return (
     <div className="max-w-5xl space-y-10">
       <Link
@@ -59,6 +63,7 @@ export function Hosts() {
 
       <section className="space-y-3">
         <h2 className="font-medium">{t('hosts.list')}</h2>
+        {outdated.length > 1 && <NodeUpdateButton hosts={outdated} label={t('nodeUpdate.all')} />}
         {hosts.data && hosts.data.hosts.length === 0 && <p className="text-sm text-dim">{t('hosts.none')}</p>}
         {hosts.data?.hosts.map((host) => (
           <HostCard
@@ -104,6 +109,7 @@ function HostCard({
   onRemove: () => void;
 }) {
   const { has } = useFeatures();
+  const node = useNodeVersions()(host);
   const statusColor =
     host.status === 'online'
       ? 'bg-led-run'
@@ -126,12 +132,15 @@ function HostCard({
               {host.type === 'core' ? t('hosts.typeCore') : host.type === 'tunnel' ? t('hosts.typeTunnel') : t('hosts.typeLocal')}
             </span>
             <RoleTag host={host} />
+            {node.version && <span className="text-[11px] text-dim font-mono">{t('nodeUpdate.current', { version: node.version })}</span>}
+            {node.manual && <span className="text-[11px] text-amber">{t('nodeUpdate.manual')}</span>}
           </div>
           <div className="text-xs text-dim mt-1 font-mono truncate">
             {host.address ?? t('hosts.localAddress')}
           </div>
         </div>
         <div className="flex items-center gap-2">
+          {node.outdated && <NodeUpdateButton hosts={[host]} label={t('nodeUpdate.one', { version: node.target! })} />}
           <Button variant="quiet" busy={busy} onClick={onCheck} title={t('hosts.check')}>
             <RefreshCw className="size-3.5" /> {t('hosts.check')}
           </Button>

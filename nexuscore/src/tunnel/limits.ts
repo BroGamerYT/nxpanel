@@ -1,6 +1,7 @@
 import { manageTarget } from './manage.js';
 import type { TransferJob } from './transfer.js';
 import { publicPorts } from './public-ports.js';
+import { compareVersions } from '../update/core-update.js';
 import type { HostDriver } from '../drivers/interface.js';
 import type { LoadedEgg } from '../eggs/loader.js';
 import { initialValue, isUserVariable, validateVariables } from '../eggs/rules.js';
@@ -33,6 +34,8 @@ export interface ClusterLimits {
   maxDiskMb?: number | undefined;
   /** Darf der Hauptrechner Dateien, Backups und Einstellungen dieser Server verwalten? Standard: nein. */
   allowManage?: boolean | undefined;
+  /** Darf der Hauptrechner ein Core-Update anstossen? Standard: nein. */
+  allowUpdate?: boolean | undefined;
 }
 export const NOTHING: ClusterLimits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -62,6 +65,13 @@ export interface LimitsOptions {
   relay?: (d: { ticket: string; port: number; protocol: 'tcp' | 'udp' }) => Promise<void>;
   /** Uebertraegt eine Datei ueber eine eigene Verbindung zum Hauptrechner. */
   transfer?: (job: TransferJob) => Promise<void>;
+  /** Das Core-Update dieses Rechners (laedt selbst von GitHub). */
+  updater?: () => NodeUpdater | undefined;
+}
+
+export interface NodeUpdater {
+  status(refresh?: boolean): Promise<{ current: string; state: string; message: string | null; supported: boolean; reason: string | null; updateAvailable: boolean; latest: { version: string } | null }>;
+  install(): Promise<unknown>;
 }
 
 export class NodeLimits {
@@ -74,9 +84,9 @@ export class NodeLimits {
     return this.o.registry.getSetting<ClusterLimits>(LIMITS_SETTING) ?? NOTHING;
   }
   set(limits: ClusterLimits): ClusterLimits {
-    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}), ...(limits.allowManage ? { allowManage: true } : {}) };
+    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}), ...(limits.allowManage ? { allowManage: true } : {}), ...(limits.allowUpdate ? { allowUpdate: true } : {}) };
     this.o.registry.setSetting(LIMITS_SETTING, clean);
-    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent, allowManage: clean.allowManage === true });
+    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent, allowManage: clean.allowManage === true, allowUpdate: clean.allowUpdate === true });
     return clean;
   }
   /** Cluster verlassen: nichts ist mehr erlaubt, die angelegten Server gehoeren wieder allein dem Besitzer. */
@@ -106,6 +116,22 @@ export class NodeLimits {
     return { ...this.sum(ids), diskMb, servers: ids.length };
   }
 
+  /** Zuteilung und Messwerte eines Servers fuer die Kachel am Hauptrechner. */
+  private async serverUsage(id: string): Promise<Record<string, number | string>> {
+    const c = this.o.registry.get(id)!;
+    const out: Record<string, number | string> = { ramMb: c.maxMemoryMb ?? 2048, cpuPercent: c.maxCpuPercent ?? 100, diskMb: getServerMeta(this.o.registry, id).diskMb ?? 10240 };
+    const disk = c.workingDir ? dirSizes.get(c.workingDir) : null;
+    if (disk) out.diskUsedMb = disk.mb;
+    // Nur laufende Server lassen sich messen
+    const live = await this.o.driver.getServerStats(id).catch(() => null);
+    if (live?.status === 'running') {
+      out.memMb = live.memoryMb;
+      out.cpu = live.cpuPercent;
+      if (live.startedAt) out.startedAt = live.startedAt;
+    }
+    return out;
+  }
+
   private allows(eggId: string): boolean {
     const { eggs } = this.get();
     return eggs === '*' || eggs.includes(eggId);
@@ -127,8 +153,10 @@ export class NodeLimits {
       const res = await inject(request);
       if (res.status !== 200) return res;
       const body = JSON.parse(res.body) as { servers?: Array<{ id: string }> };
-      return json(200, { ...body, servers: (body.servers ?? []).filter((s) => this.visible(s.id)) });
+      const shown = (body.servers ?? []).filter((s) => this.visible(s.id));
+      return json(200, { ...body, servers: await Promise.all(shown.map(async (s) => ({ ...s, usage: await this.serverUsage(s.id) }))) });
     }
+    if (path === '/core/v1/update' && (method === 'GET' || method === 'POST')) return this.update(method, request);
     if (method === 'POST' && path === '/core/v1/relay') return this.relay(request);
     if (method === 'POST' && path === '/core/v1/transfer') return this.startTransfer(request);
     const managed = /^\/core\/v1\/servers\/([^/]+)\/manage\/(.+)$/.exec(path);
@@ -164,8 +192,42 @@ export class NodeLimits {
       freeDiskMb: limits.maxDiskMb === undefined ? null : Math.max(0, limits.maxDiskMb - used.diskMb),
       canEnforce: this.o.canEnforce(),
       manage: limits.allowManage === true,
+      update: limits.allowUpdate === true,
     };
     return json(200, { ...(JSON.parse(res.body) as Record<string, unknown>), offer });
+  }
+
+  /**
+   * Core-Update auf Anstoss des Hauptrechners. Er bestimmt nur das OB und die hoechste Version: geladen und geprueft
+   * wird das offizielle Release hier selbst.
+   */
+  private async update(method: string, request: InjectRequest): Promise<Response> {
+    if (this.get().allowUpdate !== true) return refuse('Dieser Rechner erlaubt dem Hauptrechner keine Updates.', 'update_not_allowed');
+    const updater = this.o.updater?.();
+    if (!updater) return refuse('Dieser Rechner kann sich nicht selbst aktualisieren.', 'not_supported');
+    if (method === 'GET') {
+      const s = await updater.status();
+      return json(200, { current: s.current, state: s.state, message: s.message });
+    }
+    let body: { version?: unknown; force?: unknown };
+    try {
+      body = JSON.parse(request.body ?? '') as typeof body;
+    } catch {
+      return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    }
+    if (typeof body?.version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(body.version)) return refuse('Ungültige Anfrage.', 'invalid_request', 400);
+    const s = await updater.status(true);
+    if (!s.supported) return refuse(s.reason ?? 'Update hier nicht möglich.', 'not_supported');
+    if (s.state === 'downloading' || s.state === 'installing') return refuse('Ein Update läuft bereits.', 'update_running');
+    if (!s.updateAvailable || !s.latest) return refuse('Dieser Rechner ist schon aktuell.', 'no_update');
+    if (compareVersions(s.latest.version, body.version) > 0) return refuse(`Es gibt schon ${s.latest.version}: bitte zuerst den Hauptrechner aktualisieren.`, 'main_outdated');
+    // Der Neustart beendet unter Windows laufende Server - auch die des Besitzers
+    const running = (await this.running()).size;
+    if (running > 0 && body.force !== true) return refuse(`Auf diesem Rechner laufen noch ${running} Server.`, 'servers_running');
+    this.o.registry.audit('cluster.update_requested', null, 'standalone', { from: s.current, to: s.latest.version, running });
+    // Nicht abwarten: der Download dauert laenger als ein Auftrag im Tunnel; Fehler stehen im Update-Status
+    void updater.install().catch(() => {});
+    return json(202, { started: true, version: s.latest.version });
   }
 
   /** Spielerverbindung: nur zu eigenen Servern des Clusters und nur zu deren Ports. */

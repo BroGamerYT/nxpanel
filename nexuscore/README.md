@@ -45,6 +45,7 @@ sudo nexuscore reset-password [Benutzer]    # neues Passwort, --2fa-aus schaltet
 sudo nexuscore einladen [Name]                  # Hauptrechner: Einladungscode
 sudo nexuscore koppeln <Adresse> <Code>         # Zusatzrechner: beitreten
 sudo nexuscore cluster [host|entfernen <Name>]  # Rechner ansehen, eintragen, austragen
+sudo nexuscore cluster update <Name>|alle       # Hauptrechner: Zusatzrechner aktualisieren (dort: freigabe --updates an)
 sudo nexuscore entkoppeln                       # Zusatzrechner: Verbindung beenden
 sudo nexuscore freigabe [--ram MB] [--cpu %] [--speicher GB] [--spiele alle]   # Freigabe an den Hauptrechner
 sudo nexuscore backups                      # Sicherungen des Cores

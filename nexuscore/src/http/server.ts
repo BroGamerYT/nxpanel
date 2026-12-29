@@ -371,7 +371,11 @@ export async function createCoreServer(
     await ingress.start();
     server.addHook('onClose', async () => ingress.stop());
   }
+  let coreUpdater: import('../update/core-update.js').CoreUpdater | undefined;
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
+    onUpdater: (u) => {
+      coreUpdater = u;
+    },
     ingress,
     policy,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
@@ -399,7 +403,7 @@ export async function createCoreServer(
   // Knoten-Seite: diesem oder keinem Cluster angehoeren. Den Tunnel baut erst `cluster.start()` auf (index.ts) bzw. der Beitritt.
   // Wirklich begrenzen koennen nur Docker (Container) und Windows mit dem Hilfsprogramm; der Mock-Treiber startet nichts
   const canEnforce = (): boolean => driver.name === 'docker' || driver.name === 'mock' || (driver.name === 'windows-native' && (driver as { hasJobHelper?: boolean }).hasJobHelper === true);
-  const limits: NodeLimits = new NodeLimits({ registry, driver, loadEggs, canEnforce, relay: (d): Promise<void> => membership.dialRelay(d), transfer: (job): Promise<void> => {
+  const limits: NodeLimits = new NodeLimits({ registry, driver, loadEggs, canEnforce, updater: () => coreUpdater, relay: (d): Promise<void> => membership.dialRelay(d), transfer: (job): Promise<void> => {
     const at = server.server.address();
     if (!at || typeof at === 'string') return Promise.reject(new Error('Dieser Core hört nicht auf einem Port.'));
     const host = at.address === '0.0.0.0' || at.address === '::' ? '127.0.0.1' : at.address;

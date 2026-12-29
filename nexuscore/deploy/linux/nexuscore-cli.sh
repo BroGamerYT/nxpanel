@@ -22,6 +22,8 @@ hilfe() {
   zeile 'nxp koppeln <Adresse> <Code>' 'am Zusatzrechner; fragt RAM, CPU und Zustimmung'
   zeile 'nxp cluster' 'gekoppelte Rechner bzw. eigene Verbindung'
   zeile 'nxp cluster host|entfernen <Name>' 'als Host eintragen oder austragen'
+  zeile 'nxp cluster update <Name>|alle' 'am Hauptrechner: Zusatzrechner aktualisieren'
+  zeile 'nxp freigabe --updates an' 'am Zusatzrechner: das erlauben'
   zeile 'nxp entkoppeln' 'am Zusatzrechner: Verbindung beenden'
   printf '\n%sZusatzrechner%s\n' "$t" "$r"
   zeile 'nxp freigabe' 'zeigt, was dieser Rechner hergibt'

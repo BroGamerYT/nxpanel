@@ -2,6 +2,14 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.61] – 2026-12-29 – Zusatzrechner vom Hauptrechner aus aktualisieren
+
+### Neu
+- Die Karten der Server anderer Rechner sehen aus wie die eigenen: Adresse, Laufzeit, Starten/Neu starten/Stoppen und Balken für CPU, RAM und Speicher (Werte ab Zusatzrechner 0.3.61).
+- Admin → Hosts zeigt die Version jedes Zusatzrechners und aktualisiert einzeln oder alle; auf der Konsole `nexuscore cluster update <Name>|alle`.
+- Nur mit Erlaubnis am Zusatzrechner (Haken oder `nexuscore freigabe --updates an`, Standard aus). Er lädt das offizielle Release selbst, höchstens bis zur Version des Hauptrechners. Laufen dort Server, wird vorher nachgefragt.
+- Der Zusatzrechner braucht diese Version einmal von Hand.
+
 ## [0.3.60] – 2026-12-29 – Windows-Update über den Knopf
 
 ### Behoben

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Play, Square, Trash2, Terminal, Plus, Settings2, Monitor } from 'lucide-react';
+import { Play, Square, Trash2, Terminal, Plus, Settings2, Monitor, RotateCcw, Copy } from 'lucide-react';
 import { api } from '../lib/api';
-import { STATUS } from '../lib/status';
+import { STATUS, formatMb, formatUptime } from '../lib/status';
+import { Bar } from './Dashboard';
 import type { ServerStatus } from '../lib/types';
 import { t } from '../lib/i18n';
 import type { EggSummary, HostRow } from '../lib/types';
@@ -18,6 +19,8 @@ export interface RemoteServer {
   /** Nur bei Rechnern am Tunnel: oeffentliche Ports am Hauptrechner (leer = nicht freigegeben). */
   public?: number[];
   publicUdp?: boolean;
+  /** Zuteilung und Messwerte (Zusatzrechner ab 0.3.61). */
+  usage?: { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string };
 }
 
 export function useHostServers(hostId: string) {
@@ -65,17 +68,28 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
   const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
   const power = useMutation({ mutationFn: (action: 'start' | 'stop') => api(`/admin/hosts/${host.id}/servers/${s.id}/power`, { method: 'POST', body: { action } }), onSuccess: reload });
   const remove = useMutation({ mutationFn: () => api(`/admin/hosts/${host.id}/servers/${s.id}`, { method: 'DELETE' }), onSuccess: reload });
-  const error = power.error ?? remove.error;
-  const busy = power.isPending || remove.isPending;
+  // Neu starten: stoppen, warten bis er wirklich aus ist, dann starten
+  const restart = useMutation({
+    mutationFn: async () => {
+      const act = (action: 'start' | 'stop') => api(`/admin/hosts/${host.id}/servers/${s.id}/power`, { method: 'POST', body: { action } });
+      await act('stop');
+      for (let i = 0; i < 45; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const now = await api<{ servers: RemoteServer[] }>(`/admin/hosts/${host.id}/servers`);
+        if (now.servers.find((x) => x.id === s.id)?.status === 'offline') return act('start');
+      }
+      throw new Error(t('hostServers.restartTimeout'));
+    },
+    onSettled: reload,
+  });
+  const error = power.error ?? remove.error ?? restart.error;
+  const busy = power.isPending || remove.isPending || restart.isPending;
   const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
   const installing = s.status === 'installing';
 
   const state = installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status;
-  const buttons = (
+  const extras = (
     <>
-      <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate(stopped ? 'start' : 'stop')}>
-        {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
-      </Button>
       {host.type === 'tunnel' && (
         <Button variant="quiet" onClick={() => setShowConsole((v) => !v)}>
           <Terminal className="size-3.5" /> {t('hostServers.console')}
@@ -99,6 +113,14 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
       </Button>
     </>
   );
+  const buttons = (
+    <>
+      <Button variant="quiet" busy={busy} disabled={installing || s.status === 'install_failed'} onClick={() => power.mutate(stopped ? 'start' : 'stop')}>
+        {stopped || installing ? <Play className="size-3.5" /> : <Square className="size-3.5" />} {stopped || installing ? t('hostServers.start') : t('hostServers.stop')}
+      </Button>
+      {extras}
+    </>
+  );
   const details = (
     <>
       {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
@@ -110,9 +132,19 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
 
   if (card) {
     const led = STATUS[s.status as ServerStatus]?.led ?? 'bg-seam';
+    const u = s.usage;
+    const uptime = s.status === 'running' ? formatUptime(u?.startedAt) : null;
+    const address = s.public?.length && publicHost && publicHost !== '127.0.0.1' ? `${publicHost}:${s.public[0]}` : null;
+    const gauge = (label: string, text: string, pct: number) => (
+      <div>
+        <div className="flex justify-between text-dim"><span>{label}</span><span className="tabular-nums">{text}</span></div>
+        <Bar pct={pct} className="mt-1" />
+      </div>
+    );
+    const action = 'inline-flex flex-1 whitespace-nowrap items-center justify-center gap-1.5 h-8 px-2.5 rounded border text-xs disabled:opacity-40';
     return (
       // Offene Konsole oder Verwaltung braucht Platz: dann nimmt die Kachel die ganze Zeile
-      <li className={showConsole || manage ? 'col-span-full' : ''}>
+      <li className={`min-w-0 ${showConsole || manage ? 'col-span-full' : ''}`}>
         <div className="h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400">
           {!(showConsole || manage) && <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />}
           <div className={`h-1 ${led}`} />
@@ -124,9 +156,37 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
                   <Monitor className="size-3" aria-hidden /> {host.name}
                 </span>
               </div>
-              <p className="text-xs text-dim mt-1">{state} · {card.egg?.name ?? s.game}</p>
+              <p className="text-xs text-dim mt-1">
+                {state}
+                {uptime && <span className="text-emerald-400 font-mono"> ({uptime})</span>} · {card.egg?.name ?? s.game}
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">{buttons}</div>
+            {address ? (
+              <button type="button" onClick={() => void navigator.clipboard?.writeText(address)} title={t('hostServers.copyAddress')} className="inline-flex items-center gap-2 font-mono text-sm hover:text-amber">
+                {address} <Copy className="size-3.5 text-dim" aria-hidden />
+              </button>
+            ) : (
+              <p className="text-xs text-dim">{t(s.public?.length ? 'hostServers.noPublicHost' : 'hostServers.notShared')}</p>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" className={`${action} ${stopped ? 'border-amber bg-amber text-amber-ink font-semibold' : 'border-seam bg-rack-2'}`} disabled={busy || !stopped || s.status === 'install_failed'} onClick={() => power.mutate('start')}>
+                <Play className="size-3.5" /> {t('hostServers.start')}
+              </button>
+              <button type="button" className={`${action} border-seam bg-rack-2`} disabled={busy || stopped || installing} onClick={() => restart.mutate()}>
+                <RotateCcw className={`size-3.5 ${restart.isPending ? 'animate-spin' : ''}`} /> {t('hostServers.restart')}
+              </button>
+              <button type="button" className={`${action} border-seam bg-rack-2`} disabled={busy || stopped || installing} onClick={() => power.mutate('stop')}>
+                <Square className="size-3.5" /> {t('hostServers.stop')}
+              </button>
+            </div>
+            {u && (
+              <div className="space-y-2 text-xs">
+                {gauge(t('res.cpu'), u.cpu !== undefined ? `${u.cpu.toFixed(0)} % / ${u.cpuPercent ?? 100} %` : '–', u.cpu !== undefined ? u.cpu / (u.cpuPercent || 100) : 0)}
+                {gauge(t('res.ram'), u.memMb !== undefined ? t('server.ramOf', { used: formatMb(u.memMb), max: formatMb(u.ramMb ?? 0) }) : formatMb(u.ramMb ?? 0), u.memMb !== undefined && u.ramMb ? u.memMb / u.ramMb : 0)}
+                {gauge(t('res.disk'), u.diskUsedMb !== undefined ? t('server.ramOf', { used: formatMb(u.diskUsedMb), max: formatMb(u.diskMb ?? 0) }) : formatMb(u.diskMb ?? 0), u.diskUsedMb !== undefined && u.diskMb ? u.diskUsedMb / u.diskMb : 0)}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 border-t border-seam pt-3">{extras}</div>
             {details}
           </div>
         </div>

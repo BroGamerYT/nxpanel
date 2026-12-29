@@ -808,6 +808,14 @@
     "markAllRead": "Alle gelesen",
     "empty": "Keine neuen Warnungen oder Ereignisse."
   },
+  "nodeUpdate": {
+    "manual": "veraltet: dort von Hand aktualisieren oder Updates erlauben",
+    "one": "Auf {version} aktualisieren",
+    "all": "Alle Zusatzrechner aktualisieren",
+    "running": "Update läuft, der Rechner startet neu …",
+    "force": "{name}: {message} Trotzdem aktualisieren? Laufende Server können dabei beendet werden.",
+    "current": "Version {version}"
+  },
   "cluster": {
     "maxRam": "Arbeitsspeicher für den Cluster (GB)",
     "maxCpu": "CPU für den Cluster (%)",
@@ -817,6 +825,8 @@
     "limitsTitle": "Was dieser Rechner hergibt",
     "limitsIntro": "Der Master kann darüber hinaus nichts starten und sieht nur die Server, die er selbst angelegt hat. Eine Änderung beendet keine laufenden Server.",
     "usage": "Vom Cluster angelegt: {servers} Server, {ram} GB, {cpu} % CPU",
+    "allowUpdate": "Updates durch den Hauptrechner erlauben",
+    "allowUpdateHint": "Er darf das offizielle Update anstoßen. Geladen und geprüft wird es hier selbst; der Core startet dabei neu.",
     "saveLimits": "Grenzen speichern",
     "nothingOffered": "Zurzeit ist nichts freigegeben: Der Master kann hier keinen Server anlegen.",
     "cannotEnforce": "Dieser Rechner kann Speicher und CPU nicht begrenzen und nimmt deshalb keine Server vom Cluster an.",
@@ -880,6 +890,11 @@
     "noBackup": "Die Core-Sicherung enthält diese Dateien nicht. Behalte sie auch auf deinem PC."
   },
   "hostServers": {
+    "restart": "Neu starten",
+    "restartTimeout": "Der Server ließ sich nicht rechtzeitig stoppen.",
+    "copyAddress": "Adresse kopieren",
+    "notShared": "Keine Adresse: noch nicht für Spieler freigegeben",
+    "noPublicHost": "Am Hauptrechner ist keine öffentliche Adresse eingetragen",
     "installing": "Wird installiert",
     "installFailed": "Installation fehlgeschlagen",
     "none": "Noch keine Server auf diesem Rechner.",

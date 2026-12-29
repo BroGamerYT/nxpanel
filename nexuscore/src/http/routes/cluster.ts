@@ -23,6 +23,7 @@ const limitsBody = z.object({
   maxCpuPercent: z.number().int().min(0).max(102_400),
   maxDiskMb: z.number().int().min(0).max(1_073_741_824).optional(),
   allowManage: z.boolean().optional(),
+  allowUpdate: z.boolean().optional(),
 });
 const membershipBody = z.object({
   limits: limitsBody.optional(),

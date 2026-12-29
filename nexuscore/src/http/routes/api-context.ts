@@ -19,6 +19,8 @@ import type { CoverChoice, Fetcher, coverFor } from '../covers.js';
 export interface ApiOptions {
   /** Spieler-Verkehr zu Zusatzrechnern (nur am Hauptrechner). */
   ingress?: import('../../tunnel/ingress.js').PlayerIngress | undefined;
+  /** Meldet den Update-Dienst zurueck, damit der Tunnel ihn anstossen kann. */
+  onUpdater?: (updater: import('../../update/core-update.js').CoreUpdater) => void;
   fetchImpl?: Fetcher;
   scheduler?: boolean;
   ping?: (host: string, port: number) => Promise<SlpResult>;

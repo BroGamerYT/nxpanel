@@ -40,6 +40,8 @@ export interface NodeOffer {
   /** null oder fehlend: keine Grenze */
   freeDiskMb?: number | null;
   canEnforce: boolean;
+  /** true: der Knoten laesst sich vom Hauptrechner aus aktualisieren. */
+  update?: boolean;
 }
 
 export interface HostRowView {
@@ -87,6 +89,23 @@ export interface RemoteServer {
   status: string;
   /** Ports auf dem anderen Rechner (ab 0.3.58). */
   ports?: import('../tunnel/public-ports.js').PublicPort[];
+  /** Zuteilung und Messwerte (Knoten ab 0.3.61). */
+  usage?: ServerUsage;
+}
+
+export interface ServerUsage { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string }
+
+/** Angaben eines Knotens sind nicht vertrauenswuerdig: nur endliche, nicht negative Zahlen und ein Zeitstempel. */
+function cleanUsage(raw: unknown): ServerUsage | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const given = raw as Record<string, unknown>;
+  const out: ServerUsage = {};
+  for (const key of ['ramMb', 'cpuPercent', 'diskMb', 'diskUsedMb', 'memMb', 'cpu'] as const) {
+    const v = given[key];
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) out[key] = v;
+  }
+  if (typeof given.startedAt === 'string' && !Number.isNaN(Date.parse(given.startedAt))) out.startedAt = given.startedAt.slice(0, 40);
+  return out;
 }
 
 interface Info {
@@ -337,11 +356,11 @@ export class RemoteHosts {
   async servers(id: string): Promise<RemoteServer[]> {
     const rec = this.require(id);
     const token = this.tokenOf(id);
-    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[] };
+    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[]; usage?: unknown };
     // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
     const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
     const entries = core.servers ?? [];
-    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}) }));
+    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}), ...(cleanUsage(s.usage) ? { usage: cleanUsage(s.usage)! } : {}) }));
     if (entries.some((s) => s.name === undefined)) {
       // Aelterer Core: sein Kernprotokoll nennt keine Namen - die Anzeige-Liste liefert sie, wenn es sie gibt
       try {
@@ -388,6 +407,13 @@ export class RemoteHosts {
   async manage(id: string, serverId: string, method: string, sub: string, body: unknown): Promise<unknown> {
     const rec = this.require(id);
     return this.request(rec.address, this.tokenOf(id), `/core/v1/servers/${encodeURIComponent(serverId)}/manage/${sub}`, { method, keepStatus: true, ...(body !== undefined ? { body } : {}) });
+  }
+
+  /** Stoesst auf einem Tunnel-Knoten das Core-Update an, hoechstens bis `version`. */
+  async updateCore(id: string, version: string, force: boolean): Promise<{ version: string }> {
+    const rec = this.require(id);
+    if (rec.kind !== 'tunnel') throw new HostError('Das geht nur bei Zusatzrechnern.', 400, 'not_tunnel');
+    return this.request(rec.address, this.tokenOf(id), '/core/v1/update', { method: 'POST', body: { version, force }, keepStatus: true });
   }
 
   /** Legt auf dem anderen Core einen Server aus einem Spiel (Egg) an - dort laeuft die Installation. */

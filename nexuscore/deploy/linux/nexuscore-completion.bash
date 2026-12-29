@@ -7,9 +7,9 @@ _nexuscore() {
     return 0
   fi
   case "$cmd" in
-    freigabe) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung" -- "$cur") ;;
-    koppeln) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung --ja" -- "$cur") ;;
-    cluster) [ "$COMP_CWORD" -eq 2 ] && mapfile -t COMPREPLY < <(compgen -W "host entfernen" -- "$cur") ;;
+    freigabe) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung --updates" -- "$cur") ;;
+    koppeln) mapfile -t COMPREPLY < <(compgen -W "--ram --cpu --speicher --spiele --verwaltung --updates --ja" -- "$cur") ;;
+    cluster) [ "$COMP_CWORD" -eq 2 ] && mapfile -t COMPREPLY < <(compgen -W "host entfernen update" -- "$cur") ;;
     reset-password) mapfile -t COMPREPLY < <(compgen -W "--2fa-aus" -- "$cur") ;;
     restore) mapfile -t COMPREPLY < <(compgen -W "latest" -- "$cur") ;;
     status|start|stop|restart|kill|update|delete)

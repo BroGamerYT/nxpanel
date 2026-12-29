@@ -198,7 +198,7 @@ export interface HostRow {
   ramTotalMb: number; ramUsedMb: number; diskTotalMb: number; diskUsedMb: number;
   cpuPercent: number; servers: number;
   /** Was ein Cluster-Knoten gerade hergibt (ab Core 0.3.58). */
-  offer?: { eggs: string[]; freeRamMb: number; freeCpuPercent: number; freeDiskMb?: number | null; canEnforce: boolean } | null;
+  offer?: { eggs: string[]; freeRamMb: number; freeCpuPercent: number; freeDiskMb?: number | null; canEnforce: boolean; update?: boolean } | null;
 }
 
 export interface AllocationRow {

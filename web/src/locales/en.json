@@ -808,6 +808,14 @@
     "markAllRead": "Mark all read",
     "empty": "No recent warnings or events."
   },
+  "nodeUpdate": {
+    "manual": "outdated: update there by hand or allow updates",
+    "one": "Update to {version}",
+    "all": "Update all additional machines",
+    "running": "Updating, the machine restarts …",
+    "force": "{name}: {message} Update anyway? Running servers may be stopped.",
+    "current": "Version {version}"
+  },
   "cluster": {
     "maxRam": "Memory for the cluster (GB)",
     "maxCpu": "CPU for the cluster (%)",
@@ -817,6 +825,8 @@
     "limitsTitle": "What this machine offers",
     "limitsIntro": "The master cannot start anything beyond this and only sees the servers it created itself. A change does not stop running servers.",
     "usage": "Created by the cluster: {servers} servers, {ram} GB, {cpu} % CPU",
+    "allowUpdate": "Allow updates started by the main server",
+    "allowUpdateHint": "It may start the official update. This machine downloads and verifies it itself; the core restarts.",
     "saveLimits": "Save limits",
     "nothingOffered": "Nothing is offered right now: the master cannot create a server here.",
     "cannotEnforce": "This machine cannot limit memory and CPU, so it does not accept servers from the cluster.",
@@ -880,6 +890,11 @@
     "noBackup": "The core backup does not include these files. Keep a copy on your PC."
   },
   "hostServers": {
+    "restart": "Restart",
+    "restartTimeout": "The server did not stop in time.",
+    "copyAddress": "Copy address",
+    "notShared": "No address: not shared with players yet",
+    "noPublicHost": "The main server has no public address set",
     "installing": "Installing",
     "installFailed": "Installation failed",
     "none": "No servers on this machine yet.",

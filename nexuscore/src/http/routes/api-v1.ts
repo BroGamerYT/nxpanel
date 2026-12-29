@@ -383,6 +383,7 @@ export function registerApiV1Routes(
   const coreUpdater = registerCoreUpdateRoutes(server, { registry, repo: config.updateRepo, enabled: config.updateCheck, beforeInstall: async () => void (await coreBackups.create('vor-update')), ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}) });
   const stopUpdateWatch = watchForUpdates(coreUpdater, registry);
   server.addHook('onClose', async () => stopUpdateWatch());
+  options.onUpdater?.(coreUpdater);
   registerStorageTargetRoutes(server, { registry, targets: storageTargets, backups, find: findServer });
   registerDnsRoutes(server, { registry, dns, find: findServer });
   registerSteamAccountRoutes(server, { registry, accounts: steamAccounts });

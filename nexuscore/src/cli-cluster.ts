@@ -5,7 +5,7 @@ import { config } from './config/index.js';
 
 /**
  * Rechner koppeln von der Konsole aus:
- *   Hauptrechner:    einladen [Name] | cluster | cluster host <Name> | cluster entfernen <Name>
+ *   Hauptrechner:    einladen [Name] | cluster | cluster host <Name> | cluster entfernen <Name> | cluster update <Name>|alle [--auch-laufende]
  *   Zusatzrechner:   koppeln <Adresse> <Code> [...] | entkoppeln | cluster
  * Alles laeuft ueber den Core auf diesem Rechner, mit denselben Regeln wie im Panel.
  */
@@ -98,6 +98,29 @@ export async function runClusterCli(command: string, args: string[], o: ClusterC
     if (invites.length) print(`Offene Einladungen: ${invites.length}`);
   };
 
+  /** Zusatzrechner aktualisieren; `alle` nimmt jeden, der als Host eingetragen ist. */
+  const update = async (rest: string[]): Promise<void> => {
+    const force = rest.includes('--auch-laufende');
+    const name = rest.filter((a) => a !== '--auch-laufende').join(' ');
+    if (!name) throw new Error('Aufruf: nexuscore cluster update <Name>|alle [--auch-laufende]');
+    const targets = name === 'alle' ? (await nodes()).nodes.filter((n) => n.linked && n.online) : [await findNode(name)];
+    if (!targets.length) throw new Error('Kein erreichbarer Rechner, der als Host eingetragen ist.');
+    const { hosts } = await call<{ hosts: Array<{ id: string; address: string | null }> }>('GET', '/api/v1/admin/hosts');
+    let failed = 0;
+    for (const node of targets) {
+      try {
+        const host = hosts.find((h) => h.address === `tunnel://${node.nodeId}`);
+        if (!host) throw new Error('erst als Host eintragen: nexuscore cluster host <Name>');
+        const r = await call<{ version: string }>('POST', `/api/v1/admin/hosts/${host.id}/update`, { force });
+        print(`${node.name}: Update auf ${r.version} läuft.`);
+      } catch (err) {
+        failed++;
+        print(`${node.name}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (failed) throw new Error(`${failed} von ${targets.length} nicht gestartet.`);
+  };
+
   try {
     if (!o.token) throw new Error('NEXUSCORE_TOKEN ist hier nicht gesetzt.');
     if (command === 'einladen') await invite();
@@ -106,6 +129,7 @@ export async function runClusterCli(command: string, args: string[], o: ClusterC
       const r = await call<{ masterInformed: boolean }>('DELETE', '/core/v1/cluster/membership');
       print(r.masterInformed ? 'Entkoppelt.' : 'Entkoppelt. Der Hauptrechner war nicht erreichbar: dort mit "cluster entfernen" austragen.');
     } else if (!args.length) await show();
+    else if (args[0] === 'update' && args.length > 1) await update(args.slice(1));
     else if ((args[0] === 'host' || args[0] === 'entfernen') && args.length > 1) {
       const node = await findNode(args.slice(1).join(' '));
       if (args[0] === 'host') {
@@ -115,7 +139,7 @@ export async function runClusterCli(command: string, args: string[], o: ClusterC
         await call('DELETE', `/api/v1/admin/cluster/nodes/${node.nodeId}`);
         print(`${node.name} wurde entfernt.`);
       }
-    } else throw new Error('Aufruf: nexuscore cluster [host <Name> | entfernen <Name>]');
+    } else throw new Error('Aufruf: nexuscore cluster [host <Name> | entfernen <Name> | update <Name>|alle]');
     return 0;
   } catch (err) {
     print(err instanceof Error ? err.message : String(err));
