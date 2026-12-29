@@ -58,6 +58,7 @@ import { serverExists } from './routes/actions.js';
 import { SecretStore } from '../store/secrets.js';
 import { CORE_VERSION } from '../version.js';
 import { registerPeerGuard } from './peer-guard.js';
+import { registerLockoutRoutes } from './routes/lockouts.js';
 import { LocalAccount } from '../store/account.js';
 import { applyPasswordReset } from '../password-reset.js';
 import { startSftp } from '../sftp/server.js';
@@ -108,7 +109,7 @@ export async function createCoreServer(
   // Die Benutzer gibt es nur im Standalone-Modus - im Knoten-Modus
   // steuert ausschliesslich das Panel ueber /core/v1.
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
-  registerPeerGuard(server);
+  const peerGuard = registerPeerGuard(server);
 
   const policy = accessPolicyFor(driver.name);
 
@@ -381,6 +382,7 @@ export async function createCoreServer(
     server.addHook('onClose', async () => ingress.stop());
   }
   let coreUpdater: import('../update/core-update.js').CoreUpdater | undefined;
+  if (account) registerLockoutRoutes(server, { account, guard: peerGuard, registry });
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
     onUpdater: (u) => {
       coreUpdater = u;

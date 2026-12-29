@@ -1019,5 +1019,18 @@
     "on": "on",
     "off": "off",
     "stoppedHint": "Game settings can only be changed while the server is stopped. Empty fields stay as they are."
+  },
+  "lockouts": {
+    "title": "Login lockouts",
+    "history": "History in the audit log",
+    "none": "No failed attempts or lockouts.",
+    "user": "Account",
+    "attempts": "Failed attempts",
+    "last": "last",
+    "connection": "whole connection (e.g. proxy)",
+    "locked": "locked, for another",
+    "open": "not locked",
+    "unlock": "Unlock",
+    "reset": "Reset counter"
   }
 }

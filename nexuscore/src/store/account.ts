@@ -282,6 +282,8 @@ export type UserAdminPatch = Partial<Omit<NewUserInput, 'password' | 'username'>
 export class LocalAccount {
   /** Fehlversuche je Herkunft (IP) - nicht global, sonst sperrt ein Angreifer alle aus. */
   private readonly failures = new Map<string, number[]>();
+  /** Vorhandene Konten, auf die eine Herkunft geraten hat - nur fuer die Anzeige. Eingetippte Fremdnamen nie (koennten Passwoerter sein). */
+  private readonly targets = new Map<string, Set<string>>();
   /** Schreibvorgaenge nacheinander: zwei gleichzeitige Aenderungen duerfen sich nicht ueberholen. */
   private writing: Promise<void> = Promise.resolve();
 
@@ -479,19 +481,37 @@ export class LocalAccount {
       await fs.rm(path.join(this.dir, INITIAL_PASSWORD_FILE), { force: true }).catch(() => {});
       return view(user);
     }
-    this.recordFailure(origin);
+    this.recordFailure(origin, user?.username);
     return null;
   }
 
   /** Zaehlt einen Fehlversuch (falsches Passwort oder falscher Code) fuer diese Herkunft. */
-  recordFailure(origin: string): void {
+  recordFailure(origin: string, username?: string): void {
+    if (username) this.targets.set(origin, new Set(this.targets.get(origin)).add(username));
     const list = this.failures.get(origin) ?? [];
     list.push(Date.now());
     this.failures.set(origin, list);
   }
 
-  clearFailures(origin: string): void {
-    this.failures.delete(origin);
+  clearFailures(origin: string): boolean {
+    this.targets.delete(origin);
+    return this.failures.delete(origin);
+  }
+
+  /** Herkuenfte mit Fehlversuchen im Zeitfenster, gesperrte zuerst. */
+  failureList(): { address: string; usernames: string[]; attempts: number; lastAt: string; lockedSeconds: number }[] {
+    return [...this.failures.keys()]
+      .map((address) => {
+        const lockedSeconds = this.lockedForSeconds(address); // raeumt Abgelaufenes weg
+        const times = this.failures.get(address);
+        if (!times) {
+          this.targets.delete(address);
+          return null;
+        }
+        return { address, usernames: [...(this.targets.get(address) ?? [])], attempts: times.length, lastAt: new Date(times.at(-1)!).toISOString(), lockedSeconds };
+      })
+      .filter((e) => e !== null)
+      .sort((a, b) => b.lockedSeconds - a.lockedSeconds || b.lastAt.localeCompare(a.lastAt));
   }
 
   async recordLogin(id: string): Promise<void> {
@@ -731,11 +751,11 @@ export class LocalAccount {
   ): Promise<void> {
     if (this.lockedForSeconds(origin) > 0) throw new AccountError('Zu viele Fehlversuche', 'too_many_attempts', 429);
     if (!(await verifyPassword(password, this.rec(id).passwordHash))) {
-      this.recordFailure(origin);
+      this.recordFailure(origin, this.rec(id).username);
       throw new AccountError('Passwort ist falsch', 'invalid_password');
     }
     if (!(await this.checkSecondFactor(id, factor))) {
-      this.recordFailure(origin);
+      this.recordFailure(origin, this.rec(id).username);
       throw new AccountError('Code ungueltig oder schon benutzt', 'totp_invalid');
     }
   }
@@ -757,7 +777,7 @@ export class LocalAccount {
   async checkPassword(id: string, password: string, origin: string): Promise<boolean> {
     if (this.lockedForSeconds(origin) > 0) return false;
     const ok = await verifyPassword(password, this.rec(id).passwordHash);
-    if (!ok) this.recordFailure(origin);
+    if (!ok) this.recordFailure(origin, this.rec(id).username);
     return ok;
   }
 
@@ -871,7 +891,7 @@ export class LocalAccount {
     dummyHash ??= hashPassword('kein-benutzer-gleichzeitige-rechenzeit');
     if (!user || user.suspended) {
       await verifyPassword(password, await dummyHash);
-      this.recordFailure(origin);
+      this.recordFailure(origin, user?.username);
       return null;
     }
     for (const p of user.sftpPasswords ?? []) {
@@ -883,7 +903,7 @@ export class LocalAccount {
       }
     }
     if (user.totp || !(await verifyPassword(password, user.passwordHash))) {
-      this.recordFailure(origin);
+      this.recordFailure(origin, user.username);
       return null;
     }
     this.failures.delete(origin);

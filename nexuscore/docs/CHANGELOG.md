@@ -15,6 +15,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Der Zusatzrechner braucht diese Version einmal von Hand.
 
 ### Behoben
+- Im Admin-Bereich zeigt „Anmeldesperren“ Fehlversuche und Sperren, mit Entsperren.
 - Wichtiges Sicherheitsupdate bei der Prüfung von Anfragen. Bitte bald aktualisieren.
 - Sicherheit: Mit erfundenen Proxy-Kopfzeilen ließ sich die Sperre nach falschen Passwörtern umgehen. Zusätzlich gilt jetzt eine Grenze je echter Verbindung (30 Versuche in 15 Minuten).
 - Windows: Scheitert `taskkill` (etwa bei gestörtem WMI), blieb ein Server für immer auf „Stoppt“. Der Core beendet den Prozess jetzt direkt und schreibt den Grund in die Konsole.

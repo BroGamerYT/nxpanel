@@ -59,7 +59,7 @@ export function registerSessionRoutes(ctx: ApiContext): void {
           return reply.status(401).send({ error: 'Code aus der Authenticator-App erforderlich', code: 'totp_required' });
         }
         if (!(await account.checkSecondFactor(user.id, { totp, recoveryCode }))) {
-          account.recordFailure(origin);
+          account.recordFailure(origin, user.username);
           registry.audit('auth.login_failed', null, 'standalone', { origin, reason: totp ? 'totp' : 'recovery_code' });
           return reply.status(401).send({ error: 'Code ungueltig oder schon benutzt', code: 'totp_invalid' });
         }

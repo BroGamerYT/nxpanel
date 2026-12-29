@@ -1019,5 +1019,18 @@
     "on": "an",
     "off": "aus",
     "stoppedHint": "Spiel-Einstellungen lassen sich nur ändern, wenn der Server gestoppt ist. Leere Felder bleiben, wie sie sind."
+  },
+  "lockouts": {
+    "title": "Anmeldesperren",
+    "history": "Verlauf im Audit-Log",
+    "none": "Keine Fehlversuche oder Sperren.",
+    "user": "Konto",
+    "attempts": "Fehlversuche",
+    "last": "zuletzt",
+    "connection": "ganze Verbindung (z. B. Proxy)",
+    "locked": "gesperrt, noch",
+    "open": "nicht gesperrt",
+    "unlock": "Entsperren",
+    "reset": "Zähler löschen"
   }
 }

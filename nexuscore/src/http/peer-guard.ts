@@ -10,7 +10,12 @@ export const PEER_MAX_FAILURES = 30;
 const WINDOW_MS = 15 * 60_000;
 const GUARDED = ['/api/v1/auth/login', '/api/v1/auth/passkeys/login-verify', '/api/v1/auth/password'];
 
-export function registerPeerGuard(server: FastifyInstance, now: () => number = Date.now): void {
+export interface PeerGuard {
+  list(): { address: string; attempts: number; lastAt: string; lockedSeconds: number }[];
+  clear(address: string): boolean;
+}
+
+export function registerPeerGuard(server: FastifyInstance, now: () => number = Date.now): PeerGuard {
   const failures = new Map<string, number[]>();
   // Nach der getroffenen Route, nicht nach der Schreibweise der Adresse (log%69n ist dieselbe Route)
   const guarded = (method: string, url: string | undefined): boolean => method === 'POST' && GUARDED.includes(url ?? '');
@@ -34,4 +39,15 @@ export function registerPeerGuard(server: FastifyInstance, now: () => number = D
     const peer = normalizeIp(req.socket?.remoteAddress ?? '');
     failures.set(peer, [...recent(peer), now()]);
   });
+
+  return {
+    clear: (address) => failures.delete(address),
+    list: () =>
+      [...failures.keys()].flatMap((address) => {
+        const list = recent(address);
+        if (!list.length) return [];
+        const lockedSeconds = list.length < PEER_MAX_FAILURES ? 0 : Math.ceil((list[0]! + WINDOW_MS - now()) / 1000);
+        return [{ address, attempts: list.length, lastAt: new Date(list.at(-1)!).toISOString(), lockedSeconds }];
+      }),
+  };
 }
