@@ -536,6 +536,12 @@ describe('WebSocket', () => {
     expect(v.messages.find((m) => m['type'] === 'error')).toMatchObject({ code: 'forbidden' });
     v.ws.close();
 
+    // Abgemeldet: die offene Verbindung endet, auch wenn der Server selbst nichts ausgibt
+    const quiet = await open(ids['alpha']!, tokenOf(viewer.h));
+    const { revokeSessionToken } = await import('../src/protocol/security.js');
+    revokeSessionToken(tokenOf(viewer.h));
+    expect(await Promise.race([quiet.closed, wait(5000).then(() => -1)])).toBe(1008);
+
     // Ein Fremder kommt gar nicht erst zur Konsole
     const s = await open(ids['alpha']!, tokenOf(stranger.h));
     const code = await Promise.race([s.closed, wait(10_000).then(() => -1)]);

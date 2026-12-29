@@ -86,6 +86,8 @@ describe('Telemetrie', () => {
     expect((await fetch(`${url}/api/v1/servers`)).status).toBe(404);
     expect((await fetch(`${url}/v1`, { method: 'POST', body: 'kein json' })).status).toBe(400);
     expect((await fetch(`${url}/v1`, { method: 'POST', body: JSON.stringify(await make().preview()) })).status).toBe(204);
+    // Die Grenze zaehlt Bytes: 10 000 Zeichen sind hier 30 000 Bytes
+    await expect(fetch(`${url}/v1`, { method: 'POST', body: '\u20ac'.repeat(10_000) })).rejects.toThrow();
     r.close();
   });
 });

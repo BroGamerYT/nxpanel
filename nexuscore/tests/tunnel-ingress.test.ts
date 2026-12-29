@@ -14,6 +14,9 @@ const registry = { getSetting: (k: string) => settings.get(k), setSetting: (k: s
 
 let wss: WebSocketServer;
 let ingress: PlayerIngress;
+/** Wer die eingehenden Verbindungen des Knotens annimmt. */
+let target: PlayerIngress;
+let testHub: { request: (node: string, req: { body: string }) => Promise<unknown> };
 const relay = new RelayClient();
 
 beforeAll(async () => {
@@ -27,8 +30,10 @@ beforeAll(async () => {
       return { status: 200 };
     },
   } as unknown as TunnelHub;
+  testHub = hub as never;
   ingress = new PlayerIngress({ registry: registry as never, hub, authenticate: (t) => (t === 'knoten' ? 'n1' : null), range: () => RANGE, localPorts: () => new Set() });
-  wss.on('connection', (socket, req) => ingress.attach(socket, req.headers.authorization, req.headers['x-relay-ticket'] as string));
+  target = ingress;
+  wss.on('connection', (socket, req) => target.attach(socket, req.headers.authorization, req.headers['x-relay-ticket'] as string));
 });
 
 afterAll(async () => {
@@ -104,6 +109,45 @@ describe('Spieler-Verkehr', () => {
     player.close();
     game.close();
   });
+
+  it('UDP: unbestätigte Absender weichen einem neuen Spieler, bestätigte nicht', async () => {
+    const small = new PlayerIngress({ registry: registry as never, hub: { request: (n: string, r: { body: string }) => testHub.request(n, r) } as never, authenticate: () => 'n1', range: () => RANGE, localPorts: () => new Set(), maxPerForward: 2 });
+    target = small;
+    const game = dgram.createSocket('udp4');
+    game.on('message', (m, from) => game.send(m, from.port, from.address));
+    await new Promise<void>((r) => game.bind(0, '127.0.0.1', r));
+    const f = await small.enable('n1', 'voll', [{ port: game.address().port, protocol: 'udp' }], true);
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const client = () => {
+      const s = dgram.createSocket('udp4');
+      const c = { s, got: 0, send: () => s.send('x', f.ports[0]!.public, '127.0.0.1') };
+      s.on('message', () => c.got++);
+      return c;
+    };
+    const [real, silent, late] = [client(), client(), client()];
+    try {
+      real.send();
+      silent.send();
+      await wait(500);
+      real.send();
+      late.send();
+      await wait(300);
+      expect(late.got).toBe(0); // noch zu frisch zum Verdraengen
+      await wait(2700);
+      late.send();
+      await wait(500);
+      expect(late.got).toBe(1);
+      const before = real.got;
+      real.send();
+      await wait(300);
+      expect(real.got).toBe(before + 1);
+    } finally {
+      target = ingress;
+      small.disable('n1', 'voll');
+      for (const c of [real, silent, late]) c.s.close();
+      game.close();
+    }
+  }, 10_000);
 
   it('gibt die Plätze beendeter Verbindungen sofort frei', async () => {
     const game = net.createServer((c) => c.end('tschuess'));

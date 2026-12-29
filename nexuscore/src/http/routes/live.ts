@@ -65,6 +65,11 @@ export function registerLiveRoutes(ctx: ApiContext): void {
 
     // Stats-Intervall (alle 2s)
     const statsTimer = setInterval(async () => {
+      // Ein stiller Server loest keine Ereignisse aus: Sitzung und Rechte auch hier pruefen
+      if (!connectionStillValid(req) || !flagsFor(registry, id, wsActor, policy).includes('control.console')) {
+        socket.close(1008, 'Keine Berechtigung mehr');
+        return;
+      }
       try {
         const stats = await driver.getServerStats(id);
         socket.send(

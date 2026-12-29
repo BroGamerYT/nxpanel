@@ -14,6 +14,9 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ### Behoben
 
 - Telemetrie-Empfaenger: Cloudflare-Kopfzeilen gelten nur noch hinter einem Proxy im eigenen Netz; die Begrenzung je Absender hat eine Obergrenze im Speicher.
+- Live-Verbindung eines Servers endet nach Abmeldung, Sperre oder Rechteentzug auch dann, wenn der Server selbst nichts ausgibt; vorher liefen die Auslastungsdaten weiter.
+- UDP-Weiterleitung für Spieler: Absender, die nie auf eine Antwort reagieren (z. B. gefälschte Adressen), halten ihren Platz nur noch 15 statt 60 Sekunden und weichen bei voller Weiterleitung neuen Spielern.
+- Telemetrie-Empfänger: Die Größengrenze zählt jetzt Bytes statt Zeichen.
 
 ## [0.3.63] - 2026-12-29
 

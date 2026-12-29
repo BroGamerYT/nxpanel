@@ -31,10 +31,14 @@ export interface IngressOptions {
   maxNewPerSecond?: number;
   maxNewPerSource?: number;
   udpIdleMs?: number;
+  /** Solange ein Absender nicht auf eine Antwort reagiert hat, kann er gefaelscht sein: kuerzer halten, bei Platzmangel zuerst verdraengen. */
+  udpUnprovenMs?: number;
   dialTimeoutMs?: number;
   /** Gleichzeitig wartende Spieler je Zusatzrechner - darueber wird abgewiesen, damit Start und Stopp nie verhungern. */
   maxDialing?: number;
 }
+
+const UNPROVEN_GRACE_MS = 3000;
 
 interface Listener { close(): void }
 interface Pending { nodeId: string; url: string; accept: (ws: WebSocket) => void }
@@ -54,7 +58,7 @@ export class PlayerIngress {
   private readonly o: Required<Omit<IngressOptions, 'log'>> & Pick<IngressOptions, 'log'>;
 
   constructor(options: IngressOptions) {
-    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, maxNewPerSource: 10, udpIdleMs: 60_000, dialTimeoutMs: 8000, maxDialing: 16, ...options };
+    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, maxNewPerSource: 10, udpIdleMs: 60_000, udpUnprovenMs: 15_000, dialTimeoutMs: 8000, maxDialing: 16, ...options };
   }
 
   list(): Forward[] {
@@ -295,7 +299,7 @@ export class PlayerIngress {
   }
 
   private udp(f: Forward, p: ForwardPort): Promise<Listener> {
-    interface Session { ws: WebSocket | null; early: Buffer[]; idle: NodeJS.Timeout; source: string }
+    interface Session { ws: WebSocket | null; early: Buffer[]; idle: NodeJS.Timeout; source: string; since: number; answered: boolean; proven: boolean }
     const server = dgram.createSocket('udp4');
     const sessions = new Map<string, Session>();
     const allowed = this.limiter();
@@ -309,8 +313,17 @@ export class PlayerIngress {
     };
     const touch = (key: string, s: Session): void => {
       clearTimeout(s.idle);
-      s.idle = setTimeout(() => drop(key), this.o.udpIdleMs);
+      s.idle = setTimeout(() => drop(key), s.proven ? this.o.udpIdleMs : Math.min(this.o.udpUnprovenMs, this.o.udpIdleMs));
       s.idle.unref();
+    };
+    /** Platz schaffen: die aelteste unbestaetigte Sitzung weicht, wenn sie schon Zeit fuer eine Antwort hatte. */
+    const makeRoom = (): boolean => {
+      for (const [key, s] of sessions) {
+        if (s.proven || Date.now() - s.since < UNPROVEN_GRACE_MS) continue;
+        drop(key);
+        return true;
+      }
+      return false;
     };
     server.on('message', (msg, from) => {
       if (!from.port) return; // gefaelschtes Paket: dorthin liesse sich nicht antworten
@@ -319,8 +332,9 @@ export class PlayerIngress {
       if (!s) {
         let same = 0;
         for (const other of sessions.values()) if (other.source === from.address) same++;
-        if (sessions.size >= this.o.maxPerForward || same >= this.o.maxPerSource || !allowed(from.address)) return;
-        const session: Session = { ws: null, early: [], idle: setTimeout(() => {}, 0), source: from.address };
+        if (same >= this.o.maxPerSource || !allowed(from.address)) return;
+        if (sessions.size >= this.o.maxPerForward && !makeRoom()) return;
+        const session: Session = { ws: null, early: [], idle: setTimeout(() => {}, 0), source: from.address, since: Date.now(), answered: false, proven: false };
         s = session;
         sessions.set(key, session);
         this.dial(f, p.target, 'udp').then(
@@ -331,6 +345,7 @@ export class PlayerIngress {
             ws.on('close', () => drop(key));
             ws.on('message', (data: Buffer) => {
               if (closed || sessions.get(key) !== session) return;
+              session.answered = true;
               touch(key, session);
               server.send(data, from.port, from.address);
             });
@@ -339,6 +354,7 @@ export class PlayerIngress {
           () => drop(key),
         );
       }
+      if (s.answered) s.proven = true;
       touch(key, s);
       if (!s.ws) {
         if (s.early.length < 32) s.early.push(msg);

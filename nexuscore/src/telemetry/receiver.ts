@@ -89,16 +89,17 @@ export class Receiver {
       const proxied = isPrivateIp(req.socket.remoteAddress);
       const header = (name: string): string => (proxied ? String(req.headers[name] ?? '') : '');
       if (!this.allow(header('cf-connecting-ip') || req.socket.remoteAddress || '?', Date.now())) return end(429);
-      let body = '';
-      req.setEncoding('utf8');
-      req.on('data', (chunk: string) => {
-        body += chunk;
-        if (body.length > MAX_BYTES) req.destroy();
+      const chunks: Buffer[] = [];
+      let size = 0;
+      req.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size > MAX_BYTES) return void req.destroy();
+        chunks.push(chunk);
       });
       req.on('end', () => {
         let raw: unknown;
         try {
-          raw = JSON.parse(body);
+          raw = JSON.parse(Buffer.concat(chunks).toString('utf8'));
         } catch {
           return end(400);
         }
