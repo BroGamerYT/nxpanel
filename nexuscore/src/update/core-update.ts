@@ -167,30 +167,45 @@ export interface UpdateRunner {
   launch(msiPath: string, logPath: string, dir: string): Promise<void>;
 }
 
+/** Stellschrauben des Windows-Wegs; im Betrieb gelten die Vorgaben, der Simulationstest ersetzt sie. */
+export interface WindowsUpdateOptions {
+  /** Name der einmaligen Aufgabe. */
+  task?: string;
+  /** Aufruf des Installers in der Batchdatei. */
+  msiexec?: string;
+  /** Als SYSTEM mit hoechsten Rechten (braucht Administrator). */
+  asSystem?: boolean;
+}
+
 /**
  * Aufrufe von schtasks fuer das Update. Der Skriptpfad steht in Anfuehrungszeichen: ohne sie schneidet der
  * Aufgabenplaner `C:\Program Files\...` am Leerzeichen ab und der Installer startet nie.
  */
-export function updateTaskArgs(script: string): string[][] {
+export function updateTaskArgs(script: string, { task = TASK_NAME, asSystem = true }: WindowsUpdateOptions = {}): string[][] {
   return [
-    ['/Create', '/TN', TASK_NAME, '/SC', 'ONCE', '/ST', '23:59', '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F', '/TR', `"${script}"`],
-    ['/Run', '/TN', TASK_NAME],
+    ['/Create', '/TN', task, '/SC', 'ONCE', '/ST', '23:59', ...(asSystem ? ['/RU', 'SYSTEM', '/RL', 'HIGHEST'] : []), '/F', '/TR', `"${script}"`],
+    ['/Run', '/TN', task],
   ];
 }
 
 /** Windows: ein einmaliger Aufgabenplaner-Eintrag als SYSTEM - er ueberlebt das Beenden des Dienstes, das der Installer ausloest. */
-export const windowsRunner: UpdateRunner = {
-  async launch(msiPath, logPath, dir) {
-    const script = path.join(dir, 'apply-update.cmd');
-    const text = ['@echo off', `msiexec.exe /i "${msiPath}" /qn /norestart /l*v "${logPath}"`, `schtasks.exe /Delete /TN ${TASK_NAME} /F`, ''].join('\r\n');
-    await writeFile(script, text, 'utf8');
-    const run = (args: string[]): Promise<void> =>
-      new Promise((resolve, reject) => {
-        execFile('schtasks.exe', args, { windowsHide: true }, (err, _out, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
-      });
-    for (const args of updateTaskArgs(script)) await run(args);
-  },
-};
+export function createWindowsRunner(options: WindowsUpdateOptions = {}): UpdateRunner {
+  const { task = TASK_NAME, msiexec = 'msiexec.exe' } = options;
+  return {
+    async launch(msiPath, logPath, dir) {
+      const script = path.join(dir, 'apply-update.cmd');
+      const text = ['@echo off', `${msiexec} /i "${msiPath}" /qn /norestart /l*v "${logPath}"`, `schtasks.exe /Delete /TN ${task} /F`, ''].join('\r\n');
+      await writeFile(script, text, 'utf8');
+      const run = (args: string[]): Promise<void> =>
+        new Promise((resolve, reject) => {
+          execFile('schtasks.exe', args, { windowsHide: true }, (err, _out, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
+        });
+      for (const args of updateTaskArgs(script, options)) await run(args);
+    },
+  };
+}
+
+export const windowsRunner: UpdateRunner = createWindowsRunner();
 
 export interface CoreUpdaterOptions {
   /** `Besitzer/Repository` auf GitHub. */
