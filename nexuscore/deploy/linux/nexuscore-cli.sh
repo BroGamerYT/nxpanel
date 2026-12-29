@@ -17,6 +17,12 @@ hilfe() {
   zeile 'nxp start|stop|restart|kill <Server>' 'kill beendet hart, ohne zu speichern'
   zeile 'nxp update <Server>' 'Spiel aktualisieren (vorher wird gesichert)'
   zeile 'nxp delete <Server>' 'mit allen Dateien; fragt nach dem Namen'
+  printf '\n%sRechner koppeln%s\n' "$t" "$r"
+  zeile 'nxp einladen [Name]' 'am Hauptrechner: Einladungscode erzeugen'
+  zeile 'nxp koppeln <Adresse> <Code>' 'am Zusatzrechner; fragt RAM, CPU und Zustimmung'
+  zeile 'nxp cluster' 'gekoppelte Rechner bzw. eigene Verbindung'
+  zeile 'nxp cluster host|entfernen <Name>' 'als Host eintragen oder austragen'
+  zeile 'nxp entkoppeln' 'am Zusatzrechner: Verbindung beenden'
   printf '\n%sZusatzrechner%s\n' "$t" "$r"
   zeile 'nxp freigabe' 'zeigt, was dieser Rechner hergibt'
   zeile 'nxp freigabe --ram 8192 --cpu 400' 'RAM in MB, CPU in Prozent eines Kerns'
@@ -31,7 +37,7 @@ hilfe() {
   echo "  Dienst: systemctl status|restart nexuscore"
 }
 case "${1:-}" in
-  version|update|reset-password|backups|restore|list|servers|status|start|stop|restart|kill|delete|freigabe) ;;
+  version|update|reset-password|backups|restore|list|servers|status|start|stop|restart|kill|delete|freigabe|einladen|koppeln|entkoppeln|cluster) ;;
   help|hilfe|--help|-h) hilfe; exit 0 ;;
   *) hilfe; exit 2 ;;
 esac

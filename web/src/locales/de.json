@@ -809,7 +809,7 @@
     "empty": "Keine neuen Warnungen oder Ereignisse."
   },
   "cluster": {
-    "maxRam": "Arbeitsspeicher für den Cluster (MB)",
+    "maxRam": "Arbeitsspeicher für den Cluster (GB)",
     "maxCpu": "CPU für den Cluster (%)",
     "maxCpuHint": "100 = ein Kern, 400 = vier Kerne",
     "games": "Erlaubte Spiele",

@@ -155,7 +155,7 @@ function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits
     <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
         <Field label={t('cluster.maxRam')} htmlFor="cluster-max-ram">
-          <Input id="cluster-max-ram" type="number" min={0} step={512} value={value.maxRamMb} onChange={(e) => onChange({ ...value, maxRamMb: number(e.target.value) })} />
+          <Input id="cluster-max-ram" type="number" min={0} step={0.5} value={Math.round((value.maxRamMb / 1024) * 100) / 100} onChange={(e) => onChange({ ...value, maxRamMb: Math.max(0, Math.round((Number(e.target.value) || 0) * 1024)) })} />
         </Field>
         <Field label={t('cluster.maxCpu')} htmlFor="cluster-max-cpu" hint={t('cluster.maxCpuHint')}>
           <Input id="cluster-max-cpu" type="number" min={0} step={50} value={value.maxCpuPercent} onChange={(e) => onChange({ ...value, maxCpuPercent: number(e.target.value) })} />

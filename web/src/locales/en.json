@@ -809,7 +809,7 @@
     "empty": "No recent warnings or events."
   },
   "cluster": {
-    "maxRam": "Memory for the cluster (MB)",
+    "maxRam": "Memory for the cluster (GB)",
     "maxCpu": "CPU for the cluster (%)",
     "maxCpuHint": "100 = one core, 400 = four cores",
     "games": "Allowed games",

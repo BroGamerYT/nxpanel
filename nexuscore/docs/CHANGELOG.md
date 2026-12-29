@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.59] – 2026-12-29 – Rechner koppeln von der Konsole
+
+### Neu
+- `nexuscore einladen`, `koppeln`, `entkoppeln` und `cluster` (auch als `nxp`). Unter Windows im Installationsordner als `.\nexuscore.exe <Befehl>`.
+- Arbeitsspeicher für den Cluster wird in der Oberfläche in GB angegeben (Pfeiltasten in 0,5-GB-Schritten).
+
 ## [0.3.58] – 2026-12-29 – Zusatzrechner vom Hauptrechner aus nutzen
 
 ### Neu
