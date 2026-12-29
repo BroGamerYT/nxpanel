@@ -43,17 +43,29 @@ describe('Telemetrie', () => {
     expect(t.state().id).toBeUndefined();
   });
 
-  it('Empfaenger: weist Fremdfelder ab, zaehlt je Kennung einmal, versteckt kleine Gruppen', async () => {
+  it('Empfaenger: verwirft Fremdfelder, zaehlt je Kennung einmal, versteckt kleine Gruppen', async () => {
     const r = new Receiver(registry);
     const report = await make().preview();
-    expect(r.accept({ ...report, hostname: 'pc' }, 'DE')).toBe(false);
-    for (let i = 0; i < 3; i++) expect(r.accept({ ...report, id: String(i).repeat(32) }, 'DE')).toBe(true);
+    expect(r.accept({ ...report, id: 'keine-kennung' }, 'DE')).toBe(false);
+    for (let i = 0; i < 3; i++) expect(r.accept({ ...report, id: String(i).repeat(32), hostname: 'pc' }, 'DE')).toBe(true);
+    expect(JSON.stringify(registry.getSetting('telemetry.received'))).not.toContain('hostname');
     expect(r.accept({ ...report, id: '9'.repeat(32) }, 'AT')).toBe(true);
     expect(r.accept({ ...report, id: '9'.repeat(32) }, 'AT')).toBe(true);
     expect(r.summary().installations).toBe(4);
     const md = summaryMarkdown(r.summary(), '2026-01-01');
     expect(md).toContain('"DE" : 3');
     expect(md).not.toContain('"AT"');
+  });
+
+  it('Empfaenger: Laufstunden verfallen nach 30 Tagen, haeufiges Melden zaehlt trotzdem weiter', async () => {
+    registry.deleteSetting('telemetry.received');
+    const r = new Receiver(registry);
+    const report = { ...(await make().preview()), games: { 'minecraft-paper': { servers: 1, hours: 24 } } };
+    const t0 = Date.parse('2026-01-01T00:00:00Z');
+    const h = 3_600_000;
+    for (const after of [0, 12, 24, 36, 48]) r.accept(report, 'DE', t0 + after * h);
+    expect(r.summary(t0 + 48 * h).groups['hours']).toEqual({ 'minecraft-paper': 72 });
+    expect(r.summary(t0 + 80 * 24 * h).groups['hours']).toEqual({});
   });
 
   it('Empfaenger-Port nimmt nur POST /v1 an', async () => {

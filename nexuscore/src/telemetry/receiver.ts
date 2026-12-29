@@ -1,19 +1,21 @@
 import http from 'node:http';
 import type { ServerRegistry } from '../store/registry.js';
-import { reportSchema, type Report } from './report.js';
+import { receivedSchema, type Report } from './report.js';
 
 /**
  * Der Empfaenger beim Besitzer der Software: ein eigener Port mit genau einer Route (POST /v1), damit die
  * Verwaltung dafuer nie oeffentlich sein muss. Adressen werden nur im Speicher fuer die Begrenzung
  * gebraucht, nie gespeichert oder protokolliert. Das Land kommt von Cloudflare (Kopfzeile CF-IPCountry).
  */
-interface Entry { report: Report; country: string; seen: number }
-interface Store { entries: Record<string, Entry>; hours: Record<string, number> }
+interface Entry { report: Report; country: string; seen: number; counted: number }
+/** days: Laufstunden je Kalendertag und Spiel, damit sie wie alles andere nach 30 Tagen verfallen. */
+interface Store { entries: Record<string, Entry>; days: Record<string, Record<string, number>> }
 
 const KEY = 'telemetry.received';
 const MAX_BYTES = 16_384;
 const MAX_ENTRIES = 20_000;
 const KEEP = 30 * 86_400_000;
+const day = (t: number): string => new Date(t).toISOString().slice(0, 10);
 
 export class Receiver {
   private server: http.Server | undefined;
@@ -23,7 +25,9 @@ export class Receiver {
   constructor(private readonly registry: ServerRegistry) {}
 
   private store(now: number): Store {
-    const s = this.registry.getSetting<Store>(KEY) ?? { entries: {}, hours: {} };
+    const saved = this.registry.getSetting<Store>(KEY);
+    const s: Store = { entries: saved?.entries ?? {}, days: saved?.days ?? {} };
+    for (const d of Object.keys(s.days)) if (d < day(now - KEEP)) delete s.days[d];
     for (const [id, e] of Object.entries(s.entries)) if (now - e.seen > KEEP) delete s.entries[id];
     return s;
   }
@@ -40,25 +44,28 @@ export class Receiver {
   }
 
   accept(raw: unknown, country: string, now = Date.now()): boolean {
-    const parsed = reportSchema.safeParse(raw);
+    const parsed = receivedSchema.safeParse(raw);
     if (!parsed.success || Object.keys(parsed.data.games).length > 300) return false;
     const s = this.store(now);
     const report = parsed.data;
     const known = s.entries[report.id];
     if (!known && Object.keys(s.entries).length >= MAX_ENTRIES) return false;
     // Stunden zaehlen hoechstens einmal je Kennung und Tag, sonst laesst sich die Zahl beliebig hochtreiben
-    if (!known || now - known.seen > 20 * 3_600_000) {
-      for (const [game, g] of Object.entries(report.games)) s.hours[game] = (s.hours[game] ?? 0) + Math.min(g.hours, g.servers * 24 * 7);
+    const count = !known || now - known.counted > 20 * 3_600_000;
+    if (count) {
+      const today = (s.days[day(now)] ??= {});
+      for (const [game, g] of Object.entries(report.games)) today[game] = (today[game] ?? 0) + Math.min(g.hours, g.servers * 24 * 7);
     }
-    s.entries[report.id] = { report, country: /^[A-Z]{2}$/.test(country) ? country : '??', seen: now };
+    s.entries[report.id] = { report, country: /^[A-Z]{2}$/.test(country) ? country : '??', seen: now, counted: count ? now : known.counted };
     this.registry.setSetting(KEY, s);
     return true;
   }
 
   summary(now = Date.now()): { installations: number; groups: Record<string, Record<string, number>> } {
     const s = this.store(now);
-    const groups: Record<string, Record<string, number>> = { version: {}, os: {}, cores: {}, ramGb: {}, country: {}, games: {}, hours: { ...s.hours } };
+    const groups: Record<string, Record<string, number>> = { version: {}, os: {}, cores: {}, ramGb: {}, country: {}, games: {}, hours: {} };
     const add = (group: string, key: string, n = 1): void => void (groups[group]![key] = (groups[group]![key] ?? 0) + n);
+    for (const games of Object.values(s.days)) for (const [game, n] of Object.entries(games)) if (n > 0) add('hours', game, n);
     const entries = Object.values(s.entries);
     for (const { report, country } of entries) {
       add('version', report.version);
