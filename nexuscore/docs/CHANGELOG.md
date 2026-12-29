@@ -2,6 +2,11 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.60] – 2026-12-29 – Windows-Update über den Knopf
+
+### Behoben
+- Windows: „Jetzt aktualisieren“ startete den Installer nicht, weil der Pfad unter `C:\Program Files` ohne Anführungszeichen an den Aufgabenplaner ging. Von 0.3.59 oder älter einmal die MSI von Hand ausführen.
+
 ## [0.3.59] – 2026-12-29 – Rechner koppeln von der Konsole
 
 ### Neu

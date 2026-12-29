@@ -167,6 +167,17 @@ export interface UpdateRunner {
   launch(msiPath: string, logPath: string, dir: string): Promise<void>;
 }
 
+/**
+ * Aufrufe von schtasks fuer das Update. Der Skriptpfad steht in Anfuehrungszeichen: ohne sie schneidet der
+ * Aufgabenplaner `C:\Program Files\...` am Leerzeichen ab und der Installer startet nie.
+ */
+export function updateTaskArgs(script: string): string[][] {
+  return [
+    ['/Create', '/TN', TASK_NAME, '/SC', 'ONCE', '/ST', '23:59', '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F', '/TR', `"${script}"`],
+    ['/Run', '/TN', TASK_NAME],
+  ];
+}
+
 /** Windows: ein einmaliger Aufgabenplaner-Eintrag als SYSTEM - er ueberlebt das Beenden des Dienstes, das der Installer ausloest. */
 export const windowsRunner: UpdateRunner = {
   async launch(msiPath, logPath, dir) {
@@ -177,8 +188,7 @@ export const windowsRunner: UpdateRunner = {
       new Promise((resolve, reject) => {
         execFile('schtasks.exe', args, { windowsHide: true }, (err, _out, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
       });
-    await run(['/Create', '/TN', TASK_NAME, '/SC', 'ONCE', '/ST', '23:59', '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F', '/TR', script]);
-    await run(['/Run', '/TN', TASK_NAME]);
+    for (const args of updateTaskArgs(script)) await run(args);
   },
 };
 
