@@ -928,7 +928,8 @@
   },
   "remoteServers": {
     "title": "On other machines",
-    "none": "{name}: no servers yet"
+    "none": "{name}: no servers yet",
+    "offline": "{name}: not reachable"
   },
   "clusterRole": {
     "main": "Main machine",

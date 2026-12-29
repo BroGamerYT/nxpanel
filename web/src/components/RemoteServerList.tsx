@@ -8,7 +8,12 @@ import { ErrorBox } from './ui';
 /** Die anderen Rechner (nur fuer Administratoren abfragen). */
 export function useRemoteHosts(enabled: boolean): HostRow[] {
   const q = useQuery({ queryKey: ['hosts'], queryFn: () => api<{ hosts: HostRow[] }>('/admin/hosts'), enabled, refetchInterval: 30_000 });
-  return q.data?.hosts.filter((h) => h.type !== 'local') ?? [];
+  // Bei Knoten weiss der Tunnel sofort, ob sie da sind - die Host-Abfrage hinkt bis zu einer Minute hinterher
+  const nodes = useQuery({ queryKey: ['cluster-nodes'], queryFn: () => api<{ nodes: Array<{ nodeId: string; online: boolean }> }>('/admin/cluster/nodes'), enabled, retry: false, refetchInterval: 10_000 });
+  return (q.data?.hosts.filter((h) => h.type !== 'local') ?? []).map((h) => {
+    const node = nodes.data?.nodes?.find((n) => h.address === `tunnel://${n.nodeId}`);
+    return node && !node.online ? { ...h, status: 'offline' as const } : h;
+  });
 }
 
 /**
@@ -29,6 +34,8 @@ export function RemoteServerList({ hosts }: { hosts: HostRow[] }) {
 
 function HostGroup({ host }: { host: HostRow }) {
   const list = useHostServers(host.id);
+  // Ein ausgeschalteter Heimrechner ist kein Fehler: ruhig anzeigen statt rot
+  if (host.status !== 'online') return <p className="px-3 py-2.5 text-sm text-dim">{t('remoteServers.offline', { name: host.name })}</p>;
   return (
     <div className="px-3 py-2.5 space-y-2">
       {list.data?.servers.map((s) => <RemoteServerRow key={s.id} host={host} s={s} badge={host.name} />)}
