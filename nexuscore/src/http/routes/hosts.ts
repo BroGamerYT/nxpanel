@@ -1,7 +1,7 @@
 import { registerHostFileRoutes } from './host-files.js';
 import os from 'node:os';
 import { CORE_VERSION } from '../../version.js';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { IngressError, type PlayerIngress } from '../../tunnel/ingress.js';
 import { publicHostOf } from '../../network.js';
 import { z } from 'zod';
@@ -41,8 +41,8 @@ const serverBody = z.object({
   imageKey: z.string().trim().max(100).optional(),
 });
 
-export function registerHostRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; driver: HostDriver; dataDir: string; remote: RemoteHosts; ingress?: PlayerIngress | undefined }): void {
-  const { registry, driver, dataDir, remote, ingress } = deps;
+export function registerHostRoutes(server: FastifyInstance, deps: { registry: ServerRegistry; driver: HostDriver; dataDir: string; remote: RemoteHosts; ingress?: PlayerIngress | undefined; connectionStillValid: (req: FastifyRequest) => boolean }): void {
+  const { registry, driver, dataDir, remote, ingress, connectionStillValid } = deps;
   registerHostFileRoutes(server, { registry, remote, ingress });
   const fail = (reply: FastifyReply, status: number, message: string, code: string): FastifyReply => reply.status(status).send({ error: message, message, code });
   const guarded = async <T>(reply: FastifyReply, run: () => T | Promise<T>): Promise<T | FastifyReply> => {
@@ -193,6 +193,12 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     try {
       close = remote.openConsole(id, serverId, {
         onData: (data, ack) => {
+          // Sitzung lebt lange: gesperrt, abgemeldet oder per Not-Aus ausgeloggt beendet die Konsole sofort,
+          // nicht erst beim naechsten Ereignis (wie bei der lokalen Konsole in live.ts).
+          if (!connectionStillValid(req)) {
+            close();
+            return bye(1008, 'Sitzung beendet');
+          }
           rest += data.toString('utf8');
           const lines = rest.split('\n');
           rest = lines.pop() ?? '';
@@ -210,7 +216,18 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     } catch (err) {
       return bye(1011, err instanceof Error ? err.message : 'Fehler');
     }
+    // Auch ohne Ausgabe vom Server regelmaessig pruefen, ob die Sitzung noch gilt (z. B. still gesperrter Server).
+    const check = setInterval(() => {
+      if (!connectionStillValid(req)) {
+        close();
+        bye(1008, 'Sitzung beendet');
+      }
+    }, 5000);
     socket.on('message', (raw) => {
+      if (!connectionStillValid(req)) {
+        close();
+        return bye(1008, 'Sitzung beendet');
+      }
       let msg: { type?: unknown; data?: unknown };
       try {
         msg = JSON.parse(String(raw));
@@ -224,7 +241,10 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
         (err: unknown) => socket.send(JSON.stringify({ type: 'error', message: err instanceof Error ? err.message : 'Befehl fehlgeschlagen' })),
       );
     });
-    socket.on('close', () => close());
+    socket.on('close', () => {
+      clearInterval(check);
+      close();
+    });
   });
 
   server.delete<{ Params: { id: string; serverId: string } }>('/api/v1/admin/hosts/:id/servers/:serverId', async (req, reply) => {

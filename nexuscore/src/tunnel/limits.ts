@@ -276,15 +276,18 @@ export class NodeLimits {
     return json(200, { ok: true });
   }
 
-  private mayManage(serverId: string): Response | null {
+  /** `write`: legt an, aendert oder loescht etwas (Dateien, Backups, Einstellungen) - nicht nur Lesen. */
+  private mayManage(serverId: string, write: boolean): Response | null {
     if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
-    // Die Freigabe eines eigenen Servers schliesst seine Verwaltung ein
-    if (this.get().allowManage !== true && !this.shared(serverId)) return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
-    return null;
+    if (this.get().allowManage === true) return null;
+    // Ohne eingeschaltete Verwaltung erlaubt die Freigabe eines eigenen Servers nur das Lesen (Dateien ansehen,
+    // Backups auflisten) - Schreiben, Loeschen und Wiederherstellen bleibt an "nexuscore freigabe --verwaltung an" gebunden.
+    if (!write && this.shared(serverId)) return null;
+    return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
   }
 
   private async manage(serverId: string, sub: string, request: InjectRequest, inject: Inject): Promise<Response> {
-    const denied = this.mayManage(serverId);
+    const denied = this.mayManage(serverId, request.method.toUpperCase() !== 'GET');
     if (denied) return denied;
     const target = manageTarget(serverId, request.method.toUpperCase(), sub, request.url.split('?')[1] ?? '', request.body);
     if (!target) return refuse('Dieser Aufruf ist über den Cluster nicht möglich.', 'tunnel_forbidden');
@@ -364,7 +367,7 @@ export class NodeLimits {
     }
     const { ticket, serverId, kind, path, backupId, filename } = body ?? {};
     if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(ticket) || typeof serverId !== 'string') return refuse('Ungültige Anfrage.', 'invalid_request', 400);
-    const denied = this.mayManage(serverId);
+    const denied = this.mayManage(serverId, kind === 'upload');
     if (denied) return denied;
     const base = `/api/v1/servers/${encodeURIComponent(serverId)}`;
     if (path !== undefined && (typeof path !== 'string' || path.length > 1000)) return refuse('Der Pfad ist zu lang.', 'invalid_request', 400);

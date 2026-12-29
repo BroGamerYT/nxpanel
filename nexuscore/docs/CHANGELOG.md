@@ -6,6 +6,8 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ### Geändert
 
+- Konsole zu einem Server auf einem Zusatzrechner prüft laufend, ob die Sitzung noch gilt (nicht nur beim Verbindungsaufbau) - bei Sperre, Abmeldung oder Not-Aus schließt sie sofort.
+- Ohne eingeschaltete Verwaltung (`nexuscore freigabe --verwaltung an`) darf der Hauptrechner an einem freigegebenen eigenen Server nur noch lesen (Dateien ansehen, Backups auflisten), nicht mehr schreiben, löschen oder wiederherstellen.
 - Server auf einem Zusatzrechner haben eine eigene Serverseite (Konsole, Dateien, Backups, Einstellungen) wie eigene Server; die Kachel klappt nichts mehr auf.
 
 ### Behoben
