@@ -1051,5 +1051,16 @@
     "off": "Not-Aus beenden",
     "active": "Not-Aus aktiv seit",
     "lanAllowed": "Heimnetz erlaubt"
+  },
+  "accent": {
+    "title": "Akzentfarbe",
+    "hint": "Gilt nur für dein Konto. Standard: Windows blau, Linux gelb, macOS weiß.",
+    "standard": "Standard",
+    "amber": "Gelb",
+    "blue": "Blau",
+    "green": "Grün",
+    "red": "Rot",
+    "violet": "Violett",
+    "white": "Weiß"
   }
 }

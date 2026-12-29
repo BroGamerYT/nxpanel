@@ -1,4 +1,5 @@
 import { OsBadge } from './OsBadge';
+import { useApplyAccent } from '../lib/accent';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -284,6 +285,7 @@ export function Shell() {
   const nav = useNavigate();
   const loc = useLocation();
   const { me, logout, impersonatorAdmin, stopImpersonation } = useAuth();
+  useApplyAccent();
   const canCreate = me?.permissions['server.create'];
   const features = useFeatures();
   const hasAdminAccess = Boolean(

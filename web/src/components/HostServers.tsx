@@ -146,16 +146,32 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
       </div>
     );
     const action = 'inline-flex flex-1 whitespace-nowrap items-center justify-center gap-1.5 h-8 px-2.5 rounded border text-xs disabled:opacity-40';
+    // Klick auf Bild oder Name: Uebersicht mit Verwaltung und Konsole, wie bei eigenen Servern
+    const open = showConsole || manage;
+    const toggle = (): void => {
+      setManage(!open);
+      setShowConsole(!open);
+    };
     return (
       // Offene Konsole oder Verwaltung braucht Platz: dann nimmt die Kachel die ganze Zeile
       <li className={`min-w-0 ${showConsole || manage ? 'col-span-full' : ''}`}>
         <div className="h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400">
-          {!(showConsole || manage) && <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />}
+          {!open && (host.type === 'tunnel' ? (
+            <button type="button" onClick={toggle} aria-label={`${s.name}: ${t('manage.open')}`} className="block w-full cursor-pointer">
+              <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />
+            </button>
+          ) : (
+            <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />
+          ))}
           <div className={`h-1 ${led}`} />
           <div className="p-4 space-y-3">
             <div className="min-w-0">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-medium truncate">{s.name}</p>
+                {host.type === 'tunnel' ? (
+                  <button type="button" onClick={toggle} aria-expanded={open} className="min-w-0 font-medium truncate text-left hover:text-amber">{s.name}</button>
+                ) : (
+                  <p className="font-medium truncate">{s.name}</p>
+                )}
                 <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300">
                   <Monitor className="size-3" aria-hidden /> {host.name}
                 </span>

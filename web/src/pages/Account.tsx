@@ -1,3 +1,4 @@
+import { AccentPicker } from '../components/AccentPicker';
 import { useState, useId } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
@@ -592,6 +593,8 @@ export function Account() {
               </div>
             )}
           </div>
+
+          <AccentPicker />
 
           {/* Benutzerdaten bearbeiten */}
           <div className="p-6 rounded-2xl border border-seam bg-rack space-y-5">

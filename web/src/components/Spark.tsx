@@ -6,7 +6,7 @@ export function Spark({ values, max, label, value, tone }: {
   values: number[]; max: number; label: string; value: string; tone: 'cpu' | 'ram';
 }) {
   const w = 160, h = 36;
-  const stroke = tone === 'cpu' ? '#F2A93B' : '#5B9DF5';
+  const stroke = tone === 'cpu' ? 'var(--color-amber)' : '#5B9DF5';
   const top = Math.max(max, ...values, 1);
   const pts = values.map((v, i) => `${values.length === 1 ? w : (i / (values.length - 1)) * w},${h - (v / top) * (h - 3) - 1.5}`);
   const last = values.at(-1);

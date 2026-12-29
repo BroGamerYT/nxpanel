@@ -34,7 +34,7 @@ export function NetHistory({ serverId }: { serverId: string }) {
         <title>{t('net.chart', { max: formatRate(top) })}</title>
         <line x1="0" x2={w} y1={h - 1} y2={h - 1} stroke="#2C3749" />
         <polyline points={line('rx')} fill="none" stroke="#5B9DF5" strokeWidth="1.5" strokeLinejoin="round" />
-        <polyline points={line('tx')} fill="none" stroke="#F2A93B" strokeWidth="1.5" strokeLinejoin="round" />
+        <polyline points={line('tx')} fill="none" style={{ stroke: 'var(--color-amber)' }} strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
     </div>
   );

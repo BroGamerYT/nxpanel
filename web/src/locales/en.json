@@ -1051,5 +1051,16 @@
     "off": "End emergency stop",
     "active": "Emergency stop active since",
     "lanAllowed": "home network allowed"
+  },
+  "accent": {
+    "title": "Accent colour",
+    "hint": "Only for your account. Default: Windows blue, Linux yellow, macOS white.",
+    "standard": "Default",
+    "amber": "Yellow",
+    "blue": "Blue",
+    "green": "Green",
+    "red": "Red",
+    "violet": "Violet",
+    "white": "White"
   }
 }

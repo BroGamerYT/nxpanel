@@ -1,52 +1,23 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { t } from '../lib/i18n';
 
 const COLORS: Record<string, string> = {
-  yellow: 'text-yellow-300 border-yellow-400/40 bg-yellow-400/10',
-  blue: 'text-sky-300 border-sky-500/40 bg-sky-500/10',
-  white: 'text-white border-white/40 bg-white/10',
-  green: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
-  red: 'text-red-300 border-red-500/40 bg-red-500/10',
-  violet: 'text-violet-300 border-violet-500/40 bg-violet-500/10',
+  linux: 'text-yellow-300 border-yellow-400/40 bg-yellow-400/10',
+  windows: 'text-sky-300 border-sky-500/40 bg-sky-500/10',
+  macos: 'text-white border-white/40 bg-white/10',
 };
-const DOTS: Record<string, string> = { yellow: 'bg-yellow-300', blue: 'bg-sky-400', white: 'bg-white', green: 'bg-emerald-400', red: 'bg-red-400', violet: 'bg-violet-400' };
-const STANDARD: Record<string, string> = { linux: 'yellow', windows: 'blue', macos: 'white' };
-
-/** Eigene Farbwahl je System, nur in diesem Browser. */
-const key = (id: string): string => `nxp-os-color-${id}`;
-function stored(id: string): string | null {
-  const v = localStorage.getItem(key(id));
-  return v && v in COLORS ? v : null;
-}
 
 /** Auf welchem System dieser Rechner laeuft - damit man Fenster mehrerer Rechner auseinanderhaelt. */
 export function OsBadge({ mobile = false }: { mobile?: boolean }) {
   const { data } = useQuery({ queryKey: ['about'], queryFn: () => api<{ platform?: { id: string; label: string } }>('/about'), staleTime: 5 * 60_000 });
-  const [open, setOpen] = useState(false);
-  const [, setChanged] = useState(0);
   const os = data?.platform;
   if (!os) return null;
-  const color = stored(os.id) ?? STANDARD[os.id] ?? 'white';
-  const choose = (name: string): void => {
-    localStorage.setItem(key(os.id), name);
-    setChanged((n) => n + 1);
-    setOpen(false);
-  };
   return (
-    <div className={`flex flex-wrap items-center gap-1.5 ${mobile ? 'justify-start' : 'justify-center lg:justify-start lg:px-2'}`}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} title={`${os.label} – ${t('osBadge.color')}`} className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium ${COLORS[color]}`}>
+    <div className={`flex ${mobile ? 'justify-start' : 'justify-center lg:justify-start lg:px-2'}`}>
+      <span title={os.label} className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium ${COLORS[os.id] ?? COLORS['macos']}`}>
         <OsIcon id={os.id} />
         <span className={mobile ? '' : 'hidden lg:inline'}>{os.label}</span>
-      </button>
-      {open && (
-        <span className="flex flex-wrap gap-1">
-          {Object.keys(COLORS).map((name) => (
-            <button key={name} type="button" onClick={() => choose(name)} aria-label={t(`osBadge.${name}`)} title={t(`osBadge.${name}`)} className={`size-4 rounded-full border ${name === color ? 'border-ink' : 'border-transparent'} ${DOTS[name]}`} />
-          ))}
-        </span>
-      )}
+      </span>
     </div>
   );
 }

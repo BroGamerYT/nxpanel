@@ -7,6 +7,9 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ### Neu
 - Not-Aus im Admin-Bereich: per Haken Zugriff von außen sperren, andere Sitzungen abmelden, Zusatzrechner trennen, Server stoppen. Vom Rechner selbst bleibt der Core erreichbar; `nexuscore notaus aus` hebt ihn auf.
 - Alle Unterseiten haben dieselbe Breite und sind zentriert.
+- Admin-Hub in Unterreiter geteilt (Bereiche, Sicherheit, Updates & Sicherung).
+- Kacheln von Servern auf Zusatzrechnern: Klick auf Bild oder Name öffnet Verwaltung und Konsole.
+- Akzentfarbe je Benutzer im Profil; Standard je nach System (Windows blau, Linux gelb, macOS weiß). Die Farbwahl am System-Zeichen entfällt.
 
 ### Sicherheit
 - Weitere Härtung bei Dateipfaden, Zeitplänen, Kopplung, Verbindungen zu Zusatzrechnern, Info-Seite und Konsolen.

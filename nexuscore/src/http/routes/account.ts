@@ -115,6 +115,22 @@ export function registerAccountRoutes(server: FastifyInstance, deps: AccountRout
     };
   });
 
+  // Akzentfarbe der Oberflaeche: je Benutzer, null = Standard des Systems
+  const accentKey = (id: string): string => `ui.accent.${id}`;
+  server.get('/api/v1/auth/preferences', async (req, reply) => {
+    const actor = req.actor;
+    if (!actor) return fail(reply, 401, 'Nicht angemeldet', 'unauthorized');
+    return { accent: registry.getSetting<string | null>(accentKey(actor.id)) ?? null };
+  });
+  server.put<{ Body: unknown }>('/api/v1/auth/preferences', async (req, reply) => {
+    const actor = req.actor;
+    if (!actor) return fail(reply, 401, 'Nicht angemeldet', 'unauthorized');
+    const body = z.object({ accent: z.enum(['amber', 'blue', 'green', 'red', 'violet', 'white']).nullable() }).safeParse(req.body ?? {});
+    if (!body.success) return fail(reply, 400, 'Ungültige Farbe', 'invalid_request');
+    registry.setSetting(accentKey(actor.id), body.data.accent);
+    return { accent: body.data.accent };
+  });
+
   server.patch<{ Body: unknown }>('/api/v1/auth/me', async (req, reply) => {
     const me = own(req, reply);
     if (!me) return reply;

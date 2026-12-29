@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   Shield,
   Users,
@@ -18,7 +18,6 @@ import {
   Layers,
   CheckCircle2,
   Clock,
-  Sparkles,
   ExternalLink,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -56,6 +55,14 @@ export function AdminHub() {
   });
 
   const stats = data?.stats;
+
+  // Unterreiter, in der Adresse gemerkt (?tab=...), damit Neuladen und Zurueck dort bleiben
+  const [params, setParams] = useSearchParams();
+  const tabs = [
+    { id: 'bereiche', label: 'Bereiche' },
+    ...(isAdmin ? [{ id: 'sicherheit', label: 'Sicherheit' }, { id: 'wartung', label: 'Updates & Sicherung' }] : []),
+  ];
+  const tab = tabs.find((x) => x.id === params.get('tab'))?.id ?? 'bereiche';
 
   const fmtUptime = (seconds?: number) => {
     if (!seconds) return '–';
@@ -272,20 +279,43 @@ export function AdminHub() {
         </div>
       </div>
 
-      {isAdmin && <CoreUpdateCard />}
-      {isAdmin && <CoreBackupCard />}
-      {isAdmin && <LockoutsCard />}
-      {isAdmin && <PanicCard />}
+      {tabs.length > 1 && (
+        <div role="tablist" className="flex flex-wrap gap-x-1 border-b border-seam">
+          {tabs.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === x.id}
+              onClick={() => setParams(x.id === 'bereiche' ? {} : { tab: x.id }, { replace: true })}
+              className={`whitespace-nowrap px-4 py-2 -mb-px border-b-2 text-sm font-medium ${tab === x.id ? 'border-amber text-amber' : 'border-transparent text-dim hover:text-ink'}`}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {/* Module Kacheln */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold tracking-tight text-ink flex items-center gap-2">
-          <Sparkles className="size-4 text-amber" />
-          Verfügbare Administrations-Module
-        </h2>
+      {tab === 'sicherheit' && (
+        <div className="space-y-6">
+          <LockoutsCard />
+          <PanicCard />
+        </div>
+      )}
+      {tab === 'wartung' && (
+        <div className="space-y-6">
+          <CoreUpdateCard />
+          <CoreBackupCard />
+        </div>
+      )}
+
+      {/* Module Kacheln, nach Thema gruppiert */}
+      {tab === 'bereiche' && [...new Set(visibleModules.map((m) => m.category))].map((category) => (
+      <div key={category} className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-dim">{category}</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visibleModules.map((m) => {
+          {visibleModules.filter((m) => m.category === category).map((m) => {
             const Icon = m.icon;
             return (
               <Link
@@ -314,8 +344,7 @@ export function AdminHub() {
                   </p>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-seam/60 flex items-center justify-between text-xs font-medium text-dim group-hover:text-amber transition-colors">
-                  <span className="text-[11px] text-dim/70 uppercase tracking-wider">{m.category}</span>
+                <div className="mt-4 pt-3 border-t border-seam/60 flex items-center justify-end text-xs font-medium text-dim group-hover:text-amber transition-colors">
                   <span className="flex items-center gap-1">
                     Öffnen
                     <ArrowRight className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -326,6 +355,7 @@ export function AdminHub() {
           })}
         </div>
       </div>
+      ))}
     </div>
   );
 }
