@@ -3,7 +3,7 @@ _nexuscore() {
   local cur="${COMP_WORDS[COMP_CWORD]}" cmd="${COMP_WORDS[1]:-}" name
   COMPREPLY=()
   if [ "$COMP_CWORD" -eq 1 ]; then
-    mapfile -t COMPREPLY < <(compgen -W "version update list status start stop restart kill delete freigabe reset-password backups restore" -- "$cur")
+    mapfile -t COMPREPLY < <(compgen -W "help version update list status start stop restart kill delete freigabe reset-password backups restore" -- "$cur")
     return 0
   fi
   case "$cmd" in

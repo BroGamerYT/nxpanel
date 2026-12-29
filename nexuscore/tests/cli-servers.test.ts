@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runServerCli } from '../src/cli-servers.js';
+import { duration, runServerCli, table } from '../src/cli-servers.js';
 
 const rows = [
   { id: 'aaaa1111', shortId: 'aaaa1111', name: 'Mein Server', status: 'running', eggName: 'x', primaryPort: 1 },
@@ -30,8 +30,9 @@ describe('Spielserver von der Konsole', () => {
   it('list und status zeigen den Zustand, ohne etwas zu aendern', async () => {
     const t = fake();
     expect(await runServerCli('list', [], t.o)).toBe(0);
-    expect(t.lines).toHaveLength(3);
-    expect(t.lines[0]).toMatch(/^laeuft +Mein Server/);
+    expect(t.lines).toHaveLength(5); // Kopf, Strich, drei Server
+    expect(t.lines[0]).toMatch(/^Server +Kennung +Rechner +Status +CPU +RAM +Speicher +Laufzeit +Port$/);
+    expect(t.lines[2]).toMatch(/^Mein Server +aaaa1111 +hier +laeuft/);
     expect(t.calls).toEqual([]);
   });
 
@@ -39,6 +40,22 @@ describe('Spielserver von der Konsole', () => {
     const t = fake();
     expect(await runServerCli('list', ['--namen'], t.o)).toBe(0);
     expect(t.lines).toEqual(['Mein Server', 'bbbb2222', 'cccc3333']);
+  });
+
+  it('Laufzeit in Minuten, Stunden, Tagen', () => {
+    const now = Date.parse('2026-01-10T12:00:00Z');
+    expect(duration('2026-01-10T11:55:00Z', now)).toBe('5 Min');
+    expect(duration('2026-01-10T09:30:00Z', now)).toBe('2 Std 30 Min');
+    expect(duration('2026-01-07T09:00:00Z', now)).toBe('3 T 3 Std');
+    expect(duration(null, now)).toBe('-');
+  });
+
+  it('Farben aendern die Spaltenbreite nicht', () => {
+    const plain = table(['A', 'Status'], [['x', 'laeuft'], ['langer name', 'aus']]);
+    const colored = table(['A', 'Status'], [['x', 'laeuft'], ['langer name', 'aus']], true);
+    expect(colored[2]).toContain('\u001b[32m');
+    // eslint-disable-next-line no-control-regex
+    expect(colored.map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd())).toEqual(plain);
   });
 
   it('loeschen nur nach Eingabe des Namens (oder --ja)', async () => {

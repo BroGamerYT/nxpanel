@@ -10,6 +10,8 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Seitenleiste, Hosts-Seite und `nexuscore status` zeigen, ob ein Rechner Hauptrechner oder Zusatzrechner ist.
 - Linux-Einzeiler: der Benutzername des Administrators ist wählbar (ohne Eingabe `admin`).
 - Linux: `nxp` als Kurzform für den Konsolenbefehl `nexuscore`, mit Tab-Vervollständigung (Servernamen in einer Root-Shell).
+- `nexuscore status` und `list`: Tabelle mit jedem Server (Status, CPU, RAM, Speicher, Laufzeit, Port), auf dem Hauptrechner auch die Zusatzrechner.
+- Konsole: farbige Ausgabe und `nexuscore help` mit allen Befehlen und Hinweisen.
 - Zusatzrechner: Speicherplatz als Freigabe einstellbar; alles auch per `nexuscore freigabe` in der Konsole.
 - Startseite des Hauptrechners: Übersicht der Zusatzrechner mit an/aus, Antwortzeit, CPU, RAM und Serverzahl.
 
