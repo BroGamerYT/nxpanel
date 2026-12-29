@@ -7,6 +7,8 @@ import { serverConfigSchema } from './schema.js';
 import { PathOutsideRootError, resolveInstancePaths, serverRootFor } from '../../protocol/paths.js';
 import { loadEggs } from '../../eggs/loader.js';
 import { joinCodeOf } from '../../games/join-code.js';
+import { routerStates } from '../../system/router-ports.js';
+import { getServerMeta } from './settings.js';
 
 /**
  * Serververwaltung: Liste und Registrierung.
@@ -28,7 +30,7 @@ export function registerServerRoutes(
     const describe = (base: { id: string; status: string; startedAt?: string }, c: ServerInstanceConfig | undefined) => {
       const eggName = c?.game ? (eggs.find((e) => e.id === c.game)?.name ?? c.game) : undefined;
       const joinCode = c ? joinCodeOf(registry, c, eggs, base as ServerState) : undefined;
-      return { ...base, ...(joinCode !== undefined ? { joinCode } : {}), ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}), ...(c ? { ports: publicPorts(c.ports) } : {}) };
+      return { ...base, ...(joinCode !== undefined ? { joinCode } : {}), ...(c && getServerMeta(registry, c.id).routerPorts ? { router: routerStates.get(c.id) ?? 'waiting' } : {}), ...(c ? { name: c.name } : {}), ...(eggName ? { eggName } : {}), ...(c ? { ports: publicPorts(c.ports) } : {}) };
     };
     const known = new Set(states.map((s) => s.id));
     // Ein Server in der Installation ist beim Treiber noch nicht angemeldet, steht aber in der Registry

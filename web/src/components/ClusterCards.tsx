@@ -14,7 +14,7 @@ interface ClusterNode { nodeId: string; name: string; fingerprint: string; onlin
 interface Invite { id: string; name: string; expiresAt: string }
 interface Membership { joined: boolean; masterUrl: string | null; nodeId: string | null; state: string | null; detail: string | null }
 
-interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number; maxDiskMb?: number | undefined; allowManage?: boolean | undefined; allowUpdate?: boolean | undefined }
+interface Limits { eggs: '*' | string[]; maxRamMb: number; maxCpuPercent: number; maxDiskMb?: number | undefined; allowManage?: boolean | undefined; allowUpdate?: boolean | undefined; allowRouter?: boolean | undefined }
 interface LimitsView { limits: Limits; usage: { ramMb: number; cpuPercent: number; servers: number }; canEnforce: boolean }
 const NOTHING: Limits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -216,6 +216,13 @@ function LimitsFields({ value, onChange }: { value: Limits; onChange: (v: Limits
         <span>
           {t('cluster.allowUpdate')}
           <span className="block text-xs text-dim">{t('cluster.allowUpdateHint')}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-2 rounded-md border border-seam bg-rack-2/40 p-3 text-sm">
+        <input type="checkbox" className="mt-0.5" checked={value.allowRouter === true} onChange={(e) => onChange({ ...value, allowRouter: e.target.checked })} />
+        <span>
+          {t('cluster.allowRouter')}
+          <span className="block text-xs text-dim">{t('cluster.allowRouterHint')}</span>
         </span>
       </label>
     </div>

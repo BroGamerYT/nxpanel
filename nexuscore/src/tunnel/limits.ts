@@ -39,6 +39,8 @@ export interface ClusterLimits {
   allowManage?: boolean | undefined;
   /** Darf der Hauptrechner ein Core-Update anstossen? Standard: nein. */
   allowUpdate?: boolean | undefined;
+  /** Darf der Hauptrechner Ports am Router dieses Rechners freigeben lassen? Standard: nein. */
+  allowRouter?: boolean | undefined;
 }
 export const NOTHING: ClusterLimits = { eggs: [], maxRamMb: 0, maxCpuPercent: 0 };
 
@@ -87,9 +89,9 @@ export class NodeLimits {
     return this.o.registry.getSetting<ClusterLimits>(LIMITS_SETTING) ?? NOTHING;
   }
   set(limits: ClusterLimits): ClusterLimits {
-    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}), ...(limits.allowManage ? { allowManage: true } : {}), ...(limits.allowUpdate ? { allowUpdate: true } : {}) };
+    const clean: ClusterLimits = { eggs: limits.eggs === '*' ? '*' : [...new Set(limits.eggs)], maxRamMb: limits.maxRamMb, maxCpuPercent: limits.maxCpuPercent, ...(limits.maxDiskMb !== undefined ? { maxDiskMb: limits.maxDiskMb } : {}), ...(limits.allowManage ? { allowManage: true } : {}), ...(limits.allowUpdate ? { allowUpdate: true } : {}), ...(limits.allowRouter ? { allowRouter: true } : {}) };
     this.o.registry.setSetting(LIMITS_SETTING, clean);
-    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent, allowManage: clean.allowManage === true, allowUpdate: clean.allowUpdate === true });
+    this.o.registry.audit('cluster.limits_update', null, 'standalone', { eggs: clean.eggs === '*' ? '*' : clean.eggs.length, maxRamMb: clean.maxRamMb, maxCpuPercent: clean.maxCpuPercent, allowManage: clean.allowManage === true, allowUpdate: clean.allowUpdate === true, allowRouter: clean.allowRouter === true });
     return clean;
   }
   /** Cluster verlassen: nichts ist mehr erlaubt, die angelegten Server gehoeren wieder allein dem Besitzer. */
@@ -301,7 +303,8 @@ export class NodeLimits {
     };
     // Umbenennen: dieselbe Regel wie beim Anlegen (der Name landet in Konfigurationen und Umgebung)
     if (sub === 'general') {
-      const name = (JSON.parse(target.body ?? '{}') as { name?: unknown }).name;
+      const { name, routerPorts } = JSON.parse(target.body ?? '{}') as { name?: unknown; routerPorts?: unknown };
+      if (routerPorts !== undefined && routerPorts !== false && this.get().allowRouter !== true) return refuse('Dieser Zusatzrechner erlaubt das Freigeben von Ports am Router nicht (dort: nexuscore freigabe --router an).', 'router_off');
       if (name !== undefined && (typeof name !== 'string' || !SERVER_NAME.test(name))) return refuse('Name: Buchstaben, Ziffern, Leerzeichen, . _ -', 'invalid_request', 400);
     }
     const verb = request.method.toUpperCase();

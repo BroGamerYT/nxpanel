@@ -24,6 +24,7 @@ const limitsBody = z.object({
   maxDiskMb: z.number().int().min(0).max(1_073_741_824).optional(),
   allowManage: z.boolean().optional(),
   allowUpdate: z.boolean().optional(),
+  allowRouter: z.boolean().optional(),
 });
 const membershipBody = z.object({
   limits: limitsBody.optional(),

@@ -35,6 +35,8 @@ export interface SettingsDeps {
   isPortFree?: (port: number) => Promise<boolean>;
   /** Nach dem Loeschen eines Servers (z. B. seine Backups entfernen). */
   onServerDeleted?: (id: string) => Promise<void>;
+  /** Freigabe der Ports am Router wurde umgeschaltet. */
+  onRouterPorts?: () => void;
 }
 
 /** Was zu einem Server gehoert, aber nicht in seine Startkonfiguration. */
@@ -51,6 +53,8 @@ export interface ServerMeta {
   autoRestart?: boolean;
   /** Nach einem Neustart des Rechners wieder starten, wenn er vorher lief (siehe ops/auto-start.ts). */
   autoStart?: boolean;
+  /** Spielports am Router automatisch freigeben, solange der Server laeuft (siehe system/router-ports.ts). */
+  routerPorts?: boolean;
   subdomain?: string | null;
   customDomain?: string | null;
   srvRecordEnabled?: boolean;
@@ -80,6 +84,7 @@ const patchBody = z.object({
   isFavorite: z.boolean().optional(),
   autoRestart: z.boolean().optional(),
   autoStart: z.boolean().optional(),
+  routerPorts: z.boolean().optional(),
   autoSleepMinutes: z.number().int().min(0).max(1440).optional(),
 });
 
@@ -190,12 +195,19 @@ export function registerSettingsRoutes(server: FastifyInstance, deps: SettingsDe
       return fail(reply, 400, 'Auto-Sleep (Ruhemodus bei Leerlauf) gibt es im Core noch nicht.', 'not_supported');
     }
 
+    // Oeffnet Ports ins Heimnetz des Betreibers: nicht Sache von Mitnutzern
+    if (body.data.routerPorts !== undefined && !req.actor?.master && req.actor?.role !== 'admin') {
+      return fail(reply, 403, 'Ports am Router darf nur ein Administrator freigeben.', 'forbidden');
+    }
+
     const patch: Partial<ServerMeta> = {};
     if (body.data.tags) patch.tags = Array.from(new Set(body.data.tags));
     if (body.data.isFavorite !== undefined) patch.isFavorite = body.data.isFavorite;
     if (body.data.autoRestart !== undefined) patch.autoRestart = body.data.autoRestart;
     if (body.data.autoStart !== undefined) patch.autoStart = body.data.autoStart;
+    if (body.data.routerPorts !== undefined) patch.routerPorts = body.data.routerPorts;
     if (Object.keys(patch).length > 0) saveServerMeta(registry, c.id, patch);
+    if (patch.routerPorts !== undefined) deps.onRouterPorts?.();
 
     if (body.data.name !== undefined && body.data.name !== c.name) {
       const next = { ...c, name: body.data.name };

@@ -842,6 +842,8 @@
     "limitsTitle": "What this machine offers",
     "limitsIntro": "The master cannot start anything beyond this and only sees the servers it created itself. A change does not stop running servers.",
     "usage": "Created by the cluster: {servers} servers, {ram} GB, {cpu} % CPU",
+    "allowRouter": "Allow the main server to open ports on the router",
+    "allowRouterHint": "It may have the game ports of its servers opened on this machine's router.",
     "allowUpdate": "Allow updates started by the main server",
     "allowUpdateHint": "It may start the official update. This machine downloads and verifies it itself; the core restarts.",
     "saveLimits": "Save limits",
@@ -905,6 +907,19 @@
     "extract": "Extract here",
     "noFiles": "No files yet.",
     "noBackup": "The core backup does not include these files. Keep a copy on your PC."
+  },
+  "router": {
+    "label": "Open ports on the router automatically",
+    "hint": "Opens the game ports on the router (UPnP) while the server is running and closes them afterwards. Forwardings you created yourself are left alone. The router must allow this device to open ports.",
+    "remoteHint": "The additional machine must allow this (there: nexuscore freigabe --router an).",
+    "state": {
+      "open": "The ports are open on the router.",
+      "waiting": "Will be opened once the server is running.",
+      "taken": "The port is already forwarded to another device or by another rule on the router.",
+      "no_router": "No router found that accepts automatic port forwarding.",
+      "refused": "The router refuses. Allow this device to open ports in the router settings.",
+      "no_public_ip": "Opened, but this connection has no public IPv4 address of its own – players cannot get in this way."
+    }
   },
   "joinCode": {
     "direct": "In this game players connect directly to {host}, not through the main computer. The router at {host} must forward port {ports} to that machine, using the same port number outside and inside.",

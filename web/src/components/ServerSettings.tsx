@@ -278,6 +278,7 @@ function RconCard({ detail }: { detail: ServerDetail }) {
 function General({ detail }: { detail: ServerDetail }) {
   const { server, permissions } = detail;
   const has = (f: string) => permissions.includes(f);
+  const { me } = useAuth();
   const invalidate = useInvalidate(server);
   const [name, setName] = useState(server.name);
   const features = useFeatures();
@@ -311,6 +312,18 @@ function General({ detail }: { detail: ServerDetail }) {
             <span>
               <span className="block text-ink">{t('settings.autoStart')}</span>
               <span className="block text-dim">{t('settings.autoStartHint')}</span>
+            </span>
+          </label>
+        )}
+
+        {server.routerPorts && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1 accent-amber size-4" checked={server.routerPorts.enabled} disabled={me?.user.role !== 'admin' || save.isPending}
+              onChange={(e) => save.mutate({ routerPorts: e.target.checked })} />
+            <span>
+              <span className="block text-ink">{t('router.label')}</span>
+              <span className="block text-dim">{t('router.hint')}</span>
+              {server.routerPorts.enabled && <span className="block">{t(`router.state.${server.routerPorts.state ?? 'waiting'}`)}</span>}
             </span>
           </label>
         )}

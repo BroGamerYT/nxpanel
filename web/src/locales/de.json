@@ -842,6 +842,8 @@
     "limitsTitle": "Was dieser Rechner hergibt",
     "limitsIntro": "Der Master kann darüber hinaus nichts starten und sieht nur die Server, die er selbst angelegt hat. Eine Änderung beendet keine laufenden Server.",
     "usage": "Vom Cluster angelegt: {servers} Server, {ram} GB, {cpu} % CPU",
+    "allowRouter": "Portfreigaben am Router durch den Hauptrechner erlauben",
+    "allowRouterHint": "Er darf für seine Server hier die Spielports am Router dieses Rechners öffnen lassen.",
     "allowUpdate": "Updates durch den Hauptrechner erlauben",
     "allowUpdateHint": "Er darf das offizielle Update anstoßen. Geladen und geprüft wird es hier selbst; der Core startet dabei neu.",
     "saveLimits": "Grenzen speichern",
@@ -905,6 +907,19 @@
     "extract": "Hier entpacken",
     "noFiles": "Noch keine Dateien.",
     "noBackup": "Die Core-Sicherung enthält diese Dateien nicht. Behalte sie auch auf deinem PC."
+  },
+  "router": {
+    "label": "Ports am Router automatisch freigeben",
+    "hint": "Öffnet die Spielports am Router (UPnP), solange der Server läuft, und schließt sie danach wieder. Freigaben, die du selbst angelegt hast, bleiben unberührt. FRITZ!Box: beim Gerät „Selbstständige Portfreigaben“ erlauben.",
+    "remoteHint": "Der Zusatzrechner muss das erlauben (dort: nexuscore freigabe --router an).",
+    "state": {
+      "open": "Die Ports sind am Router freigegeben.",
+      "waiting": "Wird freigegeben, sobald der Server läuft.",
+      "taken": "Der Port ist am Router schon für ein anderes Gerät oder eine andere Freigabe vergeben.",
+      "no_router": "Kein Router gefunden, der automatische Freigaben annimmt.",
+      "refused": "Der Router lehnt die Freigabe ab. FRITZ!Box: beim Gerät „Selbstständige Portfreigaben“ erlauben.",
+      "no_public_ip": "Freigegeben, aber der Anschluss hat keine eigene öffentliche IPv4-Adresse – Spieler kommen so nicht herein."
+    }
   },
   "joinCode": {
     "direct": "Spieler verbinden sich bei diesem Spiel direkt mit {host}, nicht über den Hauptrechner. Dafür muss am Router von {host} Port {ports} auf diesen Rechner freigegeben sein, mit derselben Portnummer außen und innen.",

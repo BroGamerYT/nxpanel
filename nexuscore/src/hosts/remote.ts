@@ -1,4 +1,5 @@
 import { cleanJoinCode } from '../games/join-code.js';
+import { isRouterState, type RouterState } from '../system/router-ports.js';
 import { isIP } from 'node:net';
 import { isPrivateIp } from '../http/client-ip.js';
 import crypto from 'node:crypto';
@@ -96,6 +97,8 @@ export interface RemoteServer {
   usage?: ServerUsage;
   /** Kennung, ueber die Spieler beitreten; `null` = Spiel nutzt eine, sie ist aber gerade nicht bekannt. */
   joinCode?: string | null;
+  /** Der Zusatzrechner gibt die Ports an seinem Router selbst frei: Stand, `waiting` = noch keiner. */
+  router?: RouterState | 'waiting';
   /** Eigener Server des Zusatzrechners, von dort freigegeben. */
   shared?: boolean;
 }
@@ -375,13 +378,13 @@ export class RemoteHosts {
   async servers(id: string): Promise<RemoteServer[]> {
     const rec = this.require(id);
     const token = this.tokenOf(id);
-    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[]; usage?: unknown; shared?: unknown; joinCode?: unknown };
+    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[]; usage?: unknown; shared?: unknown; joinCode?: unknown; router?: unknown };
     // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
     const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
     // Die Kennungen landen in Adressen: ein Knoten darf damit nicht auf andere Server zeigen
     const safe = (s: { id: unknown }): boolean => typeof s.id === 'string' && SAFE_ID.test(s.id);
     const entries = (core.servers ?? []).filter(safe);
-    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}), ...(cleanUsage(s.usage) ? { usage: cleanUsage(s.usage)! } : {}), ...(s.shared === true ? { shared: true } : {}), ...(s.joinCode !== undefined ? { joinCode: cleanJoinCode(s.joinCode) } : {}) }));
+    let list: RemoteServer[] = entries.map((s) => ({ id: s.id, name: s.name ?? s.id, game: s.eggName ?? '', status: s.status, ...(Array.isArray(s.ports) ? { ports: s.ports } : {}), ...(cleanUsage(s.usage) ? { usage: cleanUsage(s.usage)! } : {}), ...(s.shared === true ? { shared: true } : {}), ...(s.joinCode !== undefined ? { joinCode: cleanJoinCode(s.joinCode) } : {}), ...(s.router === 'waiting' || isRouterState(s.router) ? { router: s.router } : {}) }));
     if (entries.some((s) => s.name === undefined)) {
       // Aelterer Core: sein Kernprotokoll nennt keine Namen - die Anzeige-Liste liefert sie, wenn es sie gibt
       try {

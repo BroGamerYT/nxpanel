@@ -26,6 +26,8 @@ export interface RemoteServer {
   ports?: Array<{ port: number; protocol: string }>;
   /** Kennung zum Beitreten; null = noch nicht bekannt, fehlt = das Spiel nutzt eine Adresse. */
   joinCode?: string | null;
+  /** Stand der automatischen Freigabe am Router des Zusatzrechners; fehlt = ausgeschaltet. */
+  router?: string;
   /** Zuteilung und Messwerte (Zusatzrechner ab 0.3.61). */
   usage?: { ramMb?: number; cpuPercent?: number; diskMb?: number; diskUsedMb?: number; memMb?: number; cpu?: number; startedAt?: string };
 }
@@ -256,7 +258,8 @@ export function PlayerForward({ host, s, publicHost }: { host: HostRow; s: Remot
     const own = (s.ports ?? []).slice(0, 1).map((p) => `${p.port} (${p.protocol.toUpperCase()})`).join(', ');
     return (
       <div className="space-y-1.5 text-xs">
-        <p className="text-dim">{t('joinCode.direct', { host: host.name, ports: own || '–' })}</p>
+        <p className="text-dim">{s.router === 'open' ? t('router.state.open') : t('joinCode.direct', { host: host.name, ports: own || '–' })}</p>
+        {s.router && s.router !== 'open' && <p>{t(`router.state.${s.router}`)}</p>}
         {shared && (
           <Button variant="quiet" busy={forward.isPending} onClick={() => forward.mutate({ enabled: false, udp })}>
             {t('forward.stop')}

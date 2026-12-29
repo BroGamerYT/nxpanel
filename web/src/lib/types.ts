@@ -65,6 +65,7 @@ export interface ServerDetail {
     containerLayerMb?: number | null;
     /** Fehlt beim alten Panel: dort gibt es den Autostart nicht. */
     autoStart?: boolean;
+    routerPorts?: { enabled: boolean; state: string | null };
     autoRestart: boolean; crashCount?: number; unstartable?: boolean; autoSleepMinutes?: number; suspended: boolean; publicHost: string | null;
     ports?: Array<{ port: number; protocol: string; ref: string | null; is_primary: boolean }>;
     joinCode?: string | null;

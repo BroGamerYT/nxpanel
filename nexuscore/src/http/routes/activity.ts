@@ -51,6 +51,8 @@ function describeAuditEvent(
     case 'server.power_failed': return { kind: 'power_failed', severity: 'error', summary: `Power-Aktion fehlgeschlagen${errSuffix}`, notify: true };
     case 'server.crash': return { kind: 'server_crashed', severity: 'error', summary: `Server abgestürzt${detail?.['exitCode'] != null ? ` (Code ${String(detail['exitCode'])})` : ''}`, notify: true };
     case 'server.crash_loop': return { kind: 'crash_loop', severity: 'error', summary: 'Crash-Schleife erkannt – Auto-Neustart gestoppt', notify: true };
+    case 'router.port_open': return { kind: 'router_port_open', severity: 'info', summary: 'Port am Router freigegeben', notify: false };
+    case 'router.port_close': return { kind: 'router_port_close', severity: 'info', summary: 'Portfreigabe am Router entfernt', notify: false };
     case 'server.auto_start': return { kind: 'auto_start', severity: 'info', summary: 'Autostart nach Neustart des Rechners', notify: false };
     case 'server.auto_start_failed': return { kind: 'auto_start_failed', severity: 'error', summary: `Autostart fehlgeschlagen${errSuffix}`, notify: true };
     case 'server.auto_restart': return { kind: 'auto_restart', severity: 'warn', summary: 'Automatischer Neustart nach Absturz', notify: true };

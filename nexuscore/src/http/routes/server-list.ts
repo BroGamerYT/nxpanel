@@ -1,6 +1,7 @@
 import { getServerMeta } from './settings.js';
 import { detectVersion, seenVersion } from '../../games/detect-version.js';
 import { joinCodeOf } from '../../games/join-code.js';
+import { routerStates } from '../../system/router-ports.js';
 import { queriedVersion } from '../../games/query-version.js';
 import { serverVersion } from '../../games/server-version.js';
 import { publicHostOf } from '../../network.js';
@@ -115,6 +116,7 @@ export function registerServerReadRoutes(ctx: ApiContext): void {
         diskUsedMb: (c.workingDir ? dirSizes.get(c.workingDir)?.mb : undefined) ?? null,
         autoRestart: meta.autoRestart ?? false,
         autoStart: meta.autoStart ?? false,
+        routerPorts: { enabled: meta.routerPorts ?? false, state: routerStates.get(c.id) ?? null },
         autoSleepMinutes: 0,
         tags: meta.tags ?? [],
         isFavorite: meta.isFavorite ?? false,
