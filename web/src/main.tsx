@@ -14,6 +14,7 @@ import { ServerList } from './pages/ServerList';
 const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
 const ServerPage = page(() => import('./pages/ServerPage'), 'ServerPage');
+const RemoteServerPage = page(() => import('./pages/RemoteServerPage'), 'RemoteServerPage');
 const CreateServer = page(() => import('./pages/CreateServer'), 'CreateServer');
 const About = page(() => import('./pages/About'), 'About');
 const Network = page(() => import('./pages/Network'), 'Network');
@@ -57,6 +58,7 @@ function App() {
         <Route path="community" element={<Community />} />
         <Route path="account" element={<FeatureGate feature="account"><Account /></FeatureGate>} />
         <Route path="server/:id" element={<ServerPage />} />
+        <Route path="server-extern/:hostId/:serverId" element={<RemoteServerPage />} />
         {(me.user.role === 'admin' || Object.entries(me.permissions).some(([k, v]) => k.startsWith('admin.') && v)) && <Route path="admin" element={<FeatureGate feature="admin"><AdminHub /></FeatureGate>} />}
         {me.permissions['admin.nodes'] && <Route path="netzwerk" element={<FeatureGate feature="admin"><Network /></FeatureGate>} />}
         {me.permissions['admin.nodes'] && <Route path="admin/hosts" element={<FeatureGate feature="admin"><Hosts /></FeatureGate>} />}

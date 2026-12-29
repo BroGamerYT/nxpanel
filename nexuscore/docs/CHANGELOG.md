@@ -4,6 +4,10 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 
 ## [0.3.64] - 2026-12-29
 
+### Geändert
+
+- Server auf einem Zusatzrechner haben eine eigene Serverseite (Konsole, Dateien, Backups, Einstellungen) wie eigene Server; die Kachel klappt nichts mehr auf.
+
 ### Behoben
 
 - Telemetrie-Empfaenger: Cloudflare-Kopfzeilen gelten nur noch hinter einem Proxy im eigenen Netz; die Begrenzung je Absender hat eine Obergrenze im Speicher.

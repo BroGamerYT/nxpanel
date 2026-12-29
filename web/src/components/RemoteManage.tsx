@@ -19,8 +19,12 @@ const small = '!h-8 !px-3';
 const size = (n: number) => (n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : n >= 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 const errorText = (e: unknown) => (e as Error).message;
 
-export function RemoteManage({ base, name }: { base: string; name: string }) {
-  const [tab, setTab] = useState<'files' | 'backups' | 'settings'>('files');
+export type ManageTab = 'files' | 'backups' | 'settings';
+
+/** `only`: genau ein Bereich ohne eigene Reiter - fuer die Serverseite, die ihre eigenen Reiter hat. */
+export function RemoteManage({ base, name, only }: { base: string; name: string; only?: ManageTab }) {
+  const [tab, setTab] = useState<ManageTab>('files');
+  if (only) return only === 'files' ? <Files base={base} /> : only === 'backups' ? <Backups base={base} /> : <Settings base={base} name={name} />;
   return (
     <div className="space-y-3 rounded-lg border border-seam p-3">
       <div className="flex flex-wrap gap-2" role="tablist">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { Play, Square, Trash2, Terminal, Plus, Settings2, Monitor, RotateCcw, Copy } from 'lucide-react';
 import { api } from '../lib/api';
 import { STATUS, formatMb, formatUptime } from '../lib/status';
@@ -58,14 +59,9 @@ export function HostServers({ host }: { host: HostRow }) {
   );
 }
 
-/**
- * Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste.
- * Mit `card` erscheint er als Kachel wie die eigenen Server, mit anderer Umrandung.
- */
-export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined; card?: { egg: EggSummary | undefined } }) {
+/** Starten, Stoppen, Neustart und Loeschen eines Servers auf einem anderen Rechner. */
+export function useRemoteActions(host: HostRow, s: RemoteServer) {
   const qc = useQueryClient();
-  const [showConsole, setShowConsole] = useState(false);
-  const [manage, setManage] = useState(false);
   const reload = () => void qc.invalidateQueries({ queryKey: ['host-servers', host.id] });
   const power = useMutation({ mutationFn: (action: 'start' | 'stop') => api(`/admin/hosts/${host.id}/servers/${s.id}/power`, { method: 'POST', body: { action } }), onSuccess: reload });
   const remove = useMutation({ mutationFn: () => api(`/admin/hosts/${host.id}/servers/${s.id}`, { method: 'DELETE' }), onSuccess: reload });
@@ -84,10 +80,25 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
     },
     onSettled: reload,
   });
-  const error = power.error ?? remove.error ?? restart.error;
-  const busy = power.isPending || remove.isPending || restart.isPending;
-  const stopped = s.status === 'offline' || s.status === 'error' || s.status === 'install_failed';
-  const installing = s.status === 'installing';
+  return {
+    power, remove, restart,
+    error: power.error ?? remove.error ?? restart.error,
+    busy: power.isPending || remove.isPending || restart.isPending,
+    stopped: s.status === 'offline' || s.status === 'error' || s.status === 'install_failed',
+    installing: s.status === 'installing',
+  };
+}
+
+export const remotePath = (hostId: string, serverId: string) => `/server-extern/${hostId}/${encodeURIComponent(serverId)}`;
+
+/**
+ * Ein Server auf einem anderen Rechner. `badge` nennt ihn in der gemeinsamen Serverliste.
+ * Mit `card` erscheint er als Kachel wie die eigenen Server, mit anderer Umrandung.
+ */
+export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined; card?: { egg: EggSummary | undefined } }) {
+  const [showConsole, setShowConsole] = useState(false);
+  const [manage, setManage] = useState(false);
+  const { power, remove, restart, error, busy, stopped, installing } = useRemoteActions(host, s);
 
   const state = installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status;
   const extras = (
@@ -146,32 +157,17 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
       </div>
     );
     const action = 'inline-flex flex-1 whitespace-nowrap items-center justify-center gap-1.5 h-8 px-2.5 rounded border text-xs disabled:opacity-40';
-    // Klick auf Bild oder Name: Uebersicht mit Verwaltung und Konsole, wie bei eigenen Servern
-    const open = showConsole || manage;
-    const toggle = (): void => {
-      setManage(!open);
-      setShowConsole(!open);
-    };
+    const page = host.type === 'tunnel' ? remotePath(host.id, s.id) : null;
+    const cover = <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />;
     return (
-      // Offene Konsole oder Verwaltung braucht Platz: dann nimmt die Kachel die ganze Zeile
-      <li className={`min-w-0 ${showConsole || manage ? 'col-span-full' : ''}`}>
+      <li className="min-w-0">
         <div className="h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400">
-          {!open && (host.type === 'tunnel' ? (
-            <button type="button" onClick={toggle} aria-label={`${s.name}: ${t('manage.open')}`} className="block w-full cursor-pointer">
-              <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />
-            </button>
-          ) : (
-            <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />
-          ))}
+          {page ? <Link to={page} aria-label={s.name} className="block">{cover}</Link> : cover}
           <div className={`h-1 ${led}`} />
           <div className="p-4 space-y-3">
             <div className="min-w-0">
               <div className="flex items-start justify-between gap-2">
-                {host.type === 'tunnel' ? (
-                  <button type="button" onClick={toggle} aria-expanded={open} className="min-w-0 font-medium truncate text-left hover:text-amber">{s.name}</button>
-                ) : (
-                  <p className="font-medium truncate">{s.name}</p>
-                )}
+                {page ? <Link to={page} className="min-w-0 font-medium truncate hover:text-amber">{s.name}</Link> : <p className="font-medium truncate">{s.name}</p>}
                 <span className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border border-sky-500/40 bg-sky-500/10 text-sky-300">
                   <Monitor className="size-3" aria-hidden /> {host.name}
                 </span>
@@ -206,8 +202,7 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
                 {gauge(t('res.disk'), u.diskUsedMb !== undefined ? t('server.ramOf', { used: formatMb(u.diskUsedMb), max: formatMb(u.diskMb ?? 0) }) : formatMb(u.diskMb ?? 0), u.diskUsedMb !== undefined && u.diskMb ? u.diskUsedMb / u.diskMb : 0)}
               </div>
             )}
-            <div className="flex flex-wrap gap-2 border-t border-seam pt-3">{extras}</div>
-            {details}
+            {error && <ErrorBox>{(error as Error).message}</ErrorBox>}
           </div>
         </div>
       </li>
@@ -218,9 +213,7 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="flex-1 min-w-40">
-          {host.type === 'tunnel' ? (
-            <button type="button" aria-expanded={manage || showConsole} onClick={() => { const open = manage || showConsole; setManage(!open); setShowConsole(!open); }} className="font-medium hover:text-amber">{s.name}</button>
-          ) : s.name}{' '}
+          {host.type === 'tunnel' ? <Link to={remotePath(host.id, s.id)} className="font-medium hover:text-amber">{s.name}</Link> : s.name}{' '}
           {badge && <span className="rounded border border-seam bg-rack-2 px-1.5 py-0.5 text-xs text-dim">{badge}</span>}{' '}
           <span className="text-dim text-xs">{s.game} · {state}</span>
         </span>
@@ -232,7 +225,7 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
 }
 
 /** Fuer Spieler freigeben: der Hauptrechner oeffnet Ports und reicht den Verkehr durch den Tunnel an den Knoten. */
-function PlayerForward({ host, s, publicHost }: { host: HostRow; s: RemoteServer; publicHost?: string | undefined }) {
+export function PlayerForward({ host, s, publicHost }: { host: HostRow; s: RemoteServer; publicHost?: string | undefined }) {
   const qc = useQueryClient();
   const ports = s.public ?? [];
   const shared = ports.length > 0;
@@ -329,7 +322,7 @@ function CreateForm({ host, onDone }: { host: HostRow; onDone: () => void }) {
 }
 
 /** Konsole ueber den Tunnel. Die Anmeldung laeuft ueber das Sitzungs-Cookie der Oberflaeche. */
-function RemoteConsole({ hostId, serverId }: { hostId: string; serverId: string }) {
+export function RemoteConsole({ hostId, serverId }: { hostId: string; serverId: string }) {
   const [lines, setLines] = useState<string[]>([]);
   const [command, setCommand] = useState('');
   const socket = useRef<WebSocket | null>(null);
