@@ -7,7 +7,7 @@ import type { ContainerSpec, ServerInstanceConfig, ServerState, ServerStats } fr
 import { ALLOWED_CAPABILITIES } from '../eggs/capabilities.js';
 import { logger } from '../logger.js';
 import { applyConfigFiles } from '../docker/config-apply.js';
-import { needsOwner, ownTree } from '../system/own-tree.js';
+import { needsOwner, ownPaths, ownTree, releasePaths } from '../system/own-tree.js';
 import type { InstallerSpec } from './interface.js';
 
 /**
@@ -339,6 +339,10 @@ export class DockerDriver implements HostDriver {
     });
   }
 
+  private selfOwner(): { uid: number; gid: number } | undefined {
+    return process.getuid && process.getgid ? { uid: process.getuid(), gid: process.getgid() } : undefined;
+  }
+
   /** Datenordner anlegen; mit run_as (z. B. 1000:1000) und Root-Rechten dem Benutzer uebergeben. */
   private async prepareDataDir(config: ServerInstanceConfig, serverId: string): Promise<void> {
     const spec = specOf(config);
@@ -353,7 +357,7 @@ export class DockerDriver implements HostDriver {
       if (Number.isInteger(uid) && Number.isInteger(gid)) {
         try {
           if (await needsOwner(config.workingDir, uid!, gid!)) {
-            const { changed, failed } = await ownTree(config.workingDir, uid!, gid!);
+            const { changed, failed } = await ownTree(config.workingDir, uid!, gid!, undefined, this.selfOwner());
             if (changed) this.emit(serverId, `[Docker] ${changed} Dateien an den Spielbenutzer ${spec.user} uebergeben.`);
             if (failed) throw new Error('unvollstaendig');
           }
@@ -369,12 +373,19 @@ export class DockerDriver implements HostDriver {
     const spec = specOf(config);
     if (!spec.configFiles || !config.workingDir) return;
     const env = config.env ?? {};
+    // Gehoeren die Dateien dem Spielbenutzer, uebernimmt der Core sie zum Schreiben kurz selbst
+    const [uid, gid] = (spec.user ?? '').split(':').map(Number);
+    const self = this.selfOwner();
+    const files = Object.keys(spec.configFiles);
+    const swap = self && Number.isInteger(uid) && Number.isInteger(gid) && uid !== self.uid;
+    if (swap) await ownPaths(config.workingDir, files, self.uid, self.gid);
     await applyConfigFiles(
       config.workingDir,
       spec.configFiles,
       { variables: env, ramMb: config.maxMemoryMb ?? 0, ip: '0.0.0.0', port: Number(env.SERVER_PORT) || config.ports[0]?.hostPort || 0, ports: spec.refPorts ?? {}, serverDir: spec.dataDir, serverName: config.name },
       (line) => this.emit(serverId, line),
     );
+    if (swap) await releasePaths(config.workingDir, files, uid!, gid!);
   }
 
   /**
