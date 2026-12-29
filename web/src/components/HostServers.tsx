@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Play, Square, Trash2, Terminal, Plus, Settings2, Monitor, RotateCcw, Copy } from 'lucide-react';
 import { api } from '../lib/api';
 import { STATUS, formatMb, formatUptime } from '../lib/status';
@@ -98,6 +98,7 @@ export const remotePath = (hostId: string, serverId: string) => `/server-extern/
 export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: HostRow; s: RemoteServer; badge?: string; publicHost?: string | undefined; card?: { egg: EggSummary | undefined } }) {
   const [showConsole, setShowConsole] = useState(false);
   const [manage, setManage] = useState(false);
+  const navigate = useNavigate();
   const { power, remove, restart, error, busy, stopped, installing } = useRemoteActions(host, s);
 
   const state = installing ? t('hostServers.installing') : s.status === 'install_failed' ? t('hostServers.installFailed') : STATUS[s.status as ServerStatus]?.label ?? s.status;
@@ -161,7 +162,12 @@ export function RemoteServerRow({ host, s, badge, publicHost, card }: { host: Ho
     const cover = <GameCover cover={card.egg?.cover} seed={card.egg?.id ?? s.game} />;
     return (
       <li className="min-w-0">
-        <div className="h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400">
+        <div
+          className={`h-full rounded-lg border-2 border-sky-500/50 bg-rack overflow-hidden hover:border-sky-400 ${page ? 'cursor-pointer' : ''}`}
+          onClick={(e) => {
+            if (page && !(e.target as HTMLElement).closest('a, button, input, label')) void navigate(page);
+          }}
+        >
           {page ? <Link to={page} aria-label={s.name} className="block">{cover}</Link> : cover}
           <div className={`h-1 ${led}`} />
           <div className="p-4 space-y-3">
@@ -245,7 +251,12 @@ export function PlayerForward({ host, s, publicHost }: { host: HostRow; s: Remot
           <span className="text-sm">
             {known ? (
               <>
-                {t('forward.address')} <span className="font-mono select-all">{ports.map((p) => `${publicHost}:${p}`).join(', ')}</span>
+                {t('forward.address')}{' '}
+                {ports.map((p) => (
+                  <button key={p} type="button" onClick={() => void navigator.clipboard?.writeText(`${publicHost}:${p}`)} title={t('hostServers.copyAddress')} className="inline-flex items-center gap-1.5 font-mono mr-1 px-2 py-0.5 rounded border border-seam bg-rack-2 hover:text-amber">
+                    {publicHost}:{p} <Copy className="size-3.5 text-dim" aria-hidden />
+                  </button>
+                ))}
               </>
             ) : (
               t('forward.noAddress', { ports: ports.join(', ') })

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Copy, Monitor, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
@@ -6,8 +6,9 @@ import { api } from '../lib/api';
 import { t } from '../lib/i18n';
 import { STATUS, formatMb, formatUptime } from '../lib/status';
 import type { EggSummary, HostRow, ServerStatus } from '../lib/types';
-import { PlayerForward, RemoteConsole, useHostServers, useRemoteActions, type RemoteServer } from '../components/HostServers';
+import { PlayerForward, useHostServers, useRemoteActions, type RemoteServer } from '../components/HostServers';
 import { RemoteManage } from '../components/RemoteManage';
+import { Console, type ConsoleHandle } from '../components/Console';
 import { useRemoteHosts } from '../components/RemoteServerList';
 import { Button, ErrorBox, Spinner } from '../components/ui';
 import { Bar } from '../components/Dashboard';
@@ -118,9 +119,49 @@ function Loaded({ host, s, publicHost }: { host: HostRow; s: RemoteServer; publi
       </nav>
       {/* Konsole bleibt eingehaengt, damit beim Reiterwechsel nichts verloren geht */}
       <div hidden={tab !== 'console'}>
-        <RemoteConsole hostId={host.id} serverId={s.id} />
+        <FullConsole hostId={host.id} serverId={s.id} running={!stopped && !installing} />
       </div>
       {tab !== 'console' && <RemoteManage key={tab} base={`/admin/hosts/${host.id}/servers/${s.id}`} name={s.name} only={tab} />}
     </div>
+  );
+}
+
+/** Dieselbe Konsole wie bei eigenen Servern, gespeist aus dem Tunnel zum anderen Rechner. */
+function FullConsole({ hostId, serverId, running }: { hostId: string; serverId: string; running: boolean }) {
+  const view = useRef<ConsoleHandle>(null);
+  const socket = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${proto}://${location.host}/api/v1/admin/hosts/${hostId}/servers/${serverId}/console`);
+    socket.current = ws;
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(String(e.data)) as { lines?: string[]; status?: string; message?: string; reason?: string };
+        const text = msg.message ?? msg.reason ?? (msg.status ? `[${msg.status}]` : '');
+        if (msg.lines) view.current?.write(msg.lines);
+        else if (text) view.current?.write([text]);
+      } catch {
+        view.current?.write([String(e.data)]);
+      }
+    };
+    ws.onclose = () => view.current?.write([t('hostServers.consoleClosed')]);
+    return () => {
+      ws.onclose = null;
+      ws.close();
+    };
+  }, [hostId, serverId]);
+
+  return (
+    <Console
+      ref={view}
+      canCommand={running}
+      readonlyReason={t('console.notRunning')}
+      onCommand={(data) => {
+        if (socket.current?.readyState !== WebSocket.OPEN) return false;
+        socket.current.send(JSON.stringify({ type: 'command', data }));
+        return true;
+      }}
+    />
   );
 }
