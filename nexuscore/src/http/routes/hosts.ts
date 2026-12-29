@@ -137,7 +137,13 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
       const nodeId = remote.nodeIdOf(req.params.id);
       if (!nodeId || !ingress) return { servers };
       // Freigaben fuer Spieler: unter welchem Port des Hauptrechners ein Server erreichbar ist
-      return { publicHost: publicHostOf(registry), servers: servers.map((s) => ({ ...s, public: ingress.find(nodeId, s.id)?.ports.map((x) => x.public) ?? [] })) };
+      return {
+        publicHost: publicHostOf(registry),
+        servers: servers.map((s) => {
+          const found = ingress.find(nodeId, s.id)?.ports ?? [];
+          return { ...s, public: [...new Set(found.map((x) => x.public))], publicUdp: found.some((x) => x.protocol === 'udp') };
+        }),
+      };
     });
   });
 
@@ -218,7 +224,7 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
   server.post<{ Params: { id: string; serverId: string }; Body: unknown }>('/api/v1/admin/hosts/:id/servers/:serverId/forward', async (req, reply) => {
     if (isLocal(req.params.id)) return localOnly(reply);
     if (!remote.has(req.params.id)) return notFound(reply);
-    const body = z.object({ enabled: z.boolean() }).safeParse(req.body ?? {});
+    const body = z.object({ enabled: z.boolean(), udp: z.boolean().default(false) }).safeParse(req.body ?? {});
     if (!body.success) return fail(reply, 400, 'enabled: true oder false', 'invalid_request');
     return guarded(reply, async () => {
       const nodeId = remote.nodeIdOf(req.params.id);
@@ -231,8 +237,8 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
       if (!server) return fail(reply, 404, 'Server nicht gefunden', 'not_found');
       if (!server.ports?.length) return fail(reply, 409, 'Der Core auf dem anderen Rechner ist zu alt dafür - erst aktualisieren.', 'node_outdated');
       try {
-        const forward = await ingress.enable(nodeId, server.id, server.ports);
-        return { ok: true, publicHost: publicHostOf(registry), public: forward.ports.map((x) => x.public) };
+        const forward = await ingress.enable(nodeId, server.id, server.ports, body.data.udp);
+        return { ok: true, publicHost: publicHostOf(registry), public: [...new Set(forward.ports.map((x) => x.public))], udp: forward.ports.some((x) => x.protocol === 'udp') };
       } catch (err) {
         if (err instanceof IngressError) return fail(reply, 409, err.message, err.code);
         throw err;

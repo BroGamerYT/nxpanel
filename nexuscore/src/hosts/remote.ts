@@ -86,7 +86,7 @@ export interface RemoteServer {
   game: string;
   status: string;
   /** Ports auf dem anderen Rechner (ab 0.3.58). */
-  ports?: number[];
+  ports?: import('../tunnel/public-ports.js').PublicPort[];
 }
 
 interface Info {
@@ -334,7 +334,7 @@ export class RemoteHosts {
   async servers(id: string): Promise<RemoteServer[]> {
     const rec = this.require(id);
     const token = this.tokenOf(id);
-    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: number[] };
+    type Entry = { id: string; name?: string; eggName?: string; status: string; ports?: import('../tunnel/public-ports.js').PublicPort[] };
     // Das Kernprotokoll gilt auch im Knoten-Modus (dort ist /api/v1 gesperrt) und kennt Namen und Spiel.
     const core = await this.request<{ servers?: Entry[] }>(rec.address, token, '/core/v1/servers');
     const entries = core.servers ?? [];

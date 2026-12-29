@@ -13,6 +13,22 @@ export type RelayProtocol = 'tcp' | 'udp';
 export interface RelayDial { url: string; token: string; ticket: string; port: number; protocol: RelayProtocol }
 
 const UDP_BACKLOG = 1024 * 1024;
+/** So lange darf nach dem Ende einer Seite noch der Rest durchlaufen, bevor hart getrennt wird. */
+export const DRAIN_MS = 10_000;
+
+/** Tote Verbindungen (Kabel weg, Proxy) erkennen und abbauen. Bei Rueckstau (pausiert) gilt die Leitung als lebendig. */
+export function keepAlive(ws: WebSocket, everyMs = 25_000): void {
+  let alive = true;
+  ws.on('pong', () => (alive = true));
+  const timer = setInterval(() => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (!alive && !ws.isPaused) return ws.terminate();
+    alive = false;
+    ws.ping();
+  }, everyMs);
+  timer.unref();
+  ws.on('close', () => clearInterval(timer));
+}
 
 export class RelayClient {
   private readonly open = new Set<() => void>();
@@ -27,14 +43,17 @@ export class RelayClient {
     if (this.open.size >= this.maxOpen) throw new Error('Zu viele Spielerverbindungen auf diesem Rechner.');
     const ws = new WebSocket(d.url, { headers: { authorization: `Bearer ${d.token}`, 'x-relay-ticket': d.ticket }, handshakeTimeout: 8000, maxPayload: 1024 * 1024, perMessageDeflate: false });
     let cleanup = (): void => {};
+    /** Sofort abbauen (Fehler, Core beendet). */
     const close = (): void => {
       if (!this.open.delete(close)) return;
       cleanup();
       ws.terminate();
     };
+    /** Eine Seite ist sauber fertig: den Rest durchlaufen lassen, dann abbauen. */
+    const drain = (): void => void setTimeout(close, DRAIN_MS).unref();
     this.open.add(close);
+    keepAlive(ws);
     ws.on('error', close);
-    ws.on('close', close);
 
     if (d.protocol === 'tcp') {
       const target = net.connect({ port: d.port, host: '127.0.0.1' });
@@ -42,27 +61,38 @@ export class RelayClient {
       const tunnel = createWebSocketStream(ws);
       tunnel.on('error', close);
       target.on('error', close);
-      target.on('close', close);
+      target.on('close', drain);
+      ws.on('close', drain);
       tunnel.pipe(target).pipe(tunnel);
       cleanup = () => target.destroy();
     } else {
       const socket = dgram.createSocket('udp4');
       const early: Buffer[] = [];
-      socket.on('error', close);
+      let ready = false;
+      let closed = false;
+      // "Niemand da" (Spielserver startet gerade neu) ist kein Grund, die Sitzung zu verwerfen: das macht die Ruhezeit
+      socket.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code !== 'ECONNREFUSED' && err.code !== 'ECONNRESET') close();
+      });
       socket.on('message', (msg) => {
         // Volle Leitung: Pakete verwerfen wie jedes Netz, nie anstauen
         if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < UDP_BACKLOG) ws.send(msg);
       });
-      let ready = false;
       socket.connect(d.port, '127.0.0.1', () => {
+        if (closed) return;
         ready = true;
         for (const msg of early.splice(0)) socket.send(msg);
       });
       ws.on('message', (msg: Buffer) => {
+        if (closed) return;
         if (ready) socket.send(msg);
         else if (early.length < 64) early.push(msg);
       });
-      cleanup = () => socket.close();
+      ws.on('close', close);
+      cleanup = () => {
+        closed = true;
+        socket.close();
+      };
     }
     await new Promise<void>((resolve, reject) => {
       ws.once('open', () => resolve());

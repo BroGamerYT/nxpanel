@@ -4,17 +4,18 @@ import net from 'node:net';
 import { createWebSocketStream, type WebSocket } from 'ws';
 import { reservedPorts } from '../protocol/ports.js';
 import type { ServerRegistry } from '../store/registry.js';
-import type { RelayProtocol } from './relay.js';
+import { DRAIN_MS, keepAlive, type RelayProtocol } from './relay.js';
+import type { PublicPort } from './public-ports.js';
 import type { TunnelHub } from './hub.js';
 
 /**
- * Hauptrechner-Seite des Spieler-Verkehrs (Spezifikation 7): oeffnet je freigegebenem Server oeffentliche Ports (TCP und
- * UDP) und reicht jeden Spieler ueber eine eigene Verbindung an den Zusatzrechner weiter. Freigegeben wird nur auf
+ * Hauptrechner-Seite des Spieler-Verkehrs (Spezifikation 7): oeffnet je freigegebenem Server oeffentliche Ports (TCP,
+ * UDP nur auf Wunsch) und reicht jeden Spieler ueber eine eigene Verbindung an den Zusatzrechner weiter. Freigegeben wird nur auf
  * ausdruecklichen Wunsch eines Administrators.
  */
 export const FORWARDS_SETTING = 'tunnel.forwards';
 
-export interface ForwardPort { public: number; target: number }
+export interface ForwardPort { public: number; target: number; protocol: RelayProtocol }
 export interface Forward { nodeId: string; serverId: string; ports: ForwardPort[] }
 
 export interface IngressOptions {
@@ -30,6 +31,8 @@ export interface IngressOptions {
   maxNewPerSecond?: number;
   udpIdleMs?: number;
   dialTimeoutMs?: number;
+  /** Gleichzeitig wartende Spieler je Zusatzrechner - darueber wird abgewiesen, damit Start und Stopp nie verhungern. */
+  maxDialing?: number;
 }
 
 interface Listener { close(): void }
@@ -48,7 +51,7 @@ export class PlayerIngress {
   private readonly o: Required<Omit<IngressOptions, 'log'>> & Pick<IngressOptions, 'log'>;
 
   constructor(options: IngressOptions) {
-    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, udpIdleMs: 60_000, dialTimeoutMs: 8000, ...options };
+    this.o = { maxPerSource: 8, maxPerForward: 128, maxNewPerSecond: 30, udpIdleMs: 60_000, dialTimeoutMs: 8000, maxDialing: 16, ...options };
   }
 
   list(): Forward[] {
@@ -76,40 +79,58 @@ export class PlayerIngress {
   }
   stop(): void {
     for (const key of [...this.listeners.keys()]) this.unlisten(key);
+    for (const f of this.list()) for (const p of f.ports) reservedPorts.delete(p.public);
   }
 
-  async enable(nodeId: string, serverId: string, targets: number[]): Promise<Forward> {
+  /** Gibt die Ports eines Servers frei; UDP nur auf ausdruecklichen Wunsch. Erneutes Freigeben ersetzt die alte Freigabe. */
+  async enable(nodeId: string, serverId: string, available: PublicPort[], udp = false): Promise<Forward> {
+    const wanted = available.filter((p) => Number.isInteger(p.port) && p.port > 0 && p.port < 65536 && (p.protocol === 'tcp' || (udp && p.protocol === 'udp'))).slice(0, 8);
+    if (!wanted.length) {
+      throw available.some((p) => p.protocol === 'udp')
+        ? new IngressError('Dieses Spiel braucht UDP – dafür „auch UDP“ einschalten.', 'udp_required')
+        : new IngressError('Dieser Server hat keinen Port, der freigegeben werden darf.', 'no_port');
+    }
     const existing = this.find(nodeId, serverId);
-    if (existing) return existing;
-    const wanted = [...new Set(targets)].filter((p) => Number.isInteger(p) && p > 0 && p < 65536).slice(0, 8);
-    if (!wanted.length) throw new IngressError('Dieser Server nennt keinen Port.', 'no_port');
+    if (existing && wanted.length === existing.ports.length && wanted.every((w) => existing.ports.some((p) => p.target === w.port && p.protocol === w.protocol))) return existing;
+    if (existing) this.disable(nodeId, serverId);
     const taken = this.o.localPorts();
     for (const f of this.list()) for (const p of f.ports) taken.add(p.public);
     const { from, to } = this.o.range();
     const ports: ForwardPort[] = [];
-    for (const target of wanted) {
-      // Am liebsten dieselbe Nummer wie auf dem Zusatzrechner: manche Spiele melden sie selbst an die Spielerliste
-      const candidates = [target, ...Array.from({ length: to - from + 1 }, (_, i) => from + i)];
-      let chosen: number | undefined;
-      for (const p of candidates) {
-        if (p < from || p > to || taken.has(p) || !(await bindable(p))) continue;
-        chosen = p;
-        break;
+    const chosenFor = new Map<number, number>();
+    for (const w of wanted) {
+      // TCP und UDP desselben Zielports bleiben auch oeffentlich auf derselben Nummer
+      let chosen = chosenFor.get(w.port);
+      if (chosen === undefined) {
+        // Am liebsten dieselbe Nummer wie auf dem Zusatzrechner: manche Spiele melden sie selbst an die Spielerliste
+        for (const p of [w.port, ...Array.from({ length: to - from + 1 }, (_, i) => from + i)]) {
+          if (p < from || p > to || taken.has(p) || reservedPorts.has(p) || !(await bindable(p))) continue;
+          chosen = p;
+          break;
+        }
+        if (chosen === undefined) throw new IngressError(`Kein freier Port im Bereich ${from}-${to}.`, 'no_free_port');
+        chosenFor.set(w.port, chosen);
+        taken.add(chosen);
       }
-      if (chosen === undefined) throw new IngressError(`Kein freier Port im Bereich ${from}-${to}.`, 'no_free_port');
-      taken.add(chosen);
-      ports.push({ public: chosen, target });
+      ports.push({ public: chosen, target: w.port, protocol: w.protocol });
     }
     const forward = { nodeId, serverId, ports };
-    await this.listen(forward);
+    try {
+      await this.listen(forward);
+    } catch (err) {
+      for (const p of ports) reservedPorts.delete(p.public);
+      throw new IngressError(`Port ließ sich nicht öffnen: ${(err as Error).message}`);
+    }
     this.save([...this.list(), forward]);
-    this.o.registry.audit('cluster.forward_open', serverId, 'core', { nodeId, ports: ports.map((p) => p.public) });
+    this.o.registry.audit('cluster.forward_open', serverId, 'core', { nodeId, ports: ports.map((p) => `${p.public}/${p.protocol}`) });
     return forward;
   }
 
   disable(nodeId: string, serverId: string): void {
-    if (!this.find(nodeId, serverId)) return;
+    const found = this.find(nodeId, serverId);
+    if (!found) return;
     this.unlisten(PlayerIngress.key({ nodeId, serverId }));
+    for (const p of found.ports) reservedPorts.delete(p.public);
     this.save(this.list().filter((f) => !(f.nodeId === nodeId && f.serverId === serverId)));
     this.o.registry.audit('cluster.forward_close', serverId, 'core', { nodeId });
   }
@@ -133,6 +154,9 @@ export class PlayerIngress {
 
   /** Bittet den Knoten, sich fuer einen Spieler zu melden. */
   private dial(f: Forward, port: number, protocol: RelayProtocol): Promise<WebSocket> {
+    let dialing = 0;
+    for (const waiting of this.pending.values()) if (waiting.nodeId === f.nodeId) dialing++;
+    if (dialing >= this.o.maxDialing) return Promise.reject(new IngressError('Zu viele Verbindungsversuche zugleich.'));
     const ticket = crypto.randomBytes(24).toString('base64url');
     return new Promise<WebSocket>((resolve, reject) => {
       const fail = (message: string): void => {
@@ -146,6 +170,7 @@ export class PlayerIngress {
         nodeId: f.nodeId,
         accept: (ws) => {
           clearTimeout(timer);
+          keepAlive(ws);
           resolve(ws);
         },
       });
@@ -165,13 +190,10 @@ export class PlayerIngress {
 
   private async listen(f: Forward): Promise<void> {
     const open: Listener[] = [];
+    // Zuerst reservieren: scheitert das Oeffnen nach einem Neustart, darf der Port trotzdem nicht neu vergeben werden
+    for (const p of f.ports) reservedPorts.add(p.public);
     try {
-      for (const p of f.ports) {
-        open.push(await this.tcp(f, p));
-        open.push(await this.udp(f, p));
-        reservedPorts.add(p.public);
-        open.push({ close: () => reservedPorts.delete(p.public) });
-      }
+      for (const p of f.ports) open.push(p.protocol === 'tcp' ? await this.tcp(f, p) : await this.udp(f, p));
     } catch (err) {
       for (const l of open) l.close();
       throw err;
@@ -206,13 +228,18 @@ export class PlayerIngress {
       player.setNoDelay(true);
       player.pause();
       let ws: WebSocket | null = null;
-      player.on('error', () => player.destroy());
+      const linger = (): void => void setTimeout(() => player.destroy(), DRAIN_MS).unref();
+      player.on('error', () => {
+        player.destroy();
+        ws?.terminate();
+      });
       player.on('close', () => {
         sockets.delete(player);
         const left = (sources.get(source) ?? 1) - 1;
         if (left > 0) sources.set(source, left);
         else sources.delete(source);
-        ws?.terminate();
+        const socket = ws;
+        if (socket) setTimeout(() => socket.terminate(), DRAIN_MS).unref();
       });
       this.dial(f, p.target, 'tcp').then(
         (socket) => {
@@ -220,7 +247,7 @@ export class PlayerIngress {
           ws = socket;
           const tunnel = createWebSocketStream(socket);
           tunnel.on('error', () => player.destroy());
-          socket.on('close', () => player.destroy());
+          socket.on('close', linger);
           player.pipe(tunnel).pipe(player);
         },
         () => player.destroy(),
@@ -246,6 +273,7 @@ export class PlayerIngress {
     const server = dgram.createSocket('udp4');
     const sessions = new Map<string, Session>();
     const allowed = this.limiter();
+    let closed = false;
     const drop = (key: string): void => {
       const s = sessions.get(key);
       if (!s) return;
@@ -275,6 +303,7 @@ export class PlayerIngress {
             ws.on('error', () => drop(key));
             ws.on('close', () => drop(key));
             ws.on('message', (data: Buffer) => {
+              if (closed || sessions.get(key) !== session) return;
               touch(key, session);
               server.send(data, from.port, from.address);
             });
@@ -295,6 +324,7 @@ export class PlayerIngress {
         server.on('error', () => {});
         resolve({
           close: () => {
+            closed = true;
             for (const key of [...sessions.keys()]) drop(key);
             server.close();
           },

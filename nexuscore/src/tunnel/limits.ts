@@ -1,3 +1,4 @@
+import { publicPorts } from './public-ports.js';
 import type { HostDriver } from '../drivers/interface.js';
 import type { LoadedEgg } from '../eggs/loader.js';
 import { initialValue, isUserVariable, validateVariables } from '../eggs/rules.js';
@@ -168,7 +169,7 @@ export class NodeLimits {
     const { ticket, serverId, port, protocol } = body ?? {};
     if (typeof ticket !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(ticket) || typeof serverId !== 'string' || (protocol !== 'tcp' && protocol !== 'udp')) return refuse('Ungültige Anfrage.', 'invalid_request', 400);
     if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
-    if (!this.o.registry.get(serverId)!.ports.some((p) => p.hostPort === port)) return refuse('Dieser Port gehört nicht zum Server.', 'invalid_port');
+    if (!publicPorts(this.o.registry.get(serverId)!.ports).some((p) => p.port === port && p.protocol === protocol)) return refuse('Dieser Port wird nicht freigegeben.', 'invalid_port');
     if (!this.o.relay) return refuse('Spielerverkehr ist hier nicht möglich.', 'relay_unavailable');
     try {
       await this.o.relay({ ticket, port: port as number, protocol });

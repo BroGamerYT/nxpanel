@@ -258,6 +258,9 @@ describe('Grenzen des Knotens', () => {
     const serverId = made.body.server!.id;
     // Die "Spiel"-Gegenstelle auf dem Knoten: antwortet auf TCP und UDP mit dem, was kommt
     const port = nodeRegistry.get(serverId)!.ports[0]!.hostPort;
+    // Zusaetzlich UDP-Abfrage und RCON: nur das Spiel darf nach aussen
+    const config = nodeRegistry.get(serverId)!;
+    await nodeRegistry.update({ ...config, ports: [{ name: 'game', hostPort: port, protocol: 'tcp' }, { name: 'query', hostPort: port, protocol: 'udp' }, { name: 'rcon', hostPort: port + 50, protocol: 'tcp' }] });
     const tcp = net.createServer((c) => c.pipe(c));
     await new Promise<void>((r) => tcp.listen(port, '127.0.0.1', r));
     const udp = dgram.createSocket('udp4');
@@ -266,8 +269,11 @@ describe('Grenzen des Knotens', () => {
 
     const hosts = (await master.inject({ url: '/api/v1/admin/hosts', headers: ADMIN })).json().hosts as Array<{ id: string; type: string }>;
     const hostId = hosts.find((h) => h.type === 'tunnel')!.id;
-    const forward = (enabled: boolean) => master.inject({ method: 'POST', url: `/api/v1/admin/hosts/${hostId}/servers/${serverId}/forward`, headers: ADMIN, payload: { enabled } });
+    const forward = (enabled: boolean, udp = true) => master.inject({ method: 'POST', url: `/api/v1/admin/hosts/${hostId}/servers/${serverId}/forward`, headers: ADMIN, payload: { enabled, udp } });
+    const tcpOnly = await forward(true, false);
+    expect((tcpOnly.json() as { udp: boolean; public: number[] }).udp).toBe(false);
     const opened = await forward(true);
+    expect((opened.json() as { public: number[] }).public).toHaveLength(1); // RCON bleibt zu
     expect(opened.statusCode, opened.body).toBe(200);
     const publicPort = (opened.json() as { public: number[] }).public[0]!;
     expect(publicPort).not.toBe(port); // Knoten und Master laufen hier auf demselben Rechner
@@ -299,6 +305,7 @@ describe('Grenzen des Knotens', () => {
       player.send('hallo', publicPort, '127.0.0.1');
     });
     expect(answer).toBe('hallo');
+    expect((await send('POST', '/core/v1/relay', { ticket: 'y'.repeat(32), serverId, port: port + 50, protocol: 'tcp' })).status).toBe(409);
 
     // Fremder Port oder fremder Server: der Knoten baut nichts auf
     const ticket = 'x'.repeat(32);
