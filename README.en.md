@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/brogameryt/nxpanel/releases"><img src="https://img.shields.io/badge/version-v0.26.2--alpha-F2A93B?style=for-the-badge&logo=git&logoColor=black" alt="Version"></a>
+  <a href="https://github.com/brogameryt/nxpanel/releases"><img src="https://img.shields.io/github/v/release/BroGamerYT/nxpanel?style=for-the-badge&label=NexusCore&color=F2A93B" alt="Version"></a>
   <img src="https://img.shields.io/badge/status-In%20Development%20(Alpha)-E5484D?style=for-the-badge" alt="Status">
   <a href="https://ko-fi.com/brogameryt" target="_blank"><img src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-fi"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-3CCB8C?style=for-the-badge" alt="License"></a>
@@ -35,7 +35,7 @@
 | 📜 **Changelog** | Complete history of all releases and changes | [CHANGELOG.en.md](CHANGELOG.en.md) |
 | 📋 **Roadmap & Tasks** | Open tasks, milestones, and criteria for v1.0 | [docs/TODO.md](docs/TODO.md) |
 | 📐 **Architecture** | Technical structure, host layer & NexusCore | [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) |
-| 🎮 **Egg Catalog** | 263 analyzed game templates & 25 built-in eggs | [docs/EGG-KATALOG.md](docs/EGG-KATALOG.md) |
+| 🎮 **Egg Catalog** | 263 analyzed game templates & more than 40 bundled eggs | [docs/EGG-KATALOG.md](docs/EGG-KATALOG.md) |
 | 🧪 **Test Reports** | Automated installation and startup test results | [docs/GAME-INSTALL-TESTS.md](docs/GAME-INSTALL-TESTS.md) |
 | 🌍 **Localization** | Supported languages & guide to contribute | [#localization](#-languages--translations-localization) |
 | ☕ **Support Project** | Support development and server hardware | [👉 Ko-fi / brogameryt](https://ko-fi.com/brogameryt) |
@@ -59,7 +59,39 @@ NexusPanel is a modern, lightweight game server management platform built on OCI
 
 ## 🚀 Installation & Quickstart
 
-### 1. Linux Server or VM (Recommended)
+### NexusCore (recommended)
+
+**Linux** (Debian 12 or Ubuntu 22.04+, as root or with sudo), one line:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
+```
+
+The script installs Docker and Node.js if needed, asks about network access, ports and domain (prompts are in German), verifies the release checksum and prints the address and first password. Running it again updates. As root without `sudo`, use `| bash`.
+
+**Windows:** download `NexusCore-Setup.msi` from the [releases](https://github.com/BroGamerYT/nxpanel/releases) and run it.
+
+### Console commands (Linux)
+
+```bash
+sudo nexuscore version                      # version and whether an update exists
+sudo nexuscore update                       # update the Core
+sudo nexuscore servers                      # all game servers with status
+sudo nexuscore start <server>               # also: stop, restart, kill
+sudo nexuscore update <server>              # update the game (with backup)
+sudo nexuscore delete <server>              # asks for the name; stop it first
+sudo nexuscore reset-password [user]        # new password, --2fa-aus disables 2FA
+sudo nexuscore backups                      # Core backups
+sudo nexuscore restore latest               # restore (first: sudo systemctl stop nexuscore)
+```
+
+`<server>` is the name or ID shown by `nexuscore servers`. On Windows, run `nexuscore.exe version`, `reset-password`, `backups` or `restore` from an administrator prompt **inside the install folder** (`cd "C:\Program Files\NexusCore"`); updates and game servers are handled in the admin hub.
+
+### Legacy NexusPanel
+
+The following steps install the previous panel, which the Core is replacing.
+
+### 1. Linux Server or VM
 
 Requirements: Debian 12 (Bookworm) or Ubuntu 22.04+, Docker Engine 26+.
 

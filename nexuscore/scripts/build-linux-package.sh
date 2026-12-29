@@ -69,6 +69,7 @@ NexusCore $VERSION fuer Linux (Debian 12 / Ubuntu 22.04 oder neuer, Docker und N
 
 Probelauf ohne Aenderungen:  bash nexuscore/deploy/linux/install-core.sh --dry-run
 Danach: Erstes Passwort der Weboberflaeche in /var/lib/nexuscore/ERSTES-PASSWORT.txt
+Konsolenbefehle: sudo nexuscore (ohne Angabe zeigt er die Liste)
 Mehr: nexuscore/docs/INSTALLATION.md
 EOF
 echo "$VERSION" > "$P/VERSION"

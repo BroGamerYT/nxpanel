@@ -1,16 +1,34 @@
 # NexusCore
 
-Der dezentrale Host-Daemon des Gameserver-Panels **NexusPanel**. Er läuft auf dem
-Rechner, auf dem die Gameserver laufen sollen, und steuert diese als Prozesse
-(Windows nativ) oder als Container (Docker/Podman).
+Gameserver-Verwaltung für Windows, Linux und macOS aus einer Codebasis: Weboberfläche, Benutzer und Rechte, Spielserver, Backups und Updates. Der Core löst das bisherige NexusPanel ab.
 
-Der Panel bringt die Kontrollebene, der Core bringt die Ausführungsebene: Der Core
-kennt keine Nutzer, keine Spieleinstanzen und keine Rechte – er kennt nur
-Instanzen, Prozesse und Ports.
+## Installieren
+
+**Linux** (Debian/Ubuntu):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
+```
+
+**Windows:** `NexusCore-Setup.msi` aus den [Releases](https://github.com/BroGamerYT/nxpanel/releases). Mehr dazu: [docs/INSTALLATION.md](docs/INSTALLATION.md).
+
+## Befehle in der Konsole (Linux)
+
+```bash
+sudo nexuscore version                      # Version und ob es ein Update gibt
+sudo nexuscore update                       # Core aktualisieren
+sudo nexuscore servers                      # alle Spielserver mit Status
+sudo nexuscore start <Server>               # auch: stop, restart, kill
+sudo nexuscore update <Server>              # Spiel aktualisieren (mit Sicherung)
+sudo nexuscore delete <Server>              # fragt nach dem Namen; vorher stoppen
+sudo nexuscore reset-password [Benutzer]    # neues Passwort, --2fa-aus schaltet 2FA ab
+sudo nexuscore backups                      # Sicherungen des Cores
+sudo nexuscore restore latest               # einspielen (vorher: sudo systemctl stop nexuscore)
+```
 
 ---
 
-## Schnellstart (Windows)
+## Aus dem Quellcode starten (Windows)
 
 ```powershell
 # 1. Abhängigkeiten + Build

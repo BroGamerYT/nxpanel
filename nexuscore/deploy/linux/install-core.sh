@@ -84,6 +84,8 @@ if [ "$DRY" = 1 ]; then echo "   (Probelauf) (cd $APP_DIR && npm ci --omit=dev)"
 run install -d -m 0755 "$APP_DIR/deploy"
 run install -m 0755 "$HERE/apply-update.sh" "$APP_DIR/deploy/apply-update.sh"
 run chown -R root:root "$APP_DIR"
+# Konsolenbefehl: sudo nexuscore reset-password [Benutzer] | backups | restore <Kennung>
+run install -m 0755 "$HERE/nexuscore-cli.sh" /usr/local/bin/nexuscore
 run install -d -m 0750 -o nexuscore -g nexuscore "$DATA_DIR/updates"
 
 # --- Einstellungen ---------------------------------------------------------------------------------------------

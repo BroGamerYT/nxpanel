@@ -24,7 +24,23 @@ wird und was die Firewall kann. Nichts sonst im Core hängt vom System ab (ein T
 curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/deploy/linux/get.sh | sudo bash
 ```
 
-Fragen lassen sich vorab beantworten: `NX_YES=1 NX_NETZ=1 NX_PORT=8443 NX_PORTS=25565-25664 NX_DOMAIN=...` (Details im Kopf von `deploy/linux/get.sh`). Ein zweiter Lauf aktualisiert und lässt die Einstellungen unverändert. **Noch nicht auf einem frischen Linux-System durchgespielt.**
+Fragen lassen sich vorab beantworten: `NX_YES=1 NX_NETZ=1 NX_PORT=8443 NX_PORTS=25565-25664 NX_DOMAIN=...` (Details im Kopf von `deploy/linux/get.sh`). Ein zweiter Lauf aktualisiert und lässt die Einstellungen unverändert. Auf einem frischen Debian 13 getestet: Installation, Dienst und Anmeldung (29.12.2026).
+
+## Befehle in der Konsole (Linux)
+
+```bash
+sudo nexuscore version                      # Version und ob es ein Update gibt
+sudo nexuscore update                       # Core aktualisieren
+sudo nexuscore servers                      # alle Spielserver mit Status
+sudo nexuscore start <Server>               # auch: stop, restart, kill
+sudo nexuscore update <Server>              # Spiel aktualisieren (mit Sicherung)
+sudo nexuscore delete <Server>              # fragt nach dem Namen; vorher stoppen
+sudo nexuscore reset-password [Benutzer]    # neues Passwort, --2fa-aus schaltet 2FA ab
+sudo nexuscore backups                      # Sicherungen des Cores
+sudo nexuscore restore latest               # einspielen (vorher: sudo systemctl stop nexuscore)
+```
+
+Die Befehle für Spielserver und Updates sprechen mit dem laufenden Core. `reset-password` wirkt ohne Neustart. Unter Windows geht das in einer Eingabeaufforderung als Administrator **im Installationsordner** (`cd "C:\Program Files\NexusCore"`): `nexuscore.exe version`, `reset-password`, `backups`, `restore`.
 
 ## Sichern und Reparieren
 

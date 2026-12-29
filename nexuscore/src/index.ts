@@ -212,6 +212,24 @@ async function main(): Promise<void> {
 const repairCommand = process.argv[2];
 if (repairCommand === 'backups' || repairCommand === 'restore') {
   void import('./cli-repair.js').then(async (m) => process.exit(await m.runRepairCli(repairCommand, process.argv[3])));
+} else if (['servers', 'start', 'stop', 'restart', 'kill', 'delete'].includes(repairCommand ?? '') || (repairCommand === 'update' && process.argv[3])) {
+  void import('./cli-servers.js').then(async (m) => process.exit(await m.runServerCli(repairCommand!, process.argv.slice(3))));
+} else if (repairCommand === 'version' || repairCommand === 'update') {
+  void import('./cli-update.js').then(async (m) => process.exit(await m.runUpdateCli(repairCommand)));
+} else if (repairCommand === 'reset-password') {
+  void import('./password-reset.js').then(async (m) => {
+    try {
+      const args = process.argv.slice(3);
+      const done = await m.requestPasswordReset(config.dataDir, args.find((a) => !a.startsWith('--')), config.adminUser, args.includes('--2fa-aus'));
+      console.log(`\nNeues Passwort fuer "${done.username}": ${done.password}\n`);
+      console.log('Laeuft der Core, gilt es in wenigen Sekunden, sonst ab dem naechsten Start.');
+      if (config.adminPassword) console.log('Achtung: NEXUSCORE_ADMIN_PASSWORD ist gesetzt und ueberschreibt es beim naechsten Start.');
+      process.exit(0);
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exit(1);
+    }
+  });
 } else main().catch((err) => {
   if (err instanceof RegistryCorruptError || err instanceof DatabaseCorruptError) {
     // Laut und eindeutig: hier geht es um die Liste aller Server.

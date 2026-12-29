@@ -2,6 +2,13 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.57] – 2026-12-29 – Konsolenbefehle
+
+### Neu
+- `sudo nexuscore reset-password [Benutzer] [--2fa-aus]` (Linux) bzw. `nexuscore.exe reset-password` (Windows) erzeugt ein neues Passwort; der laufende Core übernimmt es sofort, ohne Neustart.
+- `sudo nexuscore version` zeigt die Version und ob es ein Update gibt, `sudo nexuscore update` spielt es ein.
+- Spielserver von der Konsole: `sudo nexuscore servers`, `start`, `stop`, `restart`, `kill`, `update <Server>`, `delete <Server>`.
+
 ## [0.3.56] – 2026-12-28 – Linux in einer Zeile
 
 ### Neu

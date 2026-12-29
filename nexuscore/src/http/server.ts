@@ -18,6 +18,7 @@ import {
   SECURITY_HEADERS,
   CONTENT_SECURITY_POLICY,
   urlForLog,
+  revokeUserSessions,
 } from '../protocol/security.js';
 import type { EventBus } from '../protocol/events.js';
 import type { HostDriver } from '../drivers/interface.js';
@@ -54,6 +55,7 @@ import { serverExists } from './routes/actions.js';
 import { SecretStore } from '../store/secrets.js';
 import { CORE_VERSION } from '../version.js';
 import { LocalAccount } from '../store/account.js';
+import { applyPasswordReset } from '../password-reset.js';
 import { startSftp } from '../sftp/server.js';
 import type { FirewallManager } from '../system/firewall.js';
 import { MASTER_ACTOR, accessPolicyFor, authorize, classify } from './authz.js';
@@ -330,6 +332,21 @@ export async function createCoreServer(
         ? new InstallManager(registry, driver, bus, { runtimesDir: runtimesDirFor(registry.dir) })
         : null;
 
+  if (account) {
+    // Passwort-Ruecksetzen von der Konsole uebernehmen (siehe password-reset.ts)
+    const takeReset = (): Promise<void> =>
+      applyPasswordReset(account, registry.dir)
+        .then((done) => {
+          if (!done) return;
+          revokeUserSessions(done.id);
+          registry.audit('user.password_reset', null, 'standalone', { target: done.username, via: 'Konsole', twoFactorOff: done.disableTotp });
+        })
+        .catch((err: unknown) => logger.warn({ err }, 'Passwort-Ruecksetzen fehlgeschlagen'));
+    await takeReset();
+    const resetTimer = setInterval(() => void takeReset(), 2000);
+    resetTimer.unref();
+    server.addHook('onClose', async () => clearInterval(resetTimer));
+  }
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
     policy,
     ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),

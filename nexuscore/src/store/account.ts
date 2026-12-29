@@ -595,6 +595,19 @@ export class LocalAccount {
     return { password: pw, generated };
   }
 
+  /** Ruecksetzen von der Konsole (password-reset.ts): neuer Hash, Sperre aufgehoben, auf Wunsch ohne zweiten Faktor. */
+  async applyReset(id: string, passwordHash: string, disableTotp: boolean): Promise<void> {
+    const u = this.rec(id);
+    u.passwordHash = passwordHash;
+    u.suspended = false;
+    if (disableTotp) {
+      delete u.totp;
+      delete u.totpPending;
+      delete u.recovery;
+    }
+    await this.save();
+  }
+
   /** Schaltet den zweiten Faktor eines Benutzers ab (Support-Fall: Handy verloren). */
   async resetTotp(id: string): Promise<void> {
     const u = this.rec(id);
