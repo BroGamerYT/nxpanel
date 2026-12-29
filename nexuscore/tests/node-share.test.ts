@@ -12,7 +12,7 @@ function node() {
     canEnforce: () => false,
   });
   const inject = vi.fn(async () => ({ status: 200, body: '{}', headers: {} }));
-  const call = async (method: string, url: string) => (await limits.handle({ method, url, headers: {} } as never, inject as never)).status;
+  const call = async (method: string, url: string, body?: object) => (await limits.handle({ method, url, headers: {}, body: body ? JSON.stringify(body) : null } as never, inject as never)).status;
   return { limits, call, inject };
 }
 
@@ -29,6 +29,22 @@ describe('Eigene Server fuer den Hauptrechner freigeben', () => {
     expect(t.limits.usage().servers).toBe(0);
     t.limits.share('mein', false);
     expect(await t.call('POST', '/core/v1/servers/mein/stop')).toBe(404);
+  });
+
+  it('ohne Verwaltung darf der Hauptrechner Dateien, Backups und Einstellungen nur lesen', async () => {
+    const t = node();
+    t.limits.share('mein', true);
+    const at = '/core/v1/servers/mein/manage';
+    for (const sub of ['files?path=', 'files/content?path=a', 'backups', 'startup']) expect(await t.call('GET', `${at}/${sub}`), sub).toBe(200);
+    t.inject.mockClear();
+    const writes: Array<[string, string]> = [
+      ['PUT', 'files/content'], ['POST', 'files/directory'], ['POST', 'files/rename'], ['DELETE', 'files'], ['POST', 'backups'],
+      ['POST', 'backups/b1/restore'], ['DELETE', 'backups/b1'], ['PATCH', 'startup'], ['PATCH', 'general'], ['PATCH', 'resources'],
+    ];
+    for (const [method, sub] of writes) expect(await t.call(method, `${at}/${sub}`, { path: 'a' }), `${method} ${sub}`).toBe(409);
+    const upload = await t.limits.handle({ method: 'POST', url: '/core/v1/transfer', headers: {}, body: JSON.stringify({ ticket: 'x'.repeat(32), serverId: 'mein', kind: 'upload', filename: 'a' }) } as never, t.inject as never);
+    expect(upload.body).toContain('manage_off');
+    expect(t.inject).not.toHaveBeenCalled();
   });
 
   it('die Freigabe selbst geht nicht ueber den Tunnel; Verlassen nimmt sie zurueck', () => {

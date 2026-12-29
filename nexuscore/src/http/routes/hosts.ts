@@ -196,8 +196,8 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
           // Sitzung lebt lange: gesperrt, abgemeldet oder per Not-Aus ausgeloggt beendet die Konsole sofort,
           // nicht erst beim naechsten Ereignis (wie bei der lokalen Konsole in live.ts).
           if (!connectionStillValid(req)) {
-            close();
-            return bye(1008, 'Sitzung beendet');
+            bye(1008, 'Sitzung beendet');
+            return close();
           }
           rest += data.toString('utf8');
           const lines = rest.split('\n');
@@ -219,14 +219,14 @@ export function registerHostRoutes(server: FastifyInstance, deps: { registry: Se
     // Auch ohne Ausgabe vom Server regelmaessig pruefen, ob die Sitzung noch gilt (z. B. still gesperrter Server).
     const check = setInterval(() => {
       if (!connectionStillValid(req)) {
-        close();
         bye(1008, 'Sitzung beendet');
+        close();
       }
     }, 5000);
     socket.on('message', (raw) => {
       if (!connectionStillValid(req)) {
-        close();
-        return bye(1008, 'Sitzung beendet');
+        bye(1008, 'Sitzung beendet');
+        return close();
       }
       let msg: { type?: unknown; data?: unknown };
       try {

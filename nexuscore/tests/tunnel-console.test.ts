@@ -66,8 +66,8 @@ afterAll(async () => {
   await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
 });
 
-const open = (id: string, serverId: string, auth = true) => {
-  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/v1/admin/hosts/${id}/servers/${serverId}/console`, auth ? { headers: AUTH } : {});
+const open = (id: string, serverId: string, auth = true, headers = AUTH) => {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/v1/admin/hosts/${id}/servers/${serverId}/console`, auth ? { headers } : {});
   const msgs: Array<Record<string, unknown>> = [];
   ws.on('message', (d) => msgs.push(JSON.parse(String(d))));
   const closed = new Promise<number>((r) => { ws.on('close', (c) => r(c)); ws.on('unexpected-response', (_q, res) => r(res.statusCode ?? 0)); ws.on('error', () => {}); });
@@ -110,6 +110,32 @@ describe('Live-Konsole ueber den Tunnel', () => {
     await bad.opened;
     expect(await bad.closed).toBe(1008);
   });
+
+  it('Abmeldung beendet eine offene Konsole: kein Befehl und keine Ausgabe mehr', async () => {
+    const { createSessionToken, revokeSessionToken } = await import('../src/protocol/security.js');
+    const me = (await master.inject({ url: '/api/v1/admin/users', headers: AUTH })).json().users[0] as { id: string };
+    const session = async () => {
+      const token = createSessionToken({ userId: me.id });
+      const c = open(hostId, 'mc-1', true, { authorization: `Bearer ${token}` });
+      await c.opened;
+      await until(() => c.msgs.some((m) => m.type === 'log'));
+      return { c, token };
+    };
+    const [typing, reading, idle] = [await session(), await session(), await session()];
+    const before = commands.length;
+    revokeSessionToken(typing.token);
+    typing.c.ws.send(JSON.stringify({ type: 'command', data: 'stop' }));
+    expect(await typing.c.closed).toBe(1008);
+    expect(commands.length).toBe(before);
+
+    revokeSessionToken(reading.token);
+    nodeBus.emit({ type: 'console', serverId: 'mc-1', line: 'geheim', stream: 'stdout', ts: new Date().toISOString() });
+    expect(await reading.c.closed).toBe(1008);
+    expect(JSON.stringify(reading.c.msgs)).not.toContain('geheim');
+
+    revokeSessionToken(idle.token);
+    expect(await Promise.race([idle.c.closed, sleep(7000).then(() => -1)])).toBe(1008);
+  }, 15_000);
 
   it('Tunnel reisst: die Konsole wird mit Grund beendet', async () => {
     const c = open(hostId, 'mc-1');

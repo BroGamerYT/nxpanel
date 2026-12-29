@@ -78,6 +78,23 @@ describe('Telemetrie', () => {
     expect(r.allow('neu', t + 3_700_000)).toBe(true);
   });
 
+  it('Empfaenger: Cloudflare-Kopfzeilen zaehlen nur hinter einem Proxy im eigenen Netz', async () => {
+    const land = async (peer: string): Promise<string> => {
+      registry.deleteSetting('telemetry.received');
+      const r = new Receiver(registry);
+      await r.listen(0, '127.0.0.1');
+      const http = (r as unknown as { server: import('node:http').Server }).server;
+      http.prependListener('request', (req) => Object.defineProperty(req.socket, 'remoteAddress', { value: peer }));
+      const { port } = http.address() as { port: number };
+      const res = await fetch(`http://127.0.0.1:${port}/v1`, { method: 'POST', headers: { 'cf-ipcountry': 'DE' }, body: JSON.stringify(await make().preview()) });
+      expect(res.status).toBe(204);
+      r.close();
+      return Object.keys(r.summary().groups['country']!)[0]!;
+    };
+    expect(await land('192.168.1.2')).toBe('DE');
+    expect(await land('203.0.113.7')).toBe('??');
+  });
+
   it('Empfaenger-Port nimmt nur POST /v1 an', async () => {
     const r = new Receiver(registry);
     await r.listen(0, '127.0.0.1');

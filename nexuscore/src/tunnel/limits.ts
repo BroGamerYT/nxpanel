@@ -280,8 +280,8 @@ export class NodeLimits {
   private mayManage(serverId: string, write: boolean): Response | null {
     if (!this.visible(serverId)) return refuse('Server nicht gefunden', 'not_found', 404);
     if (this.get().allowManage === true) return null;
-    // Ohne eingeschaltete Verwaltung erlaubt die Freigabe eines eigenen Servers nur das Lesen (Dateien ansehen,
-    // Backups auflisten) - Schreiben, Loeschen und Wiederherstellen bleibt an "nexuscore freigabe --verwaltung an" gebunden.
+    // Ohne eingeschaltete Verwaltung erlaubt die Freigabe eines eigenen Servers nur das Lesen (Dateien, Backups,
+    // Startvariablen, auch zum Herunterladen) - Schreiben, Loeschen und Wiederherstellen bleibt an "nexuscore freigabe --verwaltung an" gebunden.
     if (!write && this.shared(serverId)) return null;
     return refuse('Die Verwaltung ist auf diesem Zusatzrechner nicht freigegeben (dort: nexuscore freigabe --verwaltung an).', 'manage_off');
   }

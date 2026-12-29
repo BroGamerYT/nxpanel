@@ -26,6 +26,7 @@ interface Ctx {
   files: Record<string, string>;
   failures: string[];
   sleepHook: { fn: (() => void) | null };
+  closed: string[];
 }
 
 const open: Ctx[] = [];
@@ -53,12 +54,14 @@ async function setup(opts: { settleMs?: number; cases?: Array<{ id: string; name
   };
   const installs = opts.installs === false ? null : new InstallManager(registry, driver, bus, { runtimesDir: path.join(dir, 'runtimes'), steamRunner: runner, steamExe: 'C:/fake/steamcmd.exe' });
   let nextPort = 26000;
+  const closed: string[] = [];
   const tester = new GameTester({
     registry,
     driver,
     bus,
     installs,
     power: createPowerOps({ registry, driver }),
+    firewall: { closeServer: async (id) => closed.push(id) },
     eggs: loadEggs,
     variablesFor: async () => ({ variables: { SERVER_NAME: 'Test', SERVER_SLOTS: '16', MAX_PLAYERS: '8' }, propertiesTemplate: {} }),
     portsFor: async (_raw, first) => ['game', 'query', 'steam', 'rcon'].map((name, i) => ({ name, hostPort: first + i * 100, protocol: 'udp' as const })),
@@ -71,7 +74,7 @@ async function setup(opts: { settleMs?: number; cases?: Array<{ id: string; name
     pollMs: 50,
     settleMs: opts.settleMs ?? 200,
   });
-  const ctx = { dir, registry, driver, tester, files, failures, sleepHook };
+  const ctx = { dir, registry, driver, tester, files, failures, sleepHook, closed };
   open.push(ctx);
   return ctx;
 }
@@ -106,7 +109,8 @@ describe('Spiele-Testlauf', () => {
     expect(r.jsonReport.results[0].runtimeDurationSec).toBeGreaterThanOrEqual(0);
     expect(r.markdownReport).toContain('| Palworld | OK |');
     expect(r.logTail).toContain('Palworld: SUCCESS');
-    // Aufgeräumt: kein Testserver, kein Ordner
+    // Aufgeräumt: kein Testserver, kein Ordner, keine Firewall-Freigabe
+    expect(c.closed.some((id) => id.startsWith('selftest-'))).toBe(true);
     expect(c.registry.list().filter((s) => s.id.startsWith('selftest-'))).toEqual([]);
     expect(await fs.readdir(path.join(c.dir, 'servers'))).toEqual([]);
     for (const f of ['game-install-results.json', 'game-install-results.md', 'test-games.log', 'state.json']) {
