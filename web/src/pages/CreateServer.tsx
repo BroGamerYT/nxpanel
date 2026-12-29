@@ -35,7 +35,7 @@ export function CreateServer() {
   const mcEgg = eggs.data?.eggs.find((e) => e.name === 'Minecraft Java') ?? eggs.data?.eggs.find((e) => e.name === 'Minecraft Paper');
 
   return (
-    <div className="max-w-3xl">
+    <div className="w-full max-w-7xl mx-auto">
       <h1 className="text-2xl font-semibold tracking-tight mb-1">{t('servers.create')}</h1>
       <ol className="flex gap-6 text-sm mb-8 mt-4" aria-label={t('create.progress')}>
         {STEPS.map((s, i) => (

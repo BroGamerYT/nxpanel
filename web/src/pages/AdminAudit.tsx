@@ -366,7 +366,7 @@ export function AdminAudit() {
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full max-w-7xl mx-auto space-y-6">
       <Link
         to="/admin"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors"

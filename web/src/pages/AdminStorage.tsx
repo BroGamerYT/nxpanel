@@ -128,7 +128,7 @@ export function AdminStorage() {
   const targets = list.data?.targets ?? [];
 
   return (
-    <div className="space-y-5">
+    <div className="w-full max-w-7xl mx-auto space-y-5">
       <Link to="/admin" className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors">
         <ChevronLeft className="size-4" />
         Zurück zum Admin-Hub

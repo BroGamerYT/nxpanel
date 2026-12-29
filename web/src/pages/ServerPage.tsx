@@ -183,7 +183,7 @@ function Loaded({ detail }: { detail: ServerDetail }) {
   }
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="w-full max-w-7xl mx-auto space-y-5">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-dim hover:text-ink"><ChevronLeft className="size-4" /> {t('server.back')}</Link>
 
       {/* Kopf: die LED-Leiste zeigt den Zustand ueber die ganze Breite - auch aus dem Augenwinkel erkennbar */}

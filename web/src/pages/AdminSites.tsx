@@ -43,7 +43,7 @@ export function AdminSites() {
   });
 
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="w-full max-w-7xl mx-auto space-y-8">
       <Link to="/admin" className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors">
         <ChevronLeft className="size-4" />
         {t('sites.back')}

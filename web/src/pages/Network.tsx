@@ -22,7 +22,7 @@ export function Network() {
   const { has } = useFeatures();
 
   return (
-    <div className="max-w-5xl space-y-10">
+    <div className="w-full max-w-7xl mx-auto space-y-10">
       <Link
         to="/admin"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors"

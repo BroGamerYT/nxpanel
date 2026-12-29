@@ -108,7 +108,7 @@ export function AdminHostLogs() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full max-w-7xl mx-auto space-y-4">
       <Link
         to="/admin"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors"

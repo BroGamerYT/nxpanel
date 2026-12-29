@@ -5,6 +5,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 ## [0.3.62] - 2026-12-29
 
 ### Neu
+- Alle Unterseiten haben dieselbe Breite und sind zentriert.
 - Not-Aus im Admin-Bereich: per Haken Zugriff von außen sperren, andere Sitzungen abmelden, Zusatzrechner trennen, Server stoppen. Vom Rechner selbst bleibt der Core erreichbar; `nexuscore notaus aus` hebt ihn auf.
 
 ## [0.3.61] – 2026-12-29 – Zusatzrechner vom Hauptrechner aus aktualisieren

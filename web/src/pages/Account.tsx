@@ -371,7 +371,7 @@ export function Account() {
   };
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full max-w-7xl mx-auto space-y-6">
       {/* Profil-Kopfbereich */}
       <div className="p-6 rounded-2xl border border-seam bg-rack shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="flex items-center gap-4">

@@ -30,7 +30,7 @@ export function AdminFiles() {
   const active = list.find((r) => r.id === rootId) ?? list.find((r) => r.available);
 
   return (
-    <div className="space-y-5">
+    <div className="w-full max-w-7xl mx-auto space-y-5">
       <Link
         to="/admin"
         className="inline-flex items-center gap-1.5 text-xs font-medium text-dim hover:text-amber transition-colors"

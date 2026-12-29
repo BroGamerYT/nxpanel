@@ -124,7 +124,7 @@ export function About() {
   ];
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="w-full max-w-7xl mx-auto space-y-6">
       {/* Header mit NexusPanel Branding */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-seam pb-4">
         <div className="flex items-center gap-3.5">
