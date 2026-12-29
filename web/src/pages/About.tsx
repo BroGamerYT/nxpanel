@@ -50,7 +50,7 @@ function Text({ s }: { s: string }) {
   );
 }
 
-type TabKey = 'doku' | 'hilfe' | 'neu' | 'devlog' | 'geplant' | 'system';
+type TabKey = 'faq' | 'doku' | 'hilfe' | 'neu' | 'devlog' | 'geplant' | 'system';
 
 function fmtDate(iso: string | null) {
   if (!iso) return null;
@@ -116,7 +116,8 @@ export function About() {
 
   const TABS: Array<{ id: TabKey; label: string; icon: typeof HelpCircle; badge?: string | number }> = [
     { id: 'doku', label: 'Dokumentation (.md)', icon: FileText, badge: data.docs?.length },
-    { id: 'hilfe', label: 'Hilfe & FAQ', icon: BookOpen },
+    { id: 'hilfe', label: 'Hilfe', icon: BookOpen },
+    { id: 'faq', label: 'FAQ', icon: HelpCircle },
     { id: 'neu', label: t('about.tabNew'), icon: Sparkles },
     { id: 'devlog', label: 'Entwickler-Log', icon: GitCommit, badge: data.devlog?.length },
     { id: 'geplant', label: t('about.tabPlanned'), icon: Clock, badge: openCount },
@@ -221,10 +222,11 @@ export function About() {
         </div>
       )}
 
+      {tab === 'faq' && <Faq />}
+
       {/* TAB 1: HILFE & ANLEITUNGEN */}
       {tab === 'hilfe' && (
         <div className="space-y-8 animate-in fade-in duration-150">
-          <Faq />
           {/* Quick-Cards: Status & Symbole */}
           <section className="space-y-3">
             <h2 className="text-base font-semibold text-ink flex items-center gap-2">

@@ -9,6 +9,7 @@ Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, we
 - Alle Unterseiten haben dieselbe Breite und sind zentriert.
 - Admin-Hub in Unterreiter geteilt (Bereiche, Sicherheit, Updates & Sicherung).
 - Kacheln von Servern auf Zusatzrechnern: Klick auf Bild oder Name öffnet Verwaltung und Konsole.
+- FAQ als eigener Reiter unter „Hilfe & Doku“, mit Suche und Kategorien.
 - Akzentfarbe je Benutzer im Profil; Standard je nach System (Windows blau, Linux gelb, macOS weiß). Die Farbwahl am System-Zeichen entfällt.
 
 ### Sicherheit
