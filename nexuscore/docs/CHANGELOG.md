@@ -2,6 +2,12 @@
 
 Neueste Version oben. Nummerierung wie beim Panel: `0.MINOR.PATCH`, 1.0 erst, wenn der Besitzer den Core für fertig erklärt.
 
+## [0.3.63] - 2026-12-29
+
+### Neu
+- Telemetrie, standardmäßig aus: ein Administrator schaltet sie im Admin-Hub ein und sieht dort genau, was gesendet wird.
+- Empfänger für den Betreiber der Software (NEXUSCORE_TELEMETRY_PORT) mit Auswertung und Export als Markdown mit Diagrammen.
+
 ## [0.3.62] - 2026-12-29
 
 ### Neu

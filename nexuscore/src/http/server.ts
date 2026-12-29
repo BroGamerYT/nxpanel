@@ -62,6 +62,9 @@ import { restrictDataDir, runsAsSystem } from '../platform/restrict-file.js';
 import { Panic } from './panic.js';
 import { registerPanicRoutes } from './routes/panic.js';
 import { registerLockoutRoutes } from './routes/lockouts.js';
+import { registerTelemetryRoutes } from './routes/telemetry.js';
+import { Telemetry } from '../telemetry/client.js';
+import { Receiver } from '../telemetry/receiver.js';
 import { LocalAccount } from '../store/account.js';
 import { applyPasswordReset } from '../password-reset.js';
 import { startSftp } from '../sftp/server.js';
@@ -435,6 +438,20 @@ export async function createCoreServer(
     stopServers: () => stopAll(),
   });
   if (account) registerLockoutRoutes(server, { account, guard: peerGuard, registry });
+  const telemetry = new Telemetry({
+    registry,
+    runtime: config.runtime,
+    url: config.telemetryUrl,
+    running: async () => (await driver.listServers()).filter((s) => s.status === 'running').map((s) => s.id),
+  });
+  const receiver = config.telemetryPort ? new Receiver(registry) : null;
+  if (receiver) await receiver.listen(config.telemetryPort, config.host).catch((err) => logger.warn({ err }, 'Telemetrie-Empfaenger startet nicht'));
+  telemetry.start();
+  server.addHook('onClose', async () => {
+    telemetry.stop();
+    receiver?.close();
+  });
+  registerTelemetryRoutes(server, { telemetry, receiver, url: config.telemetryUrl, registry });
   registerApiV1Routes(server, driver, bus, registry, account, installs, {
     onStopAll: (fn) => {
       stopAll = fn;

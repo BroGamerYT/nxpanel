@@ -48,6 +48,8 @@ const schema = z
     NEXUSCORE_UPDATE_REPO: z.string().regex(/^[\w.-]+\/[\w.-]+$/, 'NEXUSCORE_UPDATE_REPO muss Besitzer/Name sein').default('BroGamerYT/nxpanel'),
     /** false: der Core fragt nie bei GitHub nach neuen Versionen. */
     NEXUSCORE_UPDATE_CHECK: envBool(true),
+    NEXUSCORE_TELEMETRY_URL: z.string().default('https://telemetrie.brogameryt.de/v1'),
+    NEXUSCORE_TELEMETRY_PORT: z.coerce.number().int().min(0).max(65535).default(0),
     NEXUSCORE_SFTP_PORT: z.coerce.number().int().min(1).max(65535).default(2022),
     NEXUSCORE_SFTP_HOST: z.string().default(''),
     NEXUSCORE_SECRET_KEY: z.string().default(''),
@@ -126,6 +128,10 @@ export const config = {
   serverRoot: env.NEXUSCORE_SERVER_ROOT.trim(),
   updateRepo: env.NEXUSCORE_UPDATE_REPO,
   updateCheck: env.NEXUSCORE_UPDATE_CHECK,
+  /** Wohin die Telemetrie geht, wenn ein Administrator sie einschaltet (leer = nie senden). */
+  telemetryUrl: env.NEXUSCORE_TELEMETRY_URL.trim(),
+  /** Nur beim Besitzer der Software: Port des Empfaengers (0 = aus). */
+  telemetryPort: env.NEXUSCORE_TELEMETRY_PORT,
   /** Groesste Datei, die der Dateimanager hochladen darf (MB). */
   maxUploadMb: env.NEXUSCORE_MAX_UPLOAD_MB,
   /** Bereich, aus dem der Core Spielports vergibt. */

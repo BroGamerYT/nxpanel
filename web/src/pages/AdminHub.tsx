@@ -28,6 +28,7 @@ import { CoreUpdateCard } from '../components/CoreUpdateCard';
 import { CoreBackupCard } from '../components/CoreBackupCard';
 import { LockoutsCard } from '../components/LockoutsCard';
 import { PanicCard } from '../components/PanicCard';
+import { TelemetryCard } from '../components/TelemetryCard';
 
 interface AdminOverviewData {
   version: string;
@@ -55,12 +56,14 @@ export function AdminHub() {
   });
 
   const stats = data?.stats;
+  // Einmal fragen, weil ein Update den Installer-Dialog nicht zeigt
+  const telemetry = useQuery<{ asked: boolean }>({ queryKey: ['telemetry'], queryFn: () => api('/admin/telemetry'), enabled: isAdmin, retry: false });
 
   // Unterreiter, in der Adresse gemerkt (?tab=...), damit Neuladen und Zurueck dort bleiben
   const [params, setParams] = useSearchParams();
   const tabs = [
     { id: 'bereiche', label: 'Bereiche' },
-    ...(isAdmin ? [{ id: 'sicherheit', label: 'Sicherheit' }, { id: 'wartung', label: 'Updates & Sicherung' }] : []),
+    ...(isAdmin ? [{ id: 'sicherheit', label: 'Sicherheit' }, { id: 'wartung', label: 'Updates & Sicherung' }, { id: 'telemetrie', label: 'Telemetrie' }] : []),
   ];
   const tab = tabs.find((x) => x.id === params.get('tab'))?.id ?? 'bereiche';
 
@@ -279,6 +282,12 @@ export function AdminHub() {
         </div>
       </div>
 
+      {telemetry.data && !telemetry.data.asked && tab !== 'telemetrie' && (
+        <Link to="?tab=telemetrie" className="block rounded-xl border border-amber/40 bg-amber/10 p-4 text-sm">
+          Telemetrie: Möchtest du mit anonymen Zahlen die Weiterentwicklung unterstützen? Bis du entscheidest, wird nichts gesendet. <span className="text-amber font-semibold">Ansehen und entscheiden</span>
+        </Link>
+      )}
+
       {tabs.length > 1 && (
         <div role="tablist" className="flex flex-wrap gap-x-1 border-b border-seam">
           {tabs.map((x) => (
@@ -302,6 +311,7 @@ export function AdminHub() {
           <PanicCard />
         </div>
       )}
+      {tab === 'telemetrie' && <TelemetryCard />}
       {tab === 'wartung' && (
         <div className="space-y-6">
           <CoreUpdateCard />

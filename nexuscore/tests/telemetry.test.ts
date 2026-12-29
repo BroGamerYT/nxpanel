@@ -1,0 +1,69 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { ServerRegistry } from '../src/store/registry.js';
+import { Telemetry } from '../src/telemetry/client.js';
+import { Receiver, summaryMarkdown } from '../src/telemetry/receiver.js';
+
+describe('Telemetrie', () => {
+  let dir: string;
+  let registry: ServerRegistry;
+  const post = vi.fn(async () => new Response(null, { status: 204 }));
+  const make = () => new Telemetry({ registry, runtime: 'mock', url: 'https://empfaenger.example/v1', running: async () => ['s1', 's2'], post: post as unknown as typeof fetch });
+
+  beforeAll(async () => {
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nx-telemetry-'));
+    registry = await ServerRegistry.open(dir);
+    const base = { executable: 'x', args: [], workingDir: dir, ports: [] };
+    await registry.add({ ...base, id: 's1', name: 'Geheimer Name', game: 'minecraft-paper' });
+    await registry.add({ ...base, id: 's2', name: 'zwei', game: 'mein-eigenes-spiel' });
+  });
+  afterAll(async () => {
+    registry.close();
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  });
+
+  it('sendet ohne Zustimmung nichts', async () => {
+    await make().tick();
+    expect(post).not.toHaveBeenCalled();
+    expect(make().state()).toEqual({ enabled: false });
+  });
+
+  it('sendet nur die erlaubten Felder, ohne Namen; eigene Spiele heissen custom', async () => {
+    const t = make();
+    t.setEnabled(true);
+    await t.tick();
+    const body = String((post.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body).not.toContain('Geheimer');
+    expect(body).not.toContain('mein-eigenes');
+    expect(Object.keys(JSON.parse(body)).sort()).toEqual(['arch', 'cores', 'games', 'id', 'os', 'ramGb', 'runtime', 'v', 'version']);
+    expect(Object.keys(JSON.parse(body).games).sort()).toEqual(['custom', 'minecraft-paper']);
+    t.setEnabled(false);
+    expect(t.state().id).toBeUndefined();
+  });
+
+  it('Empfaenger: weist Fremdfelder ab, zaehlt je Kennung einmal, versteckt kleine Gruppen', async () => {
+    const r = new Receiver(registry);
+    const report = await make().preview();
+    expect(r.accept({ ...report, hostname: 'pc' }, 'DE')).toBe(false);
+    for (let i = 0; i < 3; i++) expect(r.accept({ ...report, id: String(i).repeat(32) }, 'DE')).toBe(true);
+    expect(r.accept({ ...report, id: '9'.repeat(32) }, 'AT')).toBe(true);
+    expect(r.accept({ ...report, id: '9'.repeat(32) }, 'AT')).toBe(true);
+    expect(r.summary().installations).toBe(4);
+    const md = summaryMarkdown(r.summary(), '2026-01-01');
+    expect(md).toContain('"DE" : 3');
+    expect(md).not.toContain('"AT"');
+  });
+
+  it('Empfaenger-Port nimmt nur POST /v1 an', async () => {
+    const r = new Receiver(registry);
+    await r.listen(0, '127.0.0.1');
+    const port = (r as unknown as { server: { address(): { port: number } } }).server.address().port;
+    const url = `http://127.0.0.1:${port}`;
+    expect((await fetch(`${url}/api/v1/servers`)).status).toBe(404);
+    expect((await fetch(`${url}/v1`, { method: 'POST', body: 'kein json' })).status).toBe(400);
+    expect((await fetch(`${url}/v1`, { method: 'POST', body: JSON.stringify(await make().preview()) })).status).toBe(204);
+    r.close();
+  });
+});
