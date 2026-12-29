@@ -50,7 +50,7 @@ Die Befehle für Status, Spielserver und Updates sprechen mit dem laufenden Core
 
 Update per Knopf: Windows (Installer) und Linux (ab 0.3.21, Dienst `nexuscore-update`, wird von `install-core.sh` eingerichtet; Details im Kopf von `deploy/linux/apply-update.sh`). Wer unter Linux von einer älteren Version kommt, spielt 0.3.21 einmal von Hand ein.
 
-Im Admin-Hub: „Core-Sicherung & Reparatur“ (sichern, prüfen, wiederherstellen; vor jedem Update automatisch). Startet der Core nicht mehr: Dienst beenden, dann `nexuscore.exe backups` und `nexuscore.exe restore latest`. Fehlen Programmdateien: den Installer erneut starten und „Reparieren“ wählen.
+Im Admin-Hub: „Core-Sicherung & Reparatur“ (sichern, prüfen, wiederherstellen; vor jedem Update automatisch). Startet der Core nicht mehr: Dienst beenden, dann in einer Eingabeaufforderung **als Administrator** `nexuscore.exe backups` und `nexuscore.exe restore latest`. Fehlen Programmdateien: den Installer erneut starten und „Reparieren“ wählen.
 
 ## Gemeinsam auf allen Systemen
 

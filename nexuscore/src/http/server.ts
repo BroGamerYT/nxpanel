@@ -113,12 +113,10 @@ export async function createCoreServer(
   // steuert ausschliesslich das Panel ueber /core/v1.
   const account = config.role === 'standalone' ? await LocalAccount.open(registry.dir) : null;
   if (runsAsSystem() && !registry.getSetting<boolean>('security.dataDirRestricted')) {
-    try {
-      restrictDataDir(registry.dir);
-      registry.setSetting('security.dataDirRestricted', true);
-    } catch (err) {
-      logger.warn({ err }, 'Datenordner liess sich nicht absichern');
-    }
+    // Nebenher: die Vererbung laeuft durch alle Spieldaten und darf den Start nicht aufhalten
+    void restrictDataDir(registry.dir)
+      .then(() => registry.setSetting('security.dataDirRestricted', true))
+      .catch((err) => logger.warn({ err }, 'Datenordner liess sich nicht absichern'));
   }
   // Not-Aus zuerst: gesperrte Besucher sollen nichts weiter erreichen
   const panic = new Panic(registry);

@@ -162,6 +162,14 @@ describe('Server und Sichtbarkeit', () => {
     expect((await call('POST', `/api/v1/servers/${ids['beta']}/power`, u.h, { action: 'start' })).statusCode).toBe(404);
   });
 
+  it('Zeitpläne sind kein Umweg: ohne Befehlsrecht kein Befehls-Zeitplan', async () => {
+    const u = await makeUser('planer1');
+    const a = ids['alpha']!;
+    await call('PUT', `/api/v1/admin/users/${u.id}/servers/${a}`, admin, { permissions: ['server.view', 'schedule.read', 'schedule.update'] });
+    const res = await call('POST', `/api/v1/servers/${a}/schedules`, u.h, { name: 'x', action: 'command', payload: 'op ich', interval_minutes: 5 });
+    expect(res.statusCode, res.body).toBe(403);
+  });
+
   it('Zuschauer darf mitlesen, aber keine Befehle senden', async () => {
     const u = await makeUser('zuschauer1');
     await call('PUT', `/api/v1/admin/users/${u.id}/servers/${ids['alpha']}`, admin, { permissions: [...PRESETS.zuschauer.flags] });

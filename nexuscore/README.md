@@ -157,7 +157,8 @@ Platzhalter an.
 
 **Anmeldung an der Standalone-Oberfläche:** Ohne `NEXUSCORE_ADMIN_PASSWORD` erzeugt
 der Core beim ersten Start ein Passwort, zeigt es einmal im Fenster und schreibt es
-nach `ERSTES-PASSWORT.txt` im Datenverzeichnis. Die Datei wird nach der ersten
+nach `ERSTES-PASSWORT.txt` im Datenverzeichnis. Unter Windows als Dienst darf sie nur ein Administrator
+lesen. Die Datei wird nach der ersten
 erfolgreichen Anmeldung gelöscht. Passwort vergessen: `account.json` im
 Datenverzeichnis löschen und den Core neu starten.
 

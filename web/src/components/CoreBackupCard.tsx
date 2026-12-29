@@ -103,7 +103,7 @@ export function CoreBackupCard() {
       )}
 
       <p className="text-xs text-dim">
-        Wenn der Core gar nicht mehr startet: Dienst beenden, dann in der Eingabeaufforderung <span className="font-mono">nexuscore.exe backups</span> und <span className="font-mono">nexuscore.exe restore latest</span>.
+        Wenn der Core gar nicht mehr startet: Dienst beenden, dann in der Eingabeaufforderung (als Administrator) <span className="font-mono">nexuscore.exe backups</span> und <span className="font-mono">nexuscore.exe restore latest</span>.
         Fehlen Programmdateien: den Installer erneut starten und „Reparieren“ wählen.
       </p>
       {error && <ErrorBox>{message(error)}</ErrorBox>}

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { clientIp } from '../client-ip.js';
+import { rateOrigin } from './cluster.js';
 import { globalPermissions } from '../../auth/permissions.js';
 import {
   listSessions,
@@ -158,7 +158,7 @@ export function registerAccountRoutes(server: FastifyInstance, deps: AccountRout
     if (!body.success) return fail(reply, 400, 'Passwort und Code sind nötig', 'invalid_request');
     return guarded(reply, async () => {
       if (!me.account.totpEnabled(me.id)) throw new AccountError('Zwei-Faktor ist nicht aktiv', 'totp_not_enabled');
-      await me.account.confirmIdentity(me.id, body.data.password, body.data, clientIp(req));
+      await me.account.confirmIdentity(me.id, body.data.password, body.data, rateOrigin(req));
       await me.account.disableTotp(me.id);
       registry.audit('auth.totp_disabled', null, 'standalone');
       return { enabled: false };
@@ -172,7 +172,7 @@ export function registerAccountRoutes(server: FastifyInstance, deps: AccountRout
     if (!body.success) return fail(reply, 400, 'Passwort und Code sind nötig', 'invalid_request');
     return guarded(reply, async () => {
       if (!me.account.totpEnabled(me.id)) throw new AccountError('Zwei-Faktor ist nicht aktiv', 'totp_not_enabled');
-      await me.account.confirmIdentity(me.id, body.data.password, body.data, clientIp(req));
+      await me.account.confirmIdentity(me.id, body.data.password, body.data, rateOrigin(req));
       const codes = await me.account.regenerateRecoveryCodes(me.id);
       registry.audit('auth.recovery_codes_regenerated', null, 'standalone');
       return { recoveryCodes: codes };

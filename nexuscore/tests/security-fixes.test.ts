@@ -19,7 +19,12 @@ describe('Korrekturen aus der Sicherheitspruefung', () => {
     await link(path.join(root, 'daten', 'spaeter'), 'innen');
     await expect(resolveInsideRoot(root, 'raus', 'Pfad')).rejects.toThrow(PathOutsideRootError);
     await expect(resolveInsideRoot(root, 'raus/datei.json', 'Pfad')).rejects.toThrow(PathOutsideRootError);
-    await expect(resolveInsideRoot(root, 'innen/datei.json', 'Pfad')).resolves.toBeTruthy();
+    await expect(resolveInsideRoot(root, 'innen/datei.json', 'Pfad')).rejects.toThrow(PathOutsideRootError);
+    // Umweg ueber einen Link nach oben, dahinter ein Link ins Leere
+    await fs.mkdir(path.join(root, 'd1', 'd2'), { recursive: true });
+    await fs.symlink(root, path.join(root, 'd1', 'd2', 'a'), 'junction');
+    await link(path.join(base, 'geheim'), 'tief');
+    await expect(resolveInsideRoot(root, 'd1/d2/a/tief', 'Pfad')).rejects.toThrow(PathOutsideRootError);
     await fs.rm(base, { recursive: true, force: true });
   });
 
@@ -42,10 +47,10 @@ describe('Korrekturen aus der Sicherheitspruefung', () => {
     expect(ownHost('203.0.113.5')).toBe(false);
   });
 
-  it.runIf(process.platform === 'win32')('Datenordner: Vererbung weg, Spielordner bleiben lesbar', () => {
+  it.runIf(process.platform === 'win32')('Datenordner: Vererbung weg, Spielordner bleiben lesbar', async () => {
     const calls: string[][] = [];
     const dir = path.join(os.tmpdir(), `nx-acl-${process.pid}`);
-    restrictDataDir(dir, [], (_file, args) => void calls.push(args));
+    await restrictDataDir(dir, [], async (_file, args) => void calls.push(args));
     expect(calls[0]).toEqual([path.join(dir, 'servers'), '/grant', '*S-1-5-32-545:(OI)(CI)RX']);
     expect(calls[1]).toEqual([dir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F']);
   });
