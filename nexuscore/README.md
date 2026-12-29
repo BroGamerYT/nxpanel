@@ -17,7 +17,8 @@ curl -fsSL https://raw.githubusercontent.com/BroGamerYT/nxpanel/main/nexuscore/d
 ```bash
 sudo nexuscore version                      # Version und ob es ein Update gibt
 sudo nexuscore update                       # Core aktualisieren
-sudo nexuscore servers                      # alle Spielserver mit Status
+sudo nexuscore list                         # alle installierten Spielserver mit Status
+sudo nexuscore status [Server]              # Zustand des Cores oder eines Servers
 sudo nexuscore start <Server>               # auch: stop, restart, kill
 sudo nexuscore update <Server>              # Spiel aktualisieren (mit Sicherung)
 sudo nexuscore delete <Server>              # fragt nach dem Namen; vorher stoppen

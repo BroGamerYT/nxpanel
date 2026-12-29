@@ -2,11 +2,12 @@
 # Konsolenbefehl des Cores (wird von install-core.sh als /usr/local/bin/nexuscore eingerichtet).
 set -euo pipefail
 case "${1:-}" in
-  version|update|reset-password|backups|restore|servers|start|stop|restart|kill|delete) ;;
+  version|update|reset-password|backups|restore|list|servers|status|start|stop|restart|kill|delete) ;;
   *)
     echo "Aufruf:  sudo nexuscore version"
     echo "         sudo nexuscore update                      (Core)"
-    echo "         sudo nexuscore servers                     (alle Spielserver)"
+    echo "         sudo nexuscore list                        (alle Spielserver)"
+    echo "         sudo nexuscore status [Server]             (Core oder ein Server)"
     echo "         sudo nexuscore start|stop|restart|kill <Server>"
     echo "         sudo nexuscore update <Server>             (Spiel aktualisieren, mit Sicherung)"
     echo "         sudo nexuscore delete <Server>"

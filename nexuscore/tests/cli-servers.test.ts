@@ -27,6 +27,14 @@ describe('Spielserver von der Konsole', () => {
     expect(t.calls).toEqual(['POST /api/v1/servers/aaaa1111/power {"action":"start"}', 'POST /api/v1/servers/bbbb2222/power {"action":"stop"}', 'POST /api/v1/servers/aaaa1111/update-game {}']);
   });
 
+  it('list und status zeigen den Zustand, ohne etwas zu aendern', async () => {
+    const t = fake();
+    expect(await runServerCli('list', [], t.o)).toBe(0);
+    expect(t.lines).toHaveLength(3);
+    expect(t.lines[0]).toMatch(/^laeuft +Mein Server/);
+    expect(t.calls).toEqual([]);
+  });
+
   it('loeschen nur nach Eingabe des Namens (oder --ja)', async () => {
     const t = fake();
     expect(await runServerCli('delete', ['aaaa1111'], t.o)).toBe(1);

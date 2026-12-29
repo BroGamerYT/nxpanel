@@ -76,7 +76,8 @@ Das Skript installiert bei Bedarf Docker und Node.js, fragt Netzwerkzugriff, Por
 ```bash
 sudo nexuscore version                      # Version und ob es ein Update gibt
 sudo nexuscore update                       # Core aktualisieren
-sudo nexuscore servers                      # alle Spielserver mit Status
+sudo nexuscore list                         # alle installierten Spielserver mit Status
+sudo nexuscore status [Server]              # Zustand des Cores oder eines Servers
 sudo nexuscore start <Server>               # auch: stop, restart, kill
 sudo nexuscore update <Server>              # Spiel aktualisieren (mit Sicherung)
 sudo nexuscore delete <Server>              # fragt nach dem Namen; vorher stoppen
@@ -85,7 +86,7 @@ sudo nexuscore backups                      # Sicherungen des Cores
 sudo nexuscore restore latest               # einspielen (vorher: sudo systemctl stop nexuscore)
 ```
 
-`<Server>` ist der Name oder die Kennung aus `nexuscore servers`. Unter Windows geht das in einer Eingabeaufforderung als Administrator **im Installationsordner** (`cd "C:\Program Files\NexusCore"`): `nexuscore.exe version`, `reset-password`, `backups`, `restore`. Updates und Spielserver bedienst du dort im Admin-Hub.
+`<Server>` ist der Name oder die Kennung aus `nexuscore list`. Unter Windows geht das in einer Eingabeaufforderung als Administrator **im Installationsordner** (`cd "C:\Program Files\NexusCore"`): `nexuscore.exe version`, `reset-password`, `backups`, `restore`. Updates und Spielserver bedienst du dort im Admin-Hub.
 
 ### Altes NexusPanel
 
